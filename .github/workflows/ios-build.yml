@@ -1,0 +1,79 @@
+name: iOS Build
+
+# This is the whole point of the Windows workflow: GitHub's macOS runners act as
+# the compiler and the test device. A simulator-targeted build needs no code
+# signing and no paid Apple Developer account.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build & screenshot
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for iOS Simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Inkwell.xcodeproj \
+            -scheme Inkwell \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Launch on an iPad simulator and capture screenshots
+        run: |
+          set -e
+
+          # Pick whatever iPad the runner image happens to ship, rather than
+          # hardcoding a model name that Apple renames every Xcode release.
+          UDID=$(xcrun simctl list devices available \
+                 | grep 'iPad' | head -n 1 \
+                 | grep -oE '[0-9A-Fa-f-]{36}')
+          if [ -z "$UDID" ]; then
+            echo "No iPad simulator available on this runner"; exit 1
+          fi
+          echo "Using simulator $UDID"
+
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+          APP=$(find build/Build/Products/Debug-iphonesimulator \
+                -maxdepth 1 -name '*.app' | head -n 1)
+          echo "Installing $APP"
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.lucian.inkwell
+
+          mkdir -p artifacts
+          # Give SwiftUI a moment to lay out the first frame.
+          sleep 10
+          xcrun simctl io "$UDID" screenshot artifacts/01-shelf.png
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshots
+          path: artifacts/
+          if-no-files-found: warn
