@@ -65,12 +65,12 @@ final class LibraryStore {
         return notebook
     }
 
-    /// Creates a notebook from an already-imported PDF. `pageCount` must match the
-    /// number of pages `PDFImporter` copied in; callers build the `Page` list themselves
-    /// since only they know each PDF page's index.
+    /// Creates a notebook from an already-imported PDF. `id` must match the notebook
+    /// directory `PDFImporter` already copied `source.pdf` into — the notebook record
+    /// and its on-disk directory have to share one ID, so this can't mint its own.
     @discardableResult
-    func createPDFNotebook(title: String, folderID: UUID? = nil, pages: [Page]) -> Notebook {
-        let notebook = Notebook(title: title, folderID: folderID, pages: pages, isPDFBacked: true)
+    func createPDFNotebookMatchingID(id: UUID, title: String, folderID: UUID? = nil, pages: [Page]) -> Notebook {
+        let notebook = Notebook(id: id, title: title, folderID: folderID, pages: pages, isPDFBacked: true)
         notebooks.append(notebook)
         persistIndex()
         return notebook
