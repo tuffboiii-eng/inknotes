@@ -14,6 +14,8 @@ import '../library/widgets/popover_menu.dart';
 import '../paper/paper_painter.dart';
 import '../pdf/pdf_import.dart';
 import '../pdf/pdf_service.dart';
+import '../search/notebook_search_panel.dart';
+import '../search/search_widgets.dart';
 import 'canvas/editor_canvas.dart';
 import 'editor_controller.dart';
 import 'open_tabs.dart';
@@ -238,6 +240,11 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   final _canvasKey = GlobalKey<EditorCanvasState>();
   int _currentPage = 0;
   bool _goneReported = false;
+
+  /// Offene Suche (null = geschlossen); ändert sich der Schlüssel, startet
+  /// das Suchfeld neu (z. B. bei einem Auftrag aus der Bibliothek).
+  SearchRequest? _search;
+  int _searchKey = 0;
   String _title = '';
 
   @override
@@ -257,7 +264,13 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   }
 
   void _onChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (ref.read(searchRequestProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkSearchRequest();
+      });
+    }
   }
 
   @override
@@ -295,6 +308,42 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   }
 
   void _selectPage(int index) => _canvasKey.currentState?.scrollToPage(index);
+
+  // ------------------------------------------------------------- Suche
+
+  void _openSearch([SearchRequest? request]) {
+    Haptics.light();
+    _controller.clearSelection();
+    if (_controller.editing != null) _controller.endText();
+    setState(() {
+      _search = request ?? SearchRequest(widget.notebookId, '');
+      _searchKey++;
+    });
+  }
+
+  void _closeSearch() {
+    _controller.searchHighlights.value = const SearchHighlights();
+    setState(() => _search = null);
+  }
+
+  void _revealHit(String pageId, Rect rect) {
+    final idx = _controller.pages.indexWhere((p) => p.id == pageId);
+    if (idx < 0) return;
+    // Unterhalb des Suchfensters anzeigen, damit es den Treffer nicht verdeckt.
+    _canvasKey.currentState?.revealOnPage(idx, rect, anchorY: 0.62);
+  }
+
+  /// Übernimmt einen Suchauftrag aus der Bibliothek, sobald die Seiten da sind.
+  void _checkSearchRequest() {
+    final pending = ref.read(searchRequestProvider);
+    if (pending == null ||
+        pending.notebookId != widget.notebookId ||
+        _controller.pages.isEmpty) {
+      return;
+    }
+    final r = ref.read(searchRequestProvider.notifier).take(widget.notebookId);
+    if (r != null) _openSearch(r);
+  }
 
   Future<void> _insertPage(int index) async {
     Haptics.light();
@@ -486,6 +535,13 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     if (e is! KeyDownEvent || _controller.editing != null) {
       return KeyEventResult.ignored;
     }
+    // Tippen in ein Textfeld (z. B. die Suche) nicht abfangen.
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus != null &&
+        focus != node &&
+        focus.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return KeyEventResult.ignored;
+    }
     final keys = HardwareKeyboard.instance;
     final cmd = keys.isControlPressed || keys.isMetaPressed;
     final sel = _controller.selection.isNotEmpty;
@@ -503,6 +559,10 @@ class _WorkspaceState extends ConsumerState<_Workspace>
         k == LogicalKeyboardKey.keyV &&
         _controller.hasClipboard) {
       _paste();
+    } else if (cmd && k == LogicalKeyboardKey.keyF) {
+      _openSearch();
+    } else if (k == LogicalKeyboardKey.escape && _search != null) {
+      _closeSearch();
     } else if (sel && k == LogicalKeyboardKey.escape) {
       _controller.clearSelection();
     } else {
@@ -516,6 +576,13 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    ref.listen(searchRequestProvider, (_, next) {
+      if (next?.notebookId == widget.notebookId) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _checkSearchRequest();
+        });
+      }
+    });
     final nb = ref.watch(_notebookProvider(widget.notebookId));
     final notebook = nb.value;
     if (nb.hasValue &&
@@ -584,6 +651,8 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                 onFit: () => _canvasKey.currentState?.resetZoom(),
                 onShare: _shareMenu,
                 onInsertImage: _insertImage,
+                onSearch: () => _search == null ? _openSearch() : _closeSearch(),
+                searchOpen: _search != null,
                 onCollapse: widget.onToggleCollapsed,
               ),
             ),
@@ -644,10 +713,10 @@ class _WorkspaceState extends ConsumerState<_Workspace>
           curve: _barCurve,
           left: 0,
           right: 0,
-          top: collapsed ? -70 : 8,
+          top: collapsed || _search != null ? -70 : 8,
           child: AnimatedOpacity(
             duration: _barDuration,
-            opacity: collapsed ? 0 : 1,
+            opacity: collapsed || _search != null ? 0 : 1,
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: narrow ? 8 : 104),
               child: Center(
@@ -704,6 +773,35 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                 ),
               ),
             ],
+          ),
+        ),
+        // Suche im Notizbuch
+        Positioned(
+          top: collapsed ? 60 : 8,
+          right: narrow ? 8 : 12,
+          left: narrow ? 8 : null,
+          width: narrow ? null : 360,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            switchInCurve: Curves.easeOutCubic,
+            transitionBuilder: (child, a) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(
+                scale: Tween(begin: 0.96, end: 1.0).animate(a),
+                alignment: Alignment.topRight,
+                child: child,
+              ),
+            ),
+            child: _search == null
+                ? const SizedBox.shrink()
+                : NotebookSearchPanel(
+                    key: ValueKey(_searchKey),
+                    controller: _controller,
+                    initialQuery: _search!.query,
+                    initialPageId: _search!.pageId,
+                    onReveal: _revealHit,
+                    onClose: _closeSearch,
+                  ),
           ),
         ),
         // Seitenanzeige „1 von 3“ (antippen öffnet die Seitenleiste)

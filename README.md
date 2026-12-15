@@ -9,7 +9,7 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 > Die Schritt-für-Schritt-Anleitung steht in
 > [docs/ANLEITUNG-WINDOWS.md](docs/ANLEITUNG-WINDOWS.md).
 
-## Stand: Phase 4
+## Stand: Version 1.0 (alle Phasen fertig)
 
 | Phase | Inhalt | Status |
 |---|---|---|
@@ -17,7 +17,22 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 | 2 | Editor: Stifte, Radierer, Undo/Redo, Zoom | ✅ fertig |
 | 3 | Seiten, Vorlagen, PDF-Import/-Export | ✅ fertig |
 | 4 | Lasso, Formen, Text, Bilder | ✅ fertig |
-| 5 | Handschrift-Suche, Backup, Politur | offen |
+| 5 | Handschrift-Suche, Backup, Politur | ✅ fertig |
+
+**Phase 5 enthält (Suche & Datensicherung):**
+
+- Handschrift-Suche: Die iPad-App liest im Hintergrund Handschrift, Text in PDFs und
+  Text in Bildern mit Apples Vision-Framework – komplett auf dem Gerät, ohne Download,
+  ohne Internet. Seiten werden erst gelesen, wenn sie ein paar Sekunden nicht bearbeitet
+  wurden; nach jeder Änderung wird die Seite neu gelesen
+- Suche in der Bibliothek: findet Titel **und** Inhalte („In Notizen“ mit Seite und
+  Textausschnitt); antippen öffnet das Notizbuch direkt beim Treffer
+- Suche im Notizbuch (Lupe in der Werkzeugleiste oder ⌘F): Treffer nach Seiten, mit
+  Vor/Zurück, gelb hervorgehoben auf der Seite
+- Datensicherung (Einstellungen): alle Notizbücher, Ordner, PDFs und Bilder als eine
+  ZIP-Datei sichern (z. B. in iCloud Drive) und wiederherstellen – vorhandene Notizbücher
+  bleiben unverändert, mehrfaches Einspielen erzeugt keine Duplikate
+- Im Browser werden getippte Texte und Titel gefunden; Handschrift nur in der iPad-App
 
 **Phase 4 enthält (Lasso, Formen, Text, Bilder):**
 
@@ -105,13 +120,16 @@ lib/
       canvas/                Zeichenfläche: Zoom/Pan, Eingabe, Seiten-Ebenen
       ink/                   Strich-Modell + Binärformat, Rendering, Radierer, Formerkennung
       elements/              Textfelder und Bilder (JSON pro Seite)
+    search/                  Texterkennung (Hintergrund-Index), Suche, Suchfenster
+    backup/                  Datensicherung als ZIP (Sichern/Wiederherstellen)
       toolbar/               Tab-Leiste, Werkzeugleiste, Optionsleiste, Farb-/Stärke-Panels
       pages/                 Seitenleiste mit Vorschaubildern, Vorlagen-Auswahl
       open_tabs.dart         Geöffnete Notizbücher (Tabs)
     pdf/                     PDF importieren, rastern (Web: pdf.js, iPad: nativ), exportieren
     settings/                Einstellungsblatt
   l10n/                      app_de.arb / app_en.arb (+ generierter Code in gen/)
-ios/                         Xcode-Projekt (von Flutter erzeugt, iOS 16+)
+ios/                         Xcode-Projekt (iOS 16+); AppDelegate.swift enthält die
+                             Texterkennung (Vision) für die Suche
 web/                         Browser-Version zum Testen (inkl. sqlite3.wasm + drift_worker.js)
 test/                        Repository- und Widget-Tests
 tool/make_icon.py            Erzeugt das App-Icon
@@ -124,7 +142,8 @@ aktualisiert automatisch alle Ansichten.
 
 **Datenmodell:** Ordner (mit `parentId`), Notizbücher (mit `folderId`) und Seiten. Seiten
 haben schon Felder für Striche (Phase 2), PDF-Seitenindex (Phase 3), Elemente wie Text und
-Bilder (Phase 4) und erkannten Handschrift-Text (Phase 5). „Löschen“ setzt nur `deletedAt`
+Bilder (Phase 4) und erkannten Handschrift-Text (Phase 5, JSON mit Zeilen und ihrer Lage
+auf der Seite – damit lassen sich Treffer markieren). „Löschen“ setzt nur `deletedAt`
 (Papierkorb); endgültig gelöscht wird erst aus dem Papierkorb. Eingefügte Bilder liegen
 als Blob in der Tabelle `Assets` (pro Notizbuch) und werden beim Duplizieren mitkopiert.
 
@@ -144,12 +163,14 @@ als Blob in der Tabelle `Assets` (pro Notizbuch) und werden beim Duplizieren mit
 | `file_picker` | PDF und Bilder wählen (Fotos/Dateien, ohne zusätzliche Berechtigung) | ✅ |
 | `share_plus` | Teilen-Blatt / „In Dateien sichern“ | ✅ |
 | `web` | Zugriff auf pdf.js in der Web-App | ✅ (nur Web) |
+| `archive` | ZIP-Datei für die Datensicherung | ✅ (reines Dart) |
 
 Im Ordner `web/pdfjs/` liegt pdf.js (Mozilla, Apache-2.0) für die Web-App, damit
 PDFs auch offline funktionieren.
 
-Spätere Phasen (werden dann geprüft):
-`google_mlkit_digital_ink_recognition` (Handschrift, nur auf echtem Gerät).
+Für die Handschrifterkennung wird kein Paket benötigt: Apples Vision-Framework ist
+in iOS enthalten und wird über einen kleinen Kanal in `AppDelegate.swift` angesprochen
+(keine zusätzlichen Berechtigungen, keine Mac-Konfiguration).
 
 ## Lokal entwickeln (Windows)
 
@@ -176,7 +197,7 @@ automatisch neu erzeugt.
 - Haptik (im Browser wirkungslos)
 - SF-Pro-Schrift (der Browser zeigt eine Ersatzschrift)
 - Dateien-App-Integration, Teilen, Split View / Slide Over
-- Handschrifterkennung mit ML Kit (Phase 5)
+- Handschrifterkennung/-suche (Vision, nur in der iPad-App)
 
 ## Lizenz der Gestaltung
 

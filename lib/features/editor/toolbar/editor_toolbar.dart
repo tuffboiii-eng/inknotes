@@ -284,9 +284,13 @@ class EditorToolRow extends ConsumerWidget {
     required this.onShare,
     required this.onCollapse,
     required this.onInsertImage,
+    required this.onSearch,
+    this.searchOpen = false,
   });
 
   final VoidCallback onInsertImage;
+  final VoidCallback onSearch;
+  final bool searchOpen;
   final EditorController controller;
   final String title;
   final bool sidebarOpen;
@@ -309,11 +313,6 @@ class EditorToolRow extends ConsumerWidget {
     final compact = width < 700;
     const onBlue = Colors.white;
     final selectedBody = context.chromeNavy;
-
-    void later() {
-      Haptics.light();
-      showToast(context, l.comingLater);
-    }
 
     void select(EditorTool et) {
       Haptics.selection();
@@ -439,12 +438,12 @@ class EditorToolRow extends ConsumerWidget {
             active: sidebarOpen,
             onTap: onToggleSidebar,
           ),
-          if (!compact)
-            _BarIcon(
-              icon: CupertinoIcons.search,
-              tooltip: l.search,
-              onTap: later,
-            ),
+          _BarIcon(
+            icon: CupertinoIcons.search,
+            tooltip: l.search,
+            active: searchOpen,
+            onTap: onSearch,
+          ),
           Expanded(
             child: Center(
               child: SingleChildScrollView(

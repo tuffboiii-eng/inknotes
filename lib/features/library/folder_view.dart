@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,8 @@ import '../../core/theme.dart';
 import '../../data/library_repository.dart';
 import '../../data/providers.dart';
 import '../pdf/pdf_import.dart';
+import '../search/note_search.dart';
+import '../search/search_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../models/enums.dart';
 import 'item_actions.dart';
@@ -36,10 +40,40 @@ class _FolderViewState extends ConsumerState<FolderView> {
   final Set<ItemRef> _selected = {};
   bool _popScheduled = false;
 
+  /// Treffer im Inhalt der Notizen (getippter Text, erkannte Handschrift).
+  List<NoteHit> _contentHits = const [];
+  Timer? _contentDebounce;
+  int _contentGen = 0;
+
   @override
   void dispose() {
+    _contentDebounce?.cancel();
     _search.dispose();
     super.dispose();
+  }
+
+  void _onQuery(String v) {
+    setState(() => _query = v);
+    _contentDebounce?.cancel();
+    final gen = ++_contentGen;
+    if (v.trim().length < 2) {
+      if (_contentHits.isNotEmpty) setState(() => _contentHits = const []);
+      return;
+    }
+    _contentDebounce = Timer(const Duration(milliseconds: 250), () async {
+      final hits = await searchNotes(ref.read(repositoryProvider), v);
+      if (mounted && gen == _contentGen) setState(() => _contentHits = hits);
+    });
+  }
+
+  void _openHit(NoteHit hit) {
+    Haptics.light();
+    ref
+        .read(searchRequestProvider.notifier)
+        .request(
+          SearchRequest(hit.notebookId, _query.trim(), pageId: hit.pageId),
+        );
+    LibraryScope.of(context).openNotebook(context, hit.notebookId);
   }
 
   ItemActions get _actions => ItemActions(context, ref);
@@ -256,7 +290,7 @@ class _FolderViewState extends ConsumerState<FolderView> {
                   child: CupertinoSearchTextField(
                     controller: _search,
                     placeholder: l.searchHint,
-                    onChanged: (v) => setState(() => _query = v),
+                    onChanged: _onQuery,
                   ),
                 ),
               ),
@@ -264,7 +298,7 @@ class _FolderViewState extends ConsumerState<FolderView> {
                 const SliverFillRemaining(
                   child: Center(child: CupertinoActivityIndicator()),
                 )
-              else if (items.isEmpty && searching)
+              else if (items.isEmpty && searching && _visibleHits(lib).isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
@@ -302,6 +336,8 @@ class _FolderViewState extends ConsumerState<FolderView> {
                     );
                   },
                 ),
+              if (lib != null && searching && _visibleHits(lib).isNotEmpty)
+                ..._contentSlivers(lib, l),
               if (lib != null && items.isEmpty && !searching)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -333,6 +369,120 @@ class _FolderViewState extends ConsumerState<FolderView> {
         ],
       ),
     );
+  }
+
+  /// Inhaltstreffer ohne Notizbücher im Papierkorb, je Notizbuch gruppiert.
+  List<NoteHit> _visibleHits(LibrarySnapshot lib) {
+    if (_query.trim().length < 2) return const [];
+    final live = {
+      for (final n in lib.notebooks)
+        if (lib.isNotebookLive(n)) n.id,
+    };
+    return [
+      for (final h in _contentHits)
+        if (live.contains(h.notebookId)) h,
+    ];
+  }
+
+  List<Widget> _contentSlivers(LibrarySnapshot lib, AppLocalizations l) {
+    final hits = _visibleHits(lib);
+    final titles = {for (final n in lib.notebooks) n.id: n.title};
+    final count = hits.fold<int>(0, (a, h) => a + h.matches.length);
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+          child: Text(
+            '${l.inNotes} · $count',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+              color: context.secondaryLabel,
+            ),
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverList.separated(
+          itemCount: hits.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (context, i) {
+            final h = hits[i];
+            final m = h.matches.first;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openHit(h),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                decoration: BoxDecoration(
+                  color: context.surface,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: titles[h.notebookId] ?? '',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: '  ·  ${l.pageNumber(h.pageIndex + 1)}'
+                                      '${h.matches.length > 1 ? '  ·  ${l.hitCount(h.matches.length)}' : ''}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: context.secondaryLabel,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 15, color: context.label),
+                          ),
+                          const SizedBox(height: 3),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: HitKindIcon(handwriting: m.handwriting),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: HighlightedSnippet(
+                                  m.snippet,
+                                  _query,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      CupertinoIcons.chevron_right,
+                      size: 16,
+                      color: context.secondaryLabel,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ];
   }
 
   List<LibraryItem> _searchResults(LibrarySnapshot lib, AppSettings settings) {

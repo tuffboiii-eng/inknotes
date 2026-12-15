@@ -80,6 +80,11 @@ class InkPageView extends StatelessWidget {
             RepaintBoundary(
               child: CustomPaint(painter: _ElementsPainter(ink, controller)),
             ),
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: _SearchHighlightPainter(controller, meta.id),
+              ),
+            ),
             RepaintBoundary(child: CustomPaint(painter: _InkPainter(ink))),
             RepaintBoundary(
               child: CustomPaint(
@@ -108,6 +113,47 @@ class _InkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_InkPainter old) => old.ink != ink;
+}
+
+/// Hebt Suchtreffer wie mit einem Textmarker hervor.
+class _SearchHighlightPainter extends CustomPainter {
+  _SearchHighlightPainter(this.c, this.pageId)
+    : super(repaint: c.searchHighlights);
+  final EditorController c;
+  final String pageId;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = c.searchHighlights.value;
+    final rects = h.byPage[pageId];
+    if (rects == null || rects.isEmpty) return;
+    final fill = Paint()..color = const Color(0x66FFD60A);
+    for (final r in rects) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r, const Radius.circular(3)),
+        fill,
+      );
+    }
+    final active = h.activePage == pageId ? h.activeRect : null;
+    if (active != null) {
+      final rr = RRect.fromRectAndRadius(
+        active.inflate(2),
+        const Radius.circular(4),
+      );
+      canvas.drawRRect(rr, Paint()..color = const Color(0x88FF9F0A));
+      canvas.drawRRect(
+        rr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = const Color(0xFFFF9500),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SearchHighlightPainter old) =>
+      old.c != c || old.pageId != pageId;
 }
 
 class _ElementsPainter extends CustomPainter {

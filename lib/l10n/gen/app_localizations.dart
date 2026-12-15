@@ -140,7 +140,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In de, this message translates to:
-  /// **'Notizbücher und Ordner durchsuchen'**
+  /// **'Titel und Notizen durchsuchen'**
   String get searchHint;
 
   /// No description provided for @newItem.
@@ -1216,6 +1216,138 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Text eingeben'**
   String get textPlaceholder;
+
+  /// No description provided for @inNotes.
+  ///
+  /// In de, this message translates to:
+  /// **'In Notizen'**
+  String get inNotes;
+
+  /// No description provided for @searchInNotebook.
+  ///
+  /// In de, this message translates to:
+  /// **'Im Notizbuch suchen'**
+  String get searchInNotebook;
+
+  /// No description provided for @searching.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche …'**
+  String get searching;
+
+  /// No description provided for @hitCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Treffer} other{{count} Treffer}}'**
+  String hitCount(int count);
+
+  /// No description provided for @hitOf.
+  ///
+  /// In de, this message translates to:
+  /// **'Treffer {current} von {total}'**
+  String hitOf(int current, int total);
+
+  /// No description provided for @handwritingSearchAppOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Handschrift wird nur in der iPad-App erkannt – im Browser sind getippte Texte und Titel durchsuchbar.'**
+  String get handwritingSearchAppOnly;
+
+  /// No description provided for @recognitionProgress.
+  ///
+  /// In de, this message translates to:
+  /// **'Handschrift wird gelesen … {done} von {total} Seiten'**
+  String recognitionProgress(int done, int total);
+
+  /// No description provided for @recognitionDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Seiten sind durchsuchbar.'**
+  String get recognitionDone;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche'**
+  String get searchTitle;
+
+  /// No description provided for @searchInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'Handschrift, Text in PDFs und Bildern sowie getippte Textfelder werden auf dem Gerät erkannt und sind über die Suche auffindbar – ohne Internet.'**
+  String get searchInfo;
+
+  /// No description provided for @backup.
+  ///
+  /// In de, this message translates to:
+  /// **'Datensicherung'**
+  String get backup;
+
+  /// No description provided for @backupInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'Sichert alle Notizbücher, Ordner, PDFs und Bilder in einer ZIP-Datei. Auf dem iPad z. B. in der Dateien-App oder in iCloud Drive ablegen.'**
+  String get backupInfo;
+
+  /// No description provided for @createBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Sichern'**
+  String get createBackup;
+
+  /// No description provided for @restoreBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellen'**
+  String get restoreBackup;
+
+  /// No description provided for @restoreConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizbücher aus der Sicherung werden hinzugefügt. Vorhandene Notizbücher bleiben unverändert.'**
+  String get restoreConfirm;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Notizbuch wiederhergestellt} other{{count} Notizbücher wiederhergestellt}}'**
+  String restoreDone(int count);
+
+  /// No description provided for @restoreNothingNew.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles aus der Sicherung ist schon vorhanden.'**
+  String get restoreNothingNew;
+
+  /// No description provided for @restoreFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellen fehlgeschlagen'**
+  String get restoreFailed;
+
+  /// No description provided for @notABackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Datei ist keine InkNotes-Sicherung.'**
+  String get notABackup;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung fehlgeschlagen'**
+  String get backupFailed;
+
+  /// No description provided for @noBackupYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Sicherung erstellt'**
+  String get noBackupYet;
+
+  /// No description provided for @lastBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Letzte Sicherung: {date}'**
+  String lastBackup(String date);
 }
 
 class _AppLocalizationsDelegate

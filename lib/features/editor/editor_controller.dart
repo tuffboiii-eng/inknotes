@@ -18,6 +18,19 @@ import 'tool_settings.dart';
 
 const _uuid = Uuid();
 
+/// Suchtreffer zum Hervorheben; [activeRect] auf [activePage] ist der gerade
+/// gewählte Treffer.
+class SearchHighlights {
+  const SearchHighlights({
+    this.byPage = const {},
+    this.activePage,
+    this.activeRect,
+  });
+  final Map<String, List<Rect>> byPage;
+  final String? activePage;
+  final Rect? activeRect;
+}
+
 /// Inhalt einer Seite: Tinte (mit zwischengespeichertem Bild) und Elemente
 /// (Textboxen, Bilder).
 ///
@@ -218,6 +231,9 @@ class EditorController extends ChangeNotifier {
 
   /// Benachrichtigt, sobald ein Bild fertig geladen ist.
   final images = Signal();
+
+  /// Markierte Suchtreffer (Seitenkoordinaten je Seite).
+  final searchHighlights = ValueNotifier(const SearchHighlights());
 
   /// Umschlag des Notizbuchs (für Deckblatt-Seiten).
   CoverStyle? _cover;
@@ -1019,6 +1035,7 @@ class EditorController extends ChangeNotifier {
     live.dispose();
     selection.dispose();
     images.dispose();
+    searchHighlights.dispose();
     for (final i in _inks.values) {
       i.dispose();
     }

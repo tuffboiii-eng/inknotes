@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/settings.dart';
 import 'core/theme.dart';
 import 'features/library/library_shell.dart';
+import 'features/search/text_indexer.dart';
 import 'l10n/gen/app_localizations.dart';
 
 class InkNotesApp extends ConsumerWidget {
@@ -15,6 +16,15 @@ class InkNotesApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    // Texterkennung für die Suche im Hintergrund (nur iPad-App).
+    final lang =
+        settings.locale?.languageCode ??
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    ref.read(textIndexerProvider)
+      ..languages = lang == 'en'
+          ? const ['en-US', 'de-DE']
+          : const ['de-DE', 'en-US']
+      ..start();
     return MaterialApp(
       title: 'InkNotes',
       debugShowCheckedModeBanner: false,

@@ -254,6 +254,19 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     }
   }
 
+  /// Scrollt so, dass [rect] (Seitenkoordinaten) auf Seite [index] gut
+  /// sichtbar ist – z. B. für einen Suchtreffer.
+  /// [anchorY] = gewünschte Höhe des Treffers (Anteil der Ansichtshöhe).
+  void revealOnPage(int index, Rect rect, {double anchorY = 0.4}) {
+    if (index < 0 || index >= _pageRects.length) return;
+    final c = rect.shift(_pageRects[index].topLeft).center;
+    final sx = _offset.dx + c.dx * _scale;
+    final dx = sx < 40 || sx > _view.width - 40
+        ? _view.width / 2 - c.dx * _scale
+        : _offset.dx;
+    _animateTo(_scale, Offset(dx, _view.height * anchorY - c.dy * _scale));
+  }
+
   Offset _toWorld(Offset local) => (local - _offset) / _scale;
 
   // ---------------------------------------------------------------- Eingabe

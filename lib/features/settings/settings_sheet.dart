@@ -6,14 +6,15 @@ import '../../core/haptics.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../backup/backup_section.dart';
 import '../library/widgets/popover_menu.dart';
 
-const appVersion = '0.4.0 (Phase 4)';
+const appVersion = '1.0.0';
 
 Future<void> showSettingsSheet(BuildContext context) => showFormSheet<void>(
   context,
   maxWidth: 520,
-  maxHeight: 620,
+  maxHeight: 760,
   builder: (_) => const _SettingsSheet(),
 );
 
@@ -99,6 +100,8 @@ class _SettingsSheet extends ConsumerWidget {
                   },
                 ),
               ]),
+              group(l.searchTitle, const [SearchStatusSection()]),
+              group(l.backup, const [BackupSection()]),
               group(l.about, [
                 Text(
                   l.aboutText,

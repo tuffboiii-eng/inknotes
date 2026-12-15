@@ -31,7 +31,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get search => 'Search';
 
   @override
-  String get searchHint => 'Search notebooks and folders';
+  String get searchHint => 'Search titles and notes';
 
   @override
   String get newItem => 'New';
@@ -606,4 +606,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textPlaceholder => 'Type text';
+
+  @override
+  String get inNotes => 'In notes';
+
+  @override
+  String get searchInNotebook => 'Search in notebook';
+
+  @override
+  String get searching => 'Searching …';
+
+  @override
+  String hitCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hitOf(int current, int total) {
+    return 'Result $current of $total';
+  }
+
+  @override
+  String get handwritingSearchAppOnly =>
+      'Handwriting is only recognized in the iPad app – in the browser, typed text and titles are searchable.';
+
+  @override
+  String recognitionProgress(int done, int total) {
+    return 'Reading handwriting … $done of $total pages';
+  }
+
+  @override
+  String get recognitionDone => 'All pages are searchable.';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String get searchInfo =>
+      'Handwriting, text in PDFs and images, and typed text boxes are recognized on the device and can be found with search – no internet needed.';
+
+  @override
+  String get backup => 'Backup';
+
+  @override
+  String get backupInfo =>
+      'Saves all notebooks, folders, PDFs and images in one ZIP file. On iPad, store it e.g. in the Files app or iCloud Drive.';
+
+  @override
+  String get createBackup => 'Back up';
+
+  @override
+  String get restoreBackup => 'Restore';
+
+  @override
+  String get restoreConfirm =>
+      'Notebooks from the backup will be added. Existing notebooks stay unchanged.';
+
+  @override
+  String restoreDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notebooks restored',
+      one: '1 notebook restored',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restoreNothingNew => 'Everything in the backup already exists.';
+
+  @override
+  String get restoreFailed => 'Restore failed';
+
+  @override
+  String get notABackup => 'This file is not an InkNotes backup.';
+
+  @override
+  String get backupFailed => 'Backup failed';
+
+  @override
+  String get noBackupYet => 'No backup created yet';
+
+  @override
+  String lastBackup(String date) {
+    return 'Last backup: $date';
+  }
 }

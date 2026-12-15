@@ -145,20 +145,23 @@ Future<ui.Image> renderPageImage({
   CoverStyle? cover,
   List<PageElement> elements = const [],
   Map<String, ui.Image> images = const {},
+  bool paper = true,
 }) async {
   final size = Size(page.width, page.height);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   canvas.scale(scale);
-  if (pdfImage != null) {
+  if (pdfImage != null || !paper) {
     canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+  }
+  if (pdfImage != null) {
     canvas.drawImageRect(
       pdfImage,
       Offset.zero & Size(pdfImage.width.toDouble(), pdfImage.height.toDouble()),
       Offset.zero & size,
       Paint()..filterQuality = FilterQuality.high,
     );
-  } else {
+  } else if (paper) {
     final template = PaperTemplate
         .values[page.template.clamp(0, PaperTemplate.values.length - 1)];
     PaperPainter(
@@ -200,7 +203,7 @@ Future<Uint8List> exportPagePng(
   CoverStyle? cover,
 }) async {
   final elements = decodeElements(page.elements);
-  final images = await _imagesFor(page.notebookId, elements, cache.repo);
+  final images = await loadElementImages(page.notebookId, elements, cache.repo);
   try {
     final img = await renderPageImage(
       page: page,
@@ -219,8 +222,8 @@ Future<Uint8List> exportPagePng(
   }
 }
 
-/// Lädt die Bilder einer Seite für den Export.
-Future<Map<String, ui.Image>> _imagesFor(
+/// Lädt die Bilder einer Seite (Export, Texterkennung).
+Future<Map<String, ui.Image>> loadElementImages(
   String notebookId,
   List<PageElement> elements,
   LibraryRepository repo,

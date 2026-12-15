@@ -91,6 +91,10 @@ class LibraryRepository {
 
   final AppDatabase db;
 
+  /// Meldet Seiten, deren Inhalt (Striche/Elemente) gespeichert wurde.
+  Stream<String> get contentChanges => _contentChanges.stream;
+  final _contentChanges = StreamController<String>.broadcast();
+
   Stream<LibrarySnapshot> watchLibrary() {
     final foldersStream = db.select(db.folders).watch();
     final notebooksStream = db.select(db.notebooks).watch();
@@ -480,7 +484,11 @@ class LibraryRepository {
 
   Future<void> savePageStrokes(String pageId, Uint8List data) =>
       (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
-        PagesCompanion(strokes: Value(data), updatedAt: Value(DateTime.now())),
+        PagesCompanion(
+          strokes: Value(data),
+          recognizedText: const Value(null),
+          updatedAt: Value(DateTime.now()),
+        ),
       );
 
   /// Striche und Elemente (Text, Bilder) einer Seite.
@@ -498,13 +506,110 @@ class LibraryRepository {
     String pageId,
     Uint8List strokes,
     String? elements,
-  ) => (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
-    PagesCompanion(
-      strokes: Value(strokes),
-      elements: Value(elements),
-      updatedAt: Value(DateTime.now()),
-    ),
-  );
+  ) async {
+    await (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
+      PagesCompanion(
+        strokes: Value(strokes),
+        elements: Value(elements),
+        // Die Texterkennung muss die Seite neu lesen.
+        recognizedText: const Value(null),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    _contentChanges.add(pageId);
+  }
+
+  // ------------------------------------------------- Texterkennung & Suche
+
+  /// Nächste Seite, deren Inhalt noch nicht von der Texterkennung gelesen
+  /// wurde (nur Seiten mit Tinte, Elementen oder PDF-Hintergrund).
+  /// Seiten, die gerade bearbeitet werden ([quietFor]), kommen später dran.
+  Future<NotePage?> nextPageToRecognize({
+    Set<String> skip = const {},
+    Duration quietFor = const Duration(seconds: 5),
+  }) =>
+      (db.select(db.pages)
+            ..where(
+              (p) =>
+                  p.recognizedText.isNull() &
+                  p.updatedAt.isSmallerOrEqualValue(
+                    DateTime.now().subtract(quietFor),
+                  ) &
+                  (p.strokes.isNotNull() |
+                      p.elements.isNotNull() |
+                      p.pdfId.isNotNull()) &
+                  p.id.isNotIn(skip),
+            )
+            ..orderBy([(p) => OrderingTerm.desc(p.updatedAt)])
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// Speichert das Ergebnis der Texterkennung – nur, wenn die Seite seitdem
+  /// nicht verändert wurde. Liefert false, wenn das Ergebnis veraltet war.
+  Future<bool> saveRecognizedText(
+    String pageId,
+    String text, {
+    required DateTime seenUpdatedAt,
+  }) async {
+    final n =
+        await (db.update(db.pages)..where(
+              (p) =>
+                  p.id.equals(pageId) &
+                  p.updatedAt.equals(seenUpdatedAt) &
+                  p.recognizedText.isNull(),
+            ))
+            .write(PagesCompanion(recognizedText: Value(text)));
+    return n > 0;
+  }
+
+  /// Fortschritt der Texterkennung: (gelesen, insgesamt).
+  Future<(int, int)> recognitionProgress() async {
+    final p = db.pages;
+    final hasContent = p.strokes.isNotNull() |
+        p.elements.isNotNull() |
+        p.pdfId.isNotNull();
+    Future<int> count(Expression<bool> where) =>
+        (db.selectOnly(p)
+              ..addColumns([p.id.count()])
+              ..where(where))
+            .map((r) => r.read(p.id.count()) ?? 0)
+            .getSingle();
+    final total = await count(hasContent);
+    final done = await count(hasContent & p.recognizedText.isNotNull());
+    return (done, total);
+  }
+
+  /// Durchsuchbarer Text aller Seiten (ohne Striche/Bilder), optional nur
+  /// eines Notizbuchs. Sortiert nach Notizbuch und Seitenreihenfolge.
+  Future<List<PageText>> pageTexts({String? notebookId}) async {
+    final p = db.pages;
+    final q = db.selectOnly(p)
+      ..addColumns([
+        p.id,
+        p.notebookId,
+        p.sortIndex,
+        p.elements,
+        p.recognizedText,
+      ])
+      ..where(
+        (p.elements.isNotNull() | p.recognizedText.isNotNull()) &
+            (notebookId == null
+                ? const Constant(true)
+                : p.notebookId.equals(notebookId)),
+      )
+      ..orderBy([OrderingTerm.asc(p.notebookId), OrderingTerm.asc(p.sortIndex)]);
+    return q
+        .map(
+          (r) => PageText(
+            pageId: r.read(p.id)!,
+            notebookId: r.read(p.notebookId)!,
+            sortIndex: r.read(p.sortIndex)!,
+            elements: r.read(p.elements),
+            recognized: r.read(p.recognizedText),
+          ),
+        )
+        .get();
+  }
 
   // ---------------------------------------------------------------- Bilder
 
@@ -823,4 +928,21 @@ class PageMeta {
   final int paperColor;
   final int? pdfPageIndex;
   final String? pdfId;
+}
+
+/// Text einer Seite für die Suche.
+class PageText {
+  const PageText({
+    required this.pageId,
+    required this.notebookId,
+    required this.sortIndex,
+    this.elements,
+    this.recognized,
+  });
+
+  final String pageId;
+  final String notebookId;
+  final int sortIndex;
+  final String? elements;
+  final String? recognized;
 }

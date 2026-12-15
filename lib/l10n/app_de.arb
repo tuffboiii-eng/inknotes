@@ -7,7 +7,7 @@
   "settings": "Einstellungen",
   "folders": "Ordner",
   "search": "Suchen",
-  "searchHint": "Notizbücher und Ordner durchsuchen",
+  "searchHint": "Titel und Notizen durchsuchen",
   "newItem": "Neu",
   "newNotebook": "Notizbuch",
   "newFolder": "Ordner",
@@ -238,5 +238,68 @@
   "shapeRectangle": "Rechteck",
   "shapePolygon": "Vieleck",
   "shapeEllipse": "Ellipse",
-  "textPlaceholder": "Text eingeben"
+  "textPlaceholder": "Text eingeben",
+  "inNotes": "In Notizen",
+  "searchInNotebook": "Im Notizbuch suchen",
+  "searching": "Suche …",
+  "hitCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
+  "@hitCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hitOf": "Treffer {current} von {total}",
+  "@hitOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "handwritingSearchAppOnly": "Handschrift wird nur in der iPad-App erkannt – im Browser sind getippte Texte und Titel durchsuchbar.",
+  "recognitionProgress": "Handschrift wird gelesen … {done} von {total} Seiten",
+  "@recognitionProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recognitionDone": "Alle Seiten sind durchsuchbar.",
+  "searchTitle": "Suche",
+  "searchInfo": "Handschrift, Text in PDFs und Bildern sowie getippte Textfelder werden auf dem Gerät erkannt und sind über die Suche auffindbar – ohne Internet.",
+  "backup": "Datensicherung",
+  "backupInfo": "Sichert alle Notizbücher, Ordner, PDFs und Bilder in einer ZIP-Datei. Auf dem iPad z. B. in der Dateien-App oder in iCloud Drive ablegen.",
+  "createBackup": "Sichern",
+  "restoreBackup": "Wiederherstellen",
+  "restoreConfirm": "Notizbücher aus der Sicherung werden hinzugefügt. Vorhandene Notizbücher bleiben unverändert.",
+  "restoreDone": "{count, plural, =1{1 Notizbuch wiederhergestellt} other{{count} Notizbücher wiederhergestellt}}",
+  "@restoreDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreNothingNew": "Alles aus der Sicherung ist schon vorhanden.",
+  "restoreFailed": "Wiederherstellen fehlgeschlagen",
+  "notABackup": "Diese Datei ist keine InkNotes-Sicherung.",
+  "backupFailed": "Sicherung fehlgeschlagen",
+  "noBackupYet": "Noch keine Sicherung erstellt",
+  "lastBackup": "Letzte Sicherung: {date}",
+  "@lastBackup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -31,7 +31,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get search => 'Suchen';
 
   @override
-  String get searchHint => 'Notizbücher und Ordner durchsuchen';
+  String get searchHint => 'Titel und Notizen durchsuchen';
 
   @override
   String get newItem => 'Neu';
@@ -611,4 +611,97 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get textPlaceholder => 'Text eingeben';
+
+  @override
+  String get inNotes => 'In Notizen';
+
+  @override
+  String get searchInNotebook => 'Im Notizbuch suchen';
+
+  @override
+  String get searching => 'Suche …';
+
+  @override
+  String hitCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Treffer',
+      one: '1 Treffer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hitOf(int current, int total) {
+    return 'Treffer $current von $total';
+  }
+
+  @override
+  String get handwritingSearchAppOnly =>
+      'Handschrift wird nur in der iPad-App erkannt – im Browser sind getippte Texte und Titel durchsuchbar.';
+
+  @override
+  String recognitionProgress(int done, int total) {
+    return 'Handschrift wird gelesen … $done von $total Seiten';
+  }
+
+  @override
+  String get recognitionDone => 'Alle Seiten sind durchsuchbar.';
+
+  @override
+  String get searchTitle => 'Suche';
+
+  @override
+  String get searchInfo =>
+      'Handschrift, Text in PDFs und Bildern sowie getippte Textfelder werden auf dem Gerät erkannt und sind über die Suche auffindbar – ohne Internet.';
+
+  @override
+  String get backup => 'Datensicherung';
+
+  @override
+  String get backupInfo =>
+      'Sichert alle Notizbücher, Ordner, PDFs und Bilder in einer ZIP-Datei. Auf dem iPad z. B. in der Dateien-App oder in iCloud Drive ablegen.';
+
+  @override
+  String get createBackup => 'Sichern';
+
+  @override
+  String get restoreBackup => 'Wiederherstellen';
+
+  @override
+  String get restoreConfirm =>
+      'Notizbücher aus der Sicherung werden hinzugefügt. Vorhandene Notizbücher bleiben unverändert.';
+
+  @override
+  String restoreDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizbücher wiederhergestellt',
+      one: '1 Notizbuch wiederhergestellt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restoreNothingNew =>
+      'Alles aus der Sicherung ist schon vorhanden.';
+
+  @override
+  String get restoreFailed => 'Wiederherstellen fehlgeschlagen';
+
+  @override
+  String get notABackup => 'Diese Datei ist keine InkNotes-Sicherung.';
+
+  @override
+  String get backupFailed => 'Sicherung fehlgeschlagen';
+
+  @override
+  String get noBackupYet => 'Noch keine Sicherung erstellt';
+
+  @override
+  String lastBackup(String date) {
+    return 'Letzte Sicherung: $date';
+  }
 }
