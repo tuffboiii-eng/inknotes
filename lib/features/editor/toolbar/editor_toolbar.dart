@@ -283,8 +283,10 @@ class EditorToolRow extends ConsumerWidget {
     required this.onFit,
     required this.onShare,
     required this.onCollapse,
+    required this.onInsertImage,
   });
 
+  final VoidCallback onInsertImage;
   final EditorController controller;
   final String title;
   final bool sidebarOpen;
@@ -307,7 +309,6 @@ class EditorToolRow extends ConsumerWidget {
     final compact = width < 700;
     const onBlue = Colors.white;
     final selectedBody = context.chromeNavy;
-    final dim = onBlue.withValues(alpha: 0.55);
 
     void later() {
       Haptics.light();
@@ -320,14 +321,22 @@ class EditorToolRow extends ConsumerWidget {
     }
 
     final selectedIndex = switch (t.tool) {
+      EditorTool.lasso => 0,
       EditorTool.pen => 1,
       EditorTool.highlighter => 2,
       EditorTool.eraser => 3,
+      EditorTool.shape => 4,
+      EditorTool.text => 5,
     };
     Color body(int i) => i == selectedIndex ? selectedBody : onBlue;
+    Color fg(int i) => i == selectedIndex ? selectedBody : onBlue;
 
     final items = <(String, Widget, VoidCallback)>[
-      (l.toolLasso, Icon(CupertinoIcons.lasso, color: dim, size: 22), later),
+      (
+        l.toolLasso,
+        Icon(CupertinoIcons.lasso, color: fg(0), size: 23),
+        () => select(EditorTool.lasso),
+      ),
       (
         l.toolPen,
         ToolGlyphIcon(
@@ -356,16 +365,23 @@ class EditorToolRow extends ConsumerWidget {
         () => select(EditorTool.eraser),
       ),
       (
-        l.toolText,
-        Icon(CupertinoIcons.textformat, color: dim, size: 22),
-        later,
+        l.toolShapes,
+        Icon(CupertinoIcons.square_on_circle, color: fg(4), size: 22),
+        () => select(EditorTool.shape),
       ),
       (
-        l.toolShapes,
-        Icon(CupertinoIcons.square_on_circle, color: dim, size: 22),
-        later,
+        l.toolText,
+        Icon(CupertinoIcons.textformat, color: fg(5), size: 22),
+        () => select(EditorTool.text),
       ),
-      (l.toolImage, Icon(CupertinoIcons.photo, color: dim, size: 22), later),
+      (
+        l.toolImage,
+        Icon(CupertinoIcons.photo, color: onBlue, size: 22),
+        () {
+          Haptics.light();
+          onInsertImage();
+        },
+      ),
     ];
 
     final tools = SizedBox(
@@ -637,13 +653,26 @@ class UndoRedoPill extends StatelessWidget {
 
 /// Schwebende Leiste unter der Werkzeugleiste: Stiftart, Stärke, Farben.
 class ToolOptionsBar extends ConsumerWidget {
-  const ToolOptionsBar({super.key});
+  const ToolOptionsBar({
+    super.key,
+    required this.controller,
+    required this.onPaste,
+  });
+
+  final EditorController controller;
+  final VoidCallback onPaste;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = ref.watch(toolSettingsProvider);
     final n = ref.read(toolSettingsProvider.notifier);
+    // Farbe/Stil gleich auf die gerade bearbeitete Textbox anwenden.
+    void applyColor(int c) {
+      if (t.tool == EditorTool.text && controller.editing != null) {
+        controller.updateEditingText(color: c);
+      }
+    }
 
     final children = <Widget>[];
     void divider() => children.add(
@@ -674,11 +703,11 @@ class ToolOptionsBar extends ConsumerWidget {
         divider();
         children.addAll(_widths(context, t, n, l));
         divider();
-        children.addAll(_colors(context, t, n, l));
+        children.addAll(_colors(context, t, n, l, applyColor));
       case EditorTool.highlighter:
         children.addAll(_widths(context, t, n, l));
         divider();
-        children.addAll(_colors(context, t, n, l));
+        children.addAll(_colors(context, t, n, l, applyColor));
       case EditorTool.eraser:
         children.add(
           CupertinoSlidingSegmentedControl<EraserMode>(
@@ -705,6 +734,96 @@ class ToolOptionsBar extends ConsumerWidget {
         );
         divider();
         children.addAll(_widths(context, t, n, l));
+      case EditorTool.shape:
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Icon(
+              CupertinoIcons.wand_stars,
+              size: 20,
+              color: context.secondaryLabel,
+            ),
+          ),
+        );
+        divider();
+        children.addAll(_widths(context, t, n, l));
+        divider();
+        children.addAll(_colors(context, t, n, l, applyColor));
+      case EditorTool.text:
+        for (var i = 0; i < kTextSizes.length; i++) {
+          children.add(
+            _OptionButton(
+              selected: t.textSizeIndex == i,
+              tooltip: '${kTextSizes[i].round()} pt',
+              onTap: () {
+                Haptics.selection();
+                n.selectWidthIndex(i);
+                if (controller.editing != null) {
+                  controller.updateEditingText(fontSize: kTextSizes[i]);
+                }
+              },
+              child: Text(
+                'A',
+                style: TextStyle(
+                  fontSize: 12.0 + i * 5,
+                  fontWeight: FontWeight.w600,
+                  color: context.label,
+                ),
+              ),
+            ),
+          );
+        }
+        children.add(
+          _OptionButton(
+            selected: t.textBold,
+            tooltip: l.bold,
+            onTap: () {
+              Haptics.selection();
+              n.setTextBold(!t.textBold);
+              if (controller.editing != null) {
+                controller.updateEditingText(bold: !t.textBold);
+              }
+            },
+            child: Text(
+              'B',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: context.label,
+              ),
+            ),
+          ),
+        );
+        divider();
+        children.addAll(_colors(context, t, n, l, applyColor));
+      case EditorTool.lasso:
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+            child: Text(
+              l.lassoHint,
+              style: TextStyle(fontSize: 13.5, color: context.secondaryLabel),
+            ),
+          ),
+        );
+        if (controller.hasClipboard) {
+          divider();
+          children.add(
+            CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 36),
+              onPressed: onPaste,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(CupertinoIcons.doc_on_clipboard, size: 18),
+                  const SizedBox(width: 6),
+                  Text(l.paste, style: const TextStyle(fontSize: 14)),
+                ],
+              ),
+            ),
+          );
+        }
     }
 
     return PanelSurface(
@@ -730,7 +849,10 @@ class ToolOptionsBar extends ConsumerWidget {
     AppLocalizations l,
   ) {
     final (values, index, min, max, dot) = switch (t.tool) {
-      EditorTool.pen => (
+      EditorTool.pen ||
+      EditorTool.shape ||
+      EditorTool.lasso ||
+      EditorTool.text => (
         t.penWidths,
         t.penWidthIndex,
         0.4,
@@ -753,9 +875,9 @@ class ToolOptionsBar extends ConsumerWidget {
       ),
     };
     final color = switch (t.tool) {
-      EditorTool.pen => Color(t.penColor),
       EditorTool.highlighter => Color(t.highlighterColor),
       EditorTool.eraser => context.secondaryLabel,
+      _ => Color(t.penColor),
     };
     return [
       for (var i = 0; i < values.length; i++)
@@ -814,6 +936,7 @@ class ToolOptionsBar extends ConsumerWidget {
     ToolSettings t,
     ToolSettingsNotifier n,
     AppLocalizations l,
+    void Function(int color) applied,
   ) {
     final hl = t.tool == EditorTool.highlighter;
     final colors = hl ? t.highlighterColors : t.penColors;
@@ -829,6 +952,7 @@ class ToolOptionsBar extends ConsumerWidget {
               if (i != index) {
                 Haptics.selection();
                 n.selectColorIndex(i);
+                applied(colors[i]);
                 return;
               }
               showAnchoredPanel<void>(
@@ -850,6 +974,7 @@ class ToolOptionsBar extends ConsumerWidget {
                       selected: colors[i],
                       onPick: (c) {
                         n.replaceColor(c);
+                        applied(c);
                         Navigator.of(pctx).pop();
                       },
                     ),
@@ -905,6 +1030,7 @@ class ToolOptionsBar extends ConsumerWidget {
                     selected: null,
                     onPick: (c) {
                       n.addColor(c);
+                      applied(c);
                       Navigator.of(pctx).pop();
                     },
                   ),

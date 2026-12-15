@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../data/database.dart';
 import '../../data/library_repository.dart';
 import '../../models/enums.dart';
+import '../editor/elements/page_element.dart';
 import '../editor/ink/stroke.dart';
 import '../editor/ink/stroke_renderer.dart';
 import '../paper/paper_painter.dart';
@@ -37,6 +38,13 @@ Future<PickedPdf?> pickPdf() async {
   if (files.isEmpty) return null;
   final f = files.first;
   return PickedPdf(f.name, await f.readAsBytes());
+}
+
+/// Bild aus Fotos/Dateien wählen (ohne zusätzliche iOS-Berechtigungen).
+Future<Uint8List?> pickImage() async {
+  final files = await FilePicker.pickFiles(type: FileType.image);
+  if (files.isEmpty) return null;
+  return files.first.readAsBytes();
 }
 
 /// Liest die Seitengrößen (in Punkt) eines PDFs.
@@ -135,6 +143,8 @@ Future<ui.Image> renderPageImage({
   ui.Image? pdfImage,
   double scale = 3,
   CoverStyle? cover,
+  List<PageElement> elements = const [],
+  Map<String, ui.Image> images = const {},
 }) async {
   final size = Size(page.width, page.height);
   final recorder = ui.PictureRecorder();
@@ -159,6 +169,7 @@ Future<ui.Image> renderPageImage({
       cover: cover,
     ).paint(canvas, size);
   }
+  paintElements(canvas, elements, (id) => images[id]);
   paintStrokes(canvas, strokes, pageRect: Offset.zero & size);
   final picture = recorder.endRecording();
   return picture.toImage(
@@ -188,14 +199,43 @@ Future<Uint8List> exportPagePng(
   PlannerLabels labels, {
   CoverStyle? cover,
 }) async {
-  final img = await renderPageImage(
-    page: page,
-    strokes: decodeStrokes(page.strokes),
-    labels: labels,
-    pdfImage: await _pdfImageFor(page, cache, 4),
-    cover: cover,
-  );
-  return _png(img);
+  final elements = decodeElements(page.elements);
+  final images = await _imagesFor(page.notebookId, elements, cache.repo);
+  try {
+    final img = await renderPageImage(
+      page: page,
+      strokes: decodeStrokes(page.strokes),
+      labels: labels,
+      pdfImage: await _pdfImageFor(page, cache, 4),
+      cover: cover,
+      elements: elements,
+      images: images,
+    );
+    return await _png(img);
+  } finally {
+    for (final i in images.values) {
+      i.dispose();
+    }
+  }
+}
+
+/// Lädt die Bilder einer Seite für den Export.
+Future<Map<String, ui.Image>> _imagesFor(
+  String notebookId,
+  List<PageElement> elements,
+  LibraryRepository repo,
+) async {
+  final out = <String, ui.Image>{};
+  for (final e in elements) {
+    if (e is! ImageElement || out.containsKey(e.assetId)) continue;
+    final bytes = await repo.loadAsset(notebookId, e.assetId);
+    if (bytes == null) continue;
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      out[e.assetId] = (await codec.getNextFrame()).image;
+    } catch (_) {}
+  }
+  return out;
 }
 
 /// Exportiert Seiten als PDF. Jede Seite wird in hoher Auflösung (≈ 216 dpi)

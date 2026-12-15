@@ -19,6 +19,7 @@ import 'editor_controller.dart';
 import 'open_tabs.dart';
 import 'pages/pages_sidebar.dart';
 import 'pages/template_sheet.dart';
+import 'tool_settings.dart';
 import 'toolbar/editor_toolbar.dart';
 
 final _notebookProvider = StreamProvider.autoDispose.family<Notebook?, String>(
@@ -452,6 +453,64 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     );
   }
 
+  Future<void> _insertImage() async {
+    final l = AppLocalizations.of(context);
+    if (_controller.pages.isEmpty) return;
+    final picked = await pickImage();
+    if (picked == null || !mounted) return;
+    final page =
+        _controller.pages[_currentPage.clamp(0, _controller.pages.length - 1)];
+    final ok = await _controller.insertImage(page.id, picked);
+    if (!mounted) return;
+    if (!ok) {
+      showToast(context, l.imageInsertFailed);
+      return;
+    }
+    Haptics.medium();
+    // Zum Verschieben/Vergrößern gleich das Lasso aktivieren.
+    ref.read(toolSettingsProvider.notifier).selectTool(EditorTool.lasso);
+  }
+
+  void _paste() {
+    if (_controller.pages.isEmpty) return;
+    final page =
+        _controller.pages[_currentPage.clamp(0, _controller.pages.length - 1)];
+    Haptics.light();
+    _controller.paste(page.id);
+    ref.read(toolSettingsProvider.notifier).selectTool(EditorTool.lasso);
+  }
+
+  /// Tastatur (iPad-Tastatur/Browser): Auswahl löschen, kopieren, einfügen.
+  /// Während ein Textfeld bearbeitet wird, bekommt es alle Tasten.
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent || _controller.editing != null) {
+      return KeyEventResult.ignored;
+    }
+    final keys = HardwareKeyboard.instance;
+    final cmd = keys.isControlPressed || keys.isMetaPressed;
+    final sel = _controller.selection.isNotEmpty;
+    final k = e.logicalKey;
+    if (sel &&
+        (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace)) {
+      _controller.deleteSelection();
+    } else if (sel && cmd && k == LogicalKeyboardKey.keyC) {
+      _controller.copySelection();
+    } else if (sel && cmd && k == LogicalKeyboardKey.keyX) {
+      _controller.cutSelection();
+    } else if (sel && cmd && k == LogicalKeyboardKey.keyD) {
+      _controller.duplicateSelection();
+    } else if (cmd &&
+        k == LogicalKeyboardKey.keyV &&
+        _controller.hasClipboard) {
+      _paste();
+    } else if (sel && k == LogicalKeyboardKey.escape) {
+      _controller.clearSelection();
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
   // -------------------------------------------------------------- Build
 
   @override
@@ -509,6 +568,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       },
       child: Focus(
         autofocus: true,
+        onKeyEvent: _onKey,
         child: Column(
           children: [
             _Collapsible(
@@ -523,6 +583,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                 onInsertPdf: _insertPdf,
                 onFit: () => _canvasKey.currentState?.resetZoom(),
                 onShare: _shareMenu,
+                onInsertImage: _insertImage,
                 onCollapse: widget.onToggleCollapsed,
               ),
             ),
@@ -589,7 +650,13 @@ class _WorkspaceState extends ConsumerState<_Workspace>
             opacity: collapsed ? 0 : 1,
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: narrow ? 8 : 104),
-              child: const Center(child: ToolOptionsBar()),
+              child: Center(
+                child: ListenableBuilder(
+                  listenable: _controller,
+                  builder: (context, _) =>
+                      ToolOptionsBar(controller: _controller, onPaste: _paste),
+                ),
+              ),
             ),
           ),
         ),

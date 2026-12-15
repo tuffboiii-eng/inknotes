@@ -1120,6 +1120,102 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Ohne Deckblatt'**
   String get coverToggleOff;
+
+  /// No description provided for @lassoHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Inhalte umkreisen, um sie auszuwählen'**
+  String get lassoHint;
+
+  /// No description provided for @paste.
+  ///
+  /// In de, this message translates to:
+  /// **'Einfügen'**
+  String get paste;
+
+  /// No description provided for @bold.
+  ///
+  /// In de, this message translates to:
+  /// **'Fett'**
+  String get bold;
+
+  /// No description provided for @copy.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopieren'**
+  String get copy;
+
+  /// No description provided for @cut.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausschneiden'**
+  String get cut;
+
+  /// No description provided for @delete.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen'**
+  String get delete;
+
+  /// No description provided for @color.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe'**
+  String get color;
+
+  /// No description provided for @editText.
+  ///
+  /// In de, this message translates to:
+  /// **'Bearbeiten'**
+  String get editText;
+
+  /// No description provided for @insertImage.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild einfügen'**
+  String get insertImage;
+
+  /// No description provided for @imageInsertFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Bild konnte nicht eingefügt werden.'**
+  String get imageInsertFailed;
+
+  /// No description provided for @shapeLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Linie'**
+  String get shapeLine;
+
+  /// No description provided for @shapeTriangle.
+  ///
+  /// In de, this message translates to:
+  /// **'Dreieck'**
+  String get shapeTriangle;
+
+  /// No description provided for @shapeRectangle.
+  ///
+  /// In de, this message translates to:
+  /// **'Rechteck'**
+  String get shapeRectangle;
+
+  /// No description provided for @shapePolygon.
+  ///
+  /// In de, this message translates to:
+  /// **'Vieleck'**
+  String get shapePolygon;
+
+  /// No description provided for @shapeEllipse.
+  ///
+  /// In de, this message translates to:
+  /// **'Ellipse'**
+  String get shapeEllipse;
+
+  /// No description provided for @textPlaceholder.
+  ///
+  /// In de, this message translates to:
+  /// **'Text eingeben'**
+  String get textPlaceholder;
 }
 
 class _AppLocalizationsDelegate

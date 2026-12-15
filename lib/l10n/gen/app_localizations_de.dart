@@ -563,4 +563,52 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get coverToggleOff => 'Ohne Deckblatt';
+
+  @override
+  String get lassoHint => 'Inhalte umkreisen, um sie auszuwählen';
+
+  @override
+  String get paste => 'Einfügen';
+
+  @override
+  String get bold => 'Fett';
+
+  @override
+  String get copy => 'Kopieren';
+
+  @override
+  String get cut => 'Ausschneiden';
+
+  @override
+  String get delete => 'Löschen';
+
+  @override
+  String get color => 'Farbe';
+
+  @override
+  String get editText => 'Bearbeiten';
+
+  @override
+  String get insertImage => 'Bild einfügen';
+
+  @override
+  String get imageInsertFailed => 'Das Bild konnte nicht eingefügt werden.';
+
+  @override
+  String get shapeLine => 'Linie';
+
+  @override
+  String get shapeTriangle => 'Dreieck';
+
+  @override
+  String get shapeRectangle => 'Rechteck';
+
+  @override
+  String get shapePolygon => 'Vieleck';
+
+  @override
+  String get shapeEllipse => 'Ellipse';
+
+  @override
+  String get textPlaceholder => 'Text eingeben';
 }

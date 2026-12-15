@@ -11,6 +11,7 @@ import '../../library/widgets/popover_menu.dart';
 import '../../paper/paper_painter.dart';
 import '../canvas/page_view.dart';
 import '../editor_controller.dart';
+import '../elements/page_element.dart';
 
 const kPagesSidebarWidth = 284.0;
 
@@ -538,7 +539,9 @@ class PageThumbnail extends StatelessWidget {
                 cover: controller.cover,
               ),
             ),
-          CustomPaint(painter: _ThumbInkPainter(controller.ink(meta.id))),
+          CustomPaint(
+            painter: _ThumbInkPainter(controller.ink(meta.id), controller),
+          ),
         ],
       ),
     );
@@ -546,16 +549,19 @@ class PageThumbnail extends StatelessWidget {
 }
 
 class _ThumbInkPainter extends CustomPainter {
-  _ThumbInkPainter(this.ink) : super(repaint: ink);
+  _ThumbInkPainter(this.ink, this.c)
+    : super(repaint: Listenable.merge([ink, c.images]));
   final PageInk ink;
+  final EditorController c;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (ink.strokes.isEmpty) return;
+    if (ink.strokes.isEmpty && ink.elements.isEmpty) return;
     canvas.scale(size.width / ink.meta.width);
-    canvas.drawPicture(ink.picture);
+    paintElements(canvas, ink.elements, c.image);
+    if (ink.strokes.isNotEmpty) canvas.drawPicture(ink.fullPicture);
   }
 
   @override
-  bool shouldRepaint(_ThumbInkPainter old) => old.ink != ink;
+  bool shouldRepaint(_ThumbInkPainter old) => old.ink != ink || old.c != c;
 }

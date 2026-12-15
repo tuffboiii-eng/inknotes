@@ -8,6 +8,7 @@ import '../../../models/enums.dart';
 import '../../library/widgets/new_notebook_sheet.dart';
 import '../../paper/paper_painter.dart';
 import '../editor_controller.dart';
+import '../elements/page_element.dart';
 import '../ink/stroke_renderer.dart';
 import '../../pdf/pdf_service.dart';
 
@@ -21,9 +22,12 @@ class InkPageView extends StatelessWidget {
     required this.ink,
     required this.live,
     required this.pdfCache,
+    required this.controller,
     this.pdfBucket = 2,
     this.cover,
   });
+
+  final EditorController controller;
 
   /// Umschlag für Deckblatt-Seiten.
   final CoverStyle? cover;
@@ -73,7 +77,15 @@ class InkPageView extends StatelessWidget {
                       ),
                     ),
             ),
+            RepaintBoundary(
+              child: CustomPaint(painter: _ElementsPainter(ink, controller)),
+            ),
             RepaintBoundary(child: CustomPaint(painter: _InkPainter(ink))),
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: SelectionPainter(controller, meta.id),
+              ),
+            ),
             RepaintBoundary(
               child: CustomPaint(painter: _LivePainter(live, meta.id)),
             ),
@@ -98,6 +110,88 @@ class _InkPainter extends CustomPainter {
   bool shouldRepaint(_InkPainter old) => old.ink != ink;
 }
 
+class _ElementsPainter extends CustomPainter {
+  _ElementsPainter(this.ink, this.c)
+    : super(repaint: Listenable.merge([ink, c.images]));
+  final PageInk ink;
+  final EditorController c;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (ink.elements.isEmpty) return;
+    paintElements(canvas, ink.elements, c.image, hidden: ink.hiddenElements);
+  }
+
+  @override
+  bool shouldRepaint(_ElementsPainter old) => old.ink != ink || old.c != c;
+}
+
+/// Zeichnet die Lasso-Auswahl: die ausgewählten Inhalte (mit laufender
+/// Verschiebung/Skalierung), einen gestrichelten Rahmen und den Griff zum
+/// Vergrößern.
+class SelectionPainter extends CustomPainter {
+  SelectionPainter(this.c, this.pageId)
+    : super(repaint: Listenable.merge([c.selection, c.images]));
+  final EditorController c;
+  final String pageId;
+
+  static const accent = Color(0xFF3A63D2);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sel = c.selection;
+    if (sel.pageId != pageId) return;
+    final anchor = sel.bounds.topLeft;
+    canvas.save();
+    canvas.translate(anchor.dx + sel.delta.dx, anchor.dy + sel.delta.dy);
+    canvas.scale(sel.scale);
+    canvas.translate(-anchor.dx, -anchor.dy);
+    paintElements(canvas, sel.elements, c.image);
+    paintStrokes(canvas, sel.strokes, pageRect: Offset.zero & size);
+    canvas.restore();
+
+    final r = sel.currentBounds.inflate(6);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r, const Radius.circular(6)),
+      Paint()..color = accent.withValues(alpha: 0.06),
+    );
+    _dashedRect(
+      canvas,
+      r,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    // Griff unten rechts
+    canvas.drawCircle(r.bottomRight, 7, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      r.bottomRight,
+      7,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  void _dashedRect(Canvas canvas, Rect r, Paint p) {
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)));
+    for (final m in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < m.length) {
+        canvas.drawPath(m.extractPath(d, d + 6), p);
+        d += 10;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(SelectionPainter old) =>
+      old.c != c || old.pageId != pageId;
+}
+
 class _LivePainter extends CustomPainter {
   _LivePainter(this.live, this.pageId) : super(repaint: live);
   final LiveInk live;
@@ -108,6 +202,25 @@ class _LivePainter extends CustomPainter {
     if (live.pageId != pageId) return;
     final s = live.stroke;
     if (s != null) paintLiveStroke(canvas, s);
+    final lasso = live.lasso;
+    if (lasso != null && lasso.length > 1) {
+      final path = Path()..addPolygon(lasso, false);
+      canvas.drawPath(
+        Path()..addPolygon(lasso, true),
+        Paint()..color = const Color(0x143A63D2),
+      );
+      final dash = Paint()
+        ..color = const Color(0xFF3A63D2)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+      for (final m in path.computeMetrics()) {
+        var d = 0.0;
+        while (d < m.length) {
+          canvas.drawPath(m.extractPath(d, d + 6), dash);
+          d += 10;
+        }
+      }
+    }
     final c = live.eraserCenter;
     if (c != null) {
       canvas.drawCircle(

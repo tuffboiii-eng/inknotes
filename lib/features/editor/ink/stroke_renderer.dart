@@ -9,6 +9,13 @@ import 'stroke.dart';
 StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
   final simulate = !s.hasPressure;
   switch (s.tool) {
+    case InkTool.shape:
+      return StrokeOptions(
+        size: s.width,
+        thinning: 0,
+        simulatePressure: false,
+        isComplete: complete,
+      );
     case InkTool.highlighter:
       return StrokeOptions(
         size: s.width,
@@ -78,6 +85,7 @@ StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
 
 /// Erzeugt den gefüllten Umriss eines Strichs (Bézier-geglättet).
 Path buildStrokePath(Stroke s, {required bool complete}) {
+  if (s.tool == InkTool.shape) return _polyline(s);
   final input = [
     for (final p in s.points)
       PointVector(p.x, p.y, s.hasPressure ? p.pressure : null),
@@ -108,8 +116,35 @@ Path buildStrokePath(Stroke s, {required bool complete}) {
   return path;
 }
 
+/// Formen: exakte Mittellinie, gezeichnet als Kontur (nicht gefüllt).
+Path _polyline(Stroke s) {
+  final path = Path();
+  if (s.points.isEmpty) return path;
+  path.moveTo(s.points.first.x, s.points.first.y);
+  for (final p in s.points.skip(1)) {
+    path.lineTo(p.x, p.y);
+  }
+  if (s.points.length == 1) {
+    path.lineTo(s.points.first.x + 0.01, s.points.first.y);
+  }
+  return path;
+}
+
+void _setupPaint(Paint paint, Stroke s) {
+  if (s.tool == InkTool.shape) {
+    paint
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s.width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+  } else {
+    paint.style = PaintingStyle.fill;
+  }
+}
+
 /// Deckkraft, mit der eine Stiftart gezeichnet wird.
 double strokeOpacity(Stroke s) => switch (s.tool) {
+  InkTool.shape => 1,
   InkTool.highlighter => 1, // Ebene als Ganzes halbtransparent, s. paintStrokes
   InkTool.pen => s.penType == PenType.pencil ? 0.82 : 1,
 };
@@ -137,6 +172,7 @@ void paintStrokes(Canvas canvas, Iterable<Stroke> strokes, {Rect? pageRect}) {
   for (final s in strokes) {
     if (s.tool == InkTool.highlighter) continue;
     paint.color = Color(s.color).withValues(alpha: strokeOpacity(s));
+    _setupPaint(paint, s);
     canvas.drawPath(s.path, paint);
   }
 }
@@ -150,5 +186,6 @@ void paintLiveStroke(Canvas canvas, Stroke s) {
   } else {
     paint.color = Color(s.color).withValues(alpha: strokeOpacity(s));
   }
+  _setupPaint(paint, s);
   canvas.drawPath(path, paint);
 }

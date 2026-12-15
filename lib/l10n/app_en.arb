@@ -170,5 +170,21 @@
   "moreItems": "More",
   "quickNote": "Quick note",
   "close": "Close",
-  "coverToggleOff": "No cover page"
+  "coverToggleOff": "No cover page",
+  "lassoHint": "Circle content to select it",
+  "paste": "Paste",
+  "bold": "Bold",
+  "copy": "Copy",
+  "cut": "Cut",
+  "delete": "Delete",
+  "color": "Color",
+  "editText": "Edit",
+  "insertImage": "Insert image",
+  "imageInsertFailed": "The image could not be inserted.",
+  "shapeLine": "Line",
+  "shapeTriangle": "Triangle",
+  "shapeRectangle": "Rectangle",
+  "shapePolygon": "Polygon",
+  "shapeEllipse": "Ellipse",
+  "textPlaceholder": "Type text"
 }

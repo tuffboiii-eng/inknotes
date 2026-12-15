@@ -222,5 +222,21 @@
   "moreItems": "Mehr",
   "quickNote": "Schnellnotiz",
   "close": "Schließen",
-  "coverToggleOff": "Ohne Deckblatt"
+  "coverToggleOff": "Ohne Deckblatt",
+  "lassoHint": "Inhalte umkreisen, um sie auszuwählen",
+  "paste": "Einfügen",
+  "bold": "Fett",
+  "copy": "Kopieren",
+  "cut": "Ausschneiden",
+  "delete": "Löschen",
+  "color": "Farbe",
+  "editText": "Bearbeiten",
+  "insertImage": "Bild einfügen",
+  "imageInsertFailed": "Das Bild konnte nicht eingefügt werden.",
+  "shapeLine": "Linie",
+  "shapeTriangle": "Dreieck",
+  "shapeRectangle": "Rechteck",
+  "shapePolygon": "Vieleck",
+  "shapeEllipse": "Ellipse",
+  "textPlaceholder": "Text eingeben"
 }

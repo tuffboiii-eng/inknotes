@@ -9,15 +9,29 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 > Die Schritt-für-Schritt-Anleitung steht in
 > [docs/ANLEITUNG-WINDOWS.md](docs/ANLEITUNG-WINDOWS.md).
 
-## Stand: Phase 3
+## Stand: Phase 4
 
 | Phase | Inhalt | Status |
 |---|---|---|
 | 1 | Projekt, GitHub-Build, .ipa-Installation, Bibliothek | ✅ fertig |
 | 2 | Editor: Stifte, Radierer, Undo/Redo, Zoom | ✅ fertig |
 | 3 | Seiten, Vorlagen, PDF-Import/-Export | ✅ fertig |
-| 4 | Lasso, Formen, Text, Bilder | offen |
+| 4 | Lasso, Formen, Text, Bilder | ✅ fertig |
 | 5 | Handschrift-Suche, Backup, Politur | offen |
+
+**Phase 4 enthält (Lasso, Formen, Text, Bilder):**
+
+- Lasso: Inhalte umkreisen → auswählen (Striche, Textfelder, Bilder); verschieben,
+  über den Griff unten rechts skalieren; Menü mit Ausschneiden, Kopieren, Duplizieren,
+  Farbe, Löschen; „Einfügen“ in der Optionsleiste
+- Formen-Werkzeug: grob zeichnen, wird automatisch zu Linie (rastet bei 45° ein),
+  Dreieck, Rechteck, Vieleck oder Ellipse
+- Textfelder: Werkzeug „Aa“, auf die Seite tippen und schreiben; drei Größen, Fett, Farben;
+  vorhandenes Textfeld antippen zum Bearbeiten
+- Bilder einfügen (Fotos/Dateien), werden auf max. 2200 px verkleinert und im Notizbuch
+  gespeichert; danach direkt mit dem Lasso verschieb- und skalierbar
+- Alles mit Undo/Redo, in den Vorschaubildern sowie im PDF-/PNG-Export
+- Tastatur (Magic Keyboard): ⌫ löschen, ⌘C/⌘X/⌘V/⌘D, Esc hebt die Auswahl auf
 
 **Phase 3 enthält (Seiten & PDF):**
 
@@ -75,7 +89,7 @@ lib/
     settings.dart            Einstellungen (Theme, Sprache, Sortierung) via shared_preferences
     haptics.dart             Haptisches Feedback
   data/
-    database.dart            Drift-Tabellen: Folders, Notebooks, Pages (+ generierte .g.dart)
+    database.dart            Drift-Tabellen: Folders, Notebooks, Pages, PdfDocs, Assets (Schema v3)
     library_repository.dart  Alle Lese-/Schreibzugriffe, LibrarySnapshot für die UI
     providers.dart           Riverpod-Provider (Datenbank, Repository, Bibliotheks-Stream)
   models/
@@ -89,7 +103,8 @@ lib/
       editor_controller.dart Seiten, Tinte, Undo/Redo, automatisches Speichern
       tool_settings.dart     Werkzeuge, Farben, Stärken (gespeichert)
       canvas/                Zeichenfläche: Zoom/Pan, Eingabe, Seiten-Ebenen
-      ink/                   Strich-Modell + Binärformat, Rendering, Radierer
+      ink/                   Strich-Modell + Binärformat, Rendering, Radierer, Formerkennung
+      elements/              Textfelder und Bilder (JSON pro Seite)
       toolbar/               Tab-Leiste, Werkzeugleiste, Optionsleiste, Farb-/Stärke-Panels
       pages/                 Seitenleiste mit Vorschaubildern, Vorlagen-Auswahl
       open_tabs.dart         Geöffnete Notizbücher (Tabs)
@@ -110,7 +125,8 @@ aktualisiert automatisch alle Ansichten.
 **Datenmodell:** Ordner (mit `parentId`), Notizbücher (mit `folderId`) und Seiten. Seiten
 haben schon Felder für Striche (Phase 2), PDF-Seitenindex (Phase 3), Elemente wie Text und
 Bilder (Phase 4) und erkannten Handschrift-Text (Phase 5). „Löschen“ setzt nur `deletedAt`
-(Papierkorb); endgültig gelöscht wird erst aus dem Papierkorb.
+(Papierkorb); endgültig gelöscht wird erst aus dem Papierkorb. Eingefügte Bilder liegen
+als Blob in der Tabelle `Assets` (pro Notizbuch) und werden beim Duplizieren mitkopiert.
 
 ### Pakete
 
@@ -123,17 +139,16 @@ Bilder (Phase 4) und erkannten Handschrift-Text (Phase 5). „Löschen“ setzt 
 | `uuid` | IDs | ✅ (reines Dart) |
 | `material_ui`, `cupertino_ui` | Widget-Bibliotheken (seit Flutter 3.47 eigene Pakete) | ✅ |
 | `perfect_freehand` | Druckabhängige, geglättete Striche | ✅ (reines Dart) |
-
 | `pdf` | PDF-Export | ✅ (reines Dart) |
 | `printing` | PDF-Seiten rastern auf dem iPad (PDFKit) | ✅ |
-| `file_picker` | PDF aus der Dateien-App wählen | ✅ |
+| `file_picker` | PDF und Bilder wählen (Fotos/Dateien, ohne zusätzliche Berechtigung) | ✅ |
 | `share_plus` | Teilen-Blatt / „In Dateien sichern“ | ✅ |
 | `web` | Zugriff auf pdf.js in der Web-App | ✅ (nur Web) |
 
 Im Ordner `web/pdfjs/` liegt pdf.js (Mozilla, Apache-2.0) für die Web-App, damit
 PDFs auch offline funktionieren.
 
-Spätere Phasen (werden dann geprüft): `image_picker`,
+Spätere Phasen (werden dann geprüft):
 `google_mlkit_digital_ink_recognition` (Handschrift, nur auf echtem Gerät).
 
 ## Lokal entwickeln (Windows)

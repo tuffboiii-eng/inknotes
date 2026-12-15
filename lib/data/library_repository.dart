@@ -329,6 +329,7 @@ class LibraryRepository {
     await db.transaction(() async {
       await (db.delete(db.pages)..where((p) => p.notebookId.equals(id))).go();
       await (db.delete(db.pdfDocs)..where((p) => p.notebookId.equals(id))).go();
+      await (db.delete(db.assets)..where((a) => a.notebookId.equals(id))).go();
       await (db.delete(db.notebooks)..where((n) => n.id.equals(id))).go();
     });
   }
@@ -366,6 +367,12 @@ class LibraryRepository {
         await db
             .into(db.pdfDocs)
             .insert(d.copyWith(id: nid, notebookId: newId));
+      }
+      final assets = await (db.select(
+        db.assets,
+      )..where((a) => a.notebookId.equals(id))).get();
+      for (final a in assets) {
+        await db.into(db.assets).insert(a.copyWith(notebookId: newId));
       }
       final pages = await (db.select(
         db.pages,
@@ -475,6 +482,59 @@ class LibraryRepository {
       (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
         PagesCompanion(strokes: Value(data), updatedAt: Value(DateTime.now())),
       );
+
+  /// Striche und Elemente (Text, Bilder) einer Seite.
+  Future<(Uint8List?, String?)> loadPageContent(String pageId) async {
+    final p = db.pages;
+    final row =
+        await (db.selectOnly(p)
+              ..addColumns([p.strokes, p.elements])
+              ..where(p.id.equals(pageId)))
+            .getSingleOrNull();
+    return (row?.read(p.strokes), row?.read(p.elements));
+  }
+
+  Future<void> savePageContent(
+    String pageId,
+    Uint8List strokes,
+    String? elements,
+  ) => (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
+    PagesCompanion(
+      strokes: Value(strokes),
+      elements: Value(elements),
+      updatedAt: Value(DateTime.now()),
+    ),
+  );
+
+  // ---------------------------------------------------------------- Bilder
+
+  Future<String> addAsset(
+    String notebookId,
+    Uint8List data, {
+    String mime = 'image/png',
+  }) async {
+    final id = _uuid.v4();
+    await db
+        .into(db.assets)
+        .insert(
+          AssetsCompanion.insert(
+            id: id,
+            notebookId: notebookId,
+            mime: Value(mime),
+            data: data,
+            createdAt: DateTime.now(),
+          ),
+        );
+    return id;
+  }
+
+  Future<Uint8List?> loadAsset(String notebookId, String id) async {
+    final row =
+        await (db.select(db.assets)
+              ..where((a) => a.notebookId.equals(notebookId) & a.id.equals(id)))
+            .getSingleOrNull();
+    return row?.data;
+  }
 
   Future<void> touchNotebook(String id) =>
       _updateNotebook(id, NotebooksCompanion(updatedAt: Value(DateTime.now())));

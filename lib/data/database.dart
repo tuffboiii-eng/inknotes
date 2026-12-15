@@ -85,7 +85,21 @@ class PdfDocs extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Folders, Notebooks, Pages, PdfDocs])
+/// Eingefügte Bilder (Phase 4). Die ID ist je Notizbuch eindeutig, damit
+/// kopierte Notizbücher dieselben Verweise in den Seiten-Elementen behalten.
+class Assets extends Table {
+  TextColumn get id => text()();
+  TextColumn get notebookId =>
+      text().references(Notebooks, #id, onDelete: KeyAction.cascade)();
+  TextColumn get mime => text().withDefault(const Constant('image/png'))();
+  BlobColumn get data => blob()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {notebookId, id};
+}
+
+@DriftDatabase(tables: [Folders, Notebooks, Pages, PdfDocs, Assets])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -101,7 +115,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -109,6 +123,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(pdfDocs);
         await m.addColumn(pages, pages.pdfId);
+      }
+      if (from < 3) {
+        await m.createTable(assets);
       }
     },
     beforeOpen: (details) async {

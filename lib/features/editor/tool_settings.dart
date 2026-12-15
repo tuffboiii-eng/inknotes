@@ -7,7 +7,21 @@ import '../../core/settings.dart';
 import 'ink/stroke.dart';
 
 /// Aktives Werkzeug im Editor.
-enum EditorTool { pen, highlighter, eraser }
+/// Index wird gespeichert – nur am Ende erweitern.
+enum EditorTool {
+  pen,
+  highlighter,
+  eraser,
+  lasso,
+  shape,
+  text;
+
+  /// Werkzeuge, die mit der Stift-Farbpalette arbeiten.
+  bool get usesPenColors => this != highlighter && this != eraser;
+}
+
+/// Schriftgrößen der Textboxen (Punkte).
+const kTextSizes = <double>[14, 20, 30];
 
 /// Radierer: ganze Striche oder nur berührte Bereiche.
 enum EraserMode { stroke, area }
@@ -72,6 +86,8 @@ class ToolSettings {
     this.eraserSizes = const [6, 14, 30],
     this.eraserSizeIndex = 1,
     this.fingerDrawing = false,
+    this.textSizeIndex = 1,
+    this.textBold = false,
   });
 
   final EditorTool tool;
@@ -90,6 +106,10 @@ class ToolSettings {
 
   /// Erlaubt Zeichnen mit dem Finger (sonst scrollt der Finger nur).
   final bool fingerDrawing;
+
+  final int textSizeIndex;
+  final bool textBold;
+  double get textSize => kTextSizes[textSizeIndex.clamp(0, 2)];
 
   int get penColor => penColors[penColorIndex.clamp(0, penColors.length - 1)];
   double get penWidth => penWidths[penWidthIndex.clamp(0, 2)];
@@ -117,6 +137,8 @@ class ToolSettings {
     List<double>? eraserSizes,
     int? eraserSizeIndex,
     bool? fingerDrawing,
+    int? textSizeIndex,
+    bool? textBold,
   }) => ToolSettings(
     tool: tool ?? this.tool,
     penType: penType ?? this.penType,
@@ -132,6 +154,8 @@ class ToolSettings {
     eraserSizes: eraserSizes ?? this.eraserSizes,
     eraserSizeIndex: eraserSizeIndex ?? this.eraserSizeIndex,
     fingerDrawing: fingerDrawing ?? this.fingerDrawing,
+    textSizeIndex: textSizeIndex ?? this.textSizeIndex,
+    textBold: textBold ?? this.textBold,
   );
 
   Map<String, Object> toJson() => {
@@ -149,6 +173,8 @@ class ToolSettings {
     'eraserSizes': eraserSizes,
     'eraserSizeIndex': eraserSizeIndex,
     'fingerDrawing': fingerDrawing,
+    'textSizeIndex': textSizeIndex,
+    'textBold': textBold,
   };
 
   static ToolSettings fromJson(Map<String, dynamic> j) {
@@ -178,6 +204,8 @@ class ToolSettings {
       eraserSizes: doubles(j['eraserSizes'], d.eraserSizes),
       eraserSizeIndex: idx(j['eraserSizeIndex'], 1, 3),
       fingerDrawing: j['fingerDrawing'] == true,
+      textSizeIndex: idx(j['textSizeIndex'], 1, 3),
+      textBold: j['textBold'] == true,
     );
   }
 }
@@ -252,20 +280,27 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
 
   void selectWidthIndex(int i) => update(
     (s) => switch (s.tool) {
-      EditorTool.pen => s.copyWith(penWidthIndex: i),
       EditorTool.highlighter => s.copyWith(highlighterWidthIndex: i),
       EditorTool.eraser => s.copyWith(eraserSizeIndex: i),
+      EditorTool.text => s.copyWith(textSizeIndex: i),
+      EditorTool.pen ||
+      EditorTool.shape ||
+      EditorTool.lasso => s.copyWith(penWidthIndex: i),
     },
   );
 
   void setWidthValue(int i, double v) => update((s) {
     switch (s.tool) {
       case EditorTool.pen:
+      case EditorTool.shape:
+      case EditorTool.lasso:
         return s.copyWith(penWidths: [...s.penWidths]..[i] = v);
       case EditorTool.highlighter:
         return s.copyWith(highlighterWidths: [...s.highlighterWidths]..[i] = v);
       case EditorTool.eraser:
         return s.copyWith(eraserSizes: [...s.eraserSizes]..[i] = v);
+      case EditorTool.text:
+        return s;
     }
   });
 
@@ -273,6 +308,8 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
       update((s) => s.copyWith(eraserMode: m, tool: EditorTool.eraser));
 
   void setFingerDrawing(bool v) => update((s) => s.copyWith(fingerDrawing: v));
+
+  void setTextBold(bool v) => update((s) => s.copyWith(textBold: v));
 }
 
 final toolSettingsProvider =

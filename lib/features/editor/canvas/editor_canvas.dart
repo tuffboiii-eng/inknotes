@@ -13,8 +13,13 @@ import '../editor_controller.dart';
 import '../ink/stroke.dart';
 import '../tool_settings.dart';
 import 'page_view.dart';
+import 'selection_menu.dart';
+import 'text_editor_box.dart';
 
 const _pageGap = 28.0;
+
+enum _Mode { ink, erase, lasso, move, resize, text }
+
 const _topPad = 24.0;
 const _addTileHeight = 120.0;
 
@@ -64,7 +69,12 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   int? _drawPointer;
   bool _drawIsTouch = false;
   Rect? _drawPageRect;
-  bool _erasing = false;
+  _Mode _mode = _Mode.ink;
+  Offset _modeStart = Offset.zero;
+  double _modeTravel = 0;
+
+  // Einzelner Finger: Tippen erkennen (Text setzen, Auswahl aufheben)
+  Offset? _tapDownPos;
 
   // Pinch / Pan
   Offset? _lastFocal;
@@ -144,10 +154,9 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _onControllerChanged() {
-    final before = _pageRects.length;
     _layout();
     if (!_initialized && _c.pagesLoaded && _view != Size.zero) _resetView();
-    if (_pageRects.length != before) setState(() {});
+    if (mounted) setState(() {});
   }
 
   // --------------------------------------------------------------- Layout
@@ -257,10 +266,70 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       case PointerDeviceKind.mouse:
         return e.buttons == kPrimaryMouseButton;
       case PointerDeviceKind.touch:
-        return t.fingerDrawing && _touches.isEmpty && _drawPointer == null;
+        if (_touches.isNotEmpty || _drawPointer != null) return false;
+        // Auswahl mit dem Finger verschieben
+        if (t.tool == EditorTool.lasso &&
+            _selectionHit(e.localPosition) != null) {
+          return true;
+        }
+        if (t.tool == EditorTool.text || t.tool == EditorTool.lasso) {
+          return false;
+        }
+        return t.fingerDrawing;
       default:
         return false;
     }
+  }
+
+  /// Seite unter einem Bildschirmpunkt: (Index, Seitenkoordinate).
+  (int, Offset)? _pageAt(Offset screen) {
+    final world = _toWorld(screen);
+    for (var i = 0; i < _pageRects.length && i < _c.pages.length; i++) {
+      if (_pageRects[i].contains(world)) {
+        return (i, world - _pageRects[i].topLeft);
+      }
+    }
+    return null;
+  }
+
+  /// Trifft der Punkt die Auswahl? Liefert den Modus (Verschieben/Größe).
+  _Mode? _selectionHit(Offset screen) {
+    final sel = _c.selection;
+    if (sel.isEmpty) return null;
+    final idx = _c.pages.indexWhere((p) => p.id == sel.pageId);
+    if (idx < 0 || idx >= _pageRects.length) return null;
+    final local = _toWorld(screen) - _pageRects[idx].topLeft;
+    final r = sel.currentBounds.inflate(6);
+    final handleR = math.max(14.0, 22 / _scale);
+    if ((local - r.bottomRight).distance <= handleR) return _Mode.resize;
+    if (r.inflate(4).contains(local)) return _Mode.move;
+    return null;
+  }
+
+  /// Liegt der Punkt in der gerade bearbeiteten Textbox?
+  bool _inEditingText(Offset screen) {
+    final ed = _c.editing;
+    final el = _c.editingElement;
+    if (ed == null || el == null) return false;
+    final idx = _c.pages.indexWhere((p) => p.id == ed.pageId);
+    if (idx < 0 || idx >= _pageRects.length) return false;
+    final local = _toWorld(screen) - _pageRects[idx].topLeft;
+    return el.rect.inflate(10).contains(local);
+  }
+
+  void _textTap(Offset screen) {
+    if (_inEditingText(screen)) return;
+    final hit = _pageAt(screen);
+    if (_c.editing != null) {
+      _c.endText();
+      // Direkt in eine andere Textbox wechseln
+      if (hit != null && _c.textAt(_c.pages[hit.$1].id, hit.$2) == null) {
+        return;
+      }
+    }
+    if (hit == null) return;
+    Haptics.light();
+    _c.startText(_c.pages[hit.$1].id, hit.$2, ref.read(toolSettingsProvider));
   }
 
   double? _pressureOf(PointerEvent e) {
@@ -279,31 +348,55 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     _jump.stop();
     final t = ref.read(toolSettingsProvider);
 
+    // Tippen in die bearbeitete Textbox: das Textfeld übernimmt.
+    if (_inEditingText(e.localPosition)) return;
+
     if (_drawPointer == null && _isDrawingPointer(e, t)) {
-      final world = _toWorld(e.localPosition);
-      for (var i = 0; i < _pageRects.length; i++) {
-        if (_pageRects[i].contains(world)) {
-          final page = _c.pages[i];
-          _drawPointer = e.pointer;
-          _drawIsTouch = e.kind == PointerDeviceKind.touch;
-          _drawPageRect = _pageRects[i];
-          final local = world - _pageRects[i].topLeft;
-          _erasing =
-              t.tool == EditorTool.eraser ||
-              e.kind == PointerDeviceKind.invertedStylus;
-          if (_erasing) {
-            _c.beginErase(page.id, local, t);
-          } else {
-            final p = _pressureOf(e);
-            _c.beginStroke(
-              page.id,
-              InkPoint(local.dx, local.dy, p ?? 0.5),
-              t,
-              hasPressure: p != null,
-            );
-          }
-          return;
+      final hit = _pageAt(e.localPosition);
+      final selHit = t.tool == EditorTool.lasso
+          ? _selectionHit(e.localPosition)
+          : null;
+      if (hit == null && selHit == null) {
+        if (_c.editing != null) _c.endText();
+        if (t.tool == EditorTool.lasso) _c.clearSelection();
+        return;
+      }
+      final (i, local) =
+          hit ??
+          (() {
+            final idx = _c.pages.indexWhere((p) => p.id == _c.selection.pageId);
+            return (idx, _toWorld(e.localPosition) - _pageRects[idx].topLeft);
+          })();
+      final page = _c.pages[i];
+      _drawPointer = e.pointer;
+      _drawIsTouch = e.kind == PointerDeviceKind.touch;
+      _drawPageRect = _pageRects[i];
+      _modeStart = local;
+      _modeTravel = 0;
+      if (e.kind == PointerDeviceKind.invertedStylus ||
+          t.tool == EditorTool.eraser) {
+        _mode = _Mode.erase;
+        _c.beginErase(page.id, local, t);
+      } else if (t.tool == EditorTool.lasso) {
+        if (selHit != null) {
+          _mode = selHit;
+          setState(() {});
+        } else {
+          _mode = _Mode.lasso;
+          _c.beginLasso(page.id, local);
         }
+      } else if (t.tool == EditorTool.text) {
+        _mode = _Mode.text;
+      } else {
+        if (_c.editing != null) _c.endText();
+        _mode = _Mode.ink;
+        final p = _pressureOf(e);
+        _c.beginStroke(
+          page.id,
+          InkPoint(local.dx, local.dy, p ?? 0.5),
+          t,
+          hasPressure: p != null,
+        );
       }
       return;
     }
@@ -317,6 +410,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       }
       _touches[e.pointer] = e.localPosition;
       if (_touches.length == 1) {
+        _tapDownPos = e.localPosition;
         _tapStart = DateTime.now();
         _tapMaxFingers = 1;
         _tapTravel = 0;
@@ -328,10 +422,19 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _cancelDrawing() {
-    if (_erasing) {
-      _c.endErase();
-    } else {
-      _c.cancelStroke();
+    switch (_mode) {
+      case _Mode.erase:
+        _c.endErase();
+      case _Mode.ink:
+        _c.cancelStroke();
+      case _Mode.lasso:
+        _c.live.clear();
+      case _Mode.move:
+      case _Mode.resize:
+        _c.moveSelection(Offset.zero);
+        _c.scaleSelection(1);
+      case _Mode.text:
+        break;
     }
     if (_drawPointer != null) _touches.remove(_drawPointer);
     _drawPointer = null;
@@ -366,11 +469,27 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       final world = _toWorld(e.localPosition);
       final local = world - _drawPageRect!.topLeft;
       final t = ref.read(toolSettingsProvider);
-      if (_erasing) {
-        _c.eraseTo(local, t);
-      } else {
-        final p = _pressureOf(e);
-        _c.extendStroke(InkPoint(local.dx, local.dy, p ?? 0.5));
+      _modeTravel += e.delta.distance;
+      switch (_mode) {
+        case _Mode.erase:
+          _c.eraseTo(local, t);
+        case _Mode.ink:
+          final p = _pressureOf(e);
+          _c.extendStroke(InkPoint(local.dx, local.dy, p ?? 0.5));
+        case _Mode.lasso:
+          _c.extendLasso(local);
+        case _Mode.move:
+          _c.moveSelection(local - _modeStart);
+        case _Mode.resize:
+          final b = _c.selection.bounds;
+          final diag = b.bottomRight - b.topLeft;
+          final v = local - b.topLeft;
+          final len2 = diag.dx * diag.dx + diag.dy * diag.dy;
+          if (len2 > 0) {
+            _c.scaleSelection((v.dx * diag.dx + v.dy * diag.dy) / len2);
+          }
+        case _Mode.text:
+          break;
       }
       return;
     }
@@ -396,14 +515,27 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
 
   void _onPointerUp(PointerEvent e) {
     if (e.pointer == _drawPointer) {
-      if (_erasing) {
-        _c.endErase();
-      } else if (e is PointerCancelEvent) {
-        _c.cancelStroke();
-      } else {
-        _c.endStroke();
+      final cancel = e is PointerCancelEvent;
+      switch (_mode) {
+        case _Mode.erase:
+          _c.endErase();
+        case _Mode.ink:
+          if (cancel) {
+            _c.cancelStroke();
+          } else if (_c.endStroke() != null) {
+            Haptics.light();
+          }
+        case _Mode.lasso:
+          if (_c.endLasso()) Haptics.light();
+        case _Mode.move:
+        case _Mode.resize:
+          _c.commitSelectionTransform();
+        case _Mode.text:
+          if (!cancel && _modeTravel < 10) _textTap(e.localPosition);
       }
       _drawPointer = null;
+      _mode = _Mode.ink;
+      setState(() {});
       return;
     }
     if (!_touches.containsKey(e.pointer)) return;
@@ -428,6 +560,17 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     _tapStart = null;
     if (start == null || _tapTravel > 18) return;
     if (DateTime.now().difference(start) > const Duration(milliseconds: 350)) {
+      return;
+    }
+    if (_tapMaxFingers == 1 && _tapDownPos != null) {
+      final t = ref.read(toolSettingsProvider);
+      if (t.tool == EditorTool.text) {
+        _textTap(_tapDownPos!);
+      } else if (t.tool == EditorTool.lasso) {
+        _c.clearSelection();
+      } else if (_c.editing != null && !_inEditingText(_tapDownPos!)) {
+        _c.endText();
+      }
       return;
     }
     if (_tapMaxFingers == 2 && _c.canUndo) {
@@ -498,11 +641,54 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     _animateTo(s, _view.center(Offset.zero) - centerWorld * s);
   }
 
+  // ---------------------------------------------------------- Auswahl-Menü
+
+  Widget? _selectionMenu() {
+    final sel = _c.selection;
+    if (sel.isEmpty || _mode == _Mode.move || _mode == _Mode.resize) {
+      return null;
+    }
+    final idx = _c.pages.indexWhere((p) => p.id == sel.pageId);
+    if (idx < 0 || idx >= _pageRects.length) return null;
+    final world = sel.currentBounds.inflate(6).shift(_pageRects[idx].topLeft);
+    final screen = Rect.fromPoints(
+      world.topLeft * _scale + _offset,
+      world.bottomRight * _scale + _offset,
+    );
+    const menuH = 44.0;
+    final above = screen.top - menuH - 12 > widget.topInset;
+    final top = above
+        ? screen.top - menuH - 12
+        : math.min(screen.bottom + 16, _view.height - menuH - 8);
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: top,
+      child: Center(
+        child: Transform.translate(
+          offset: Offset(
+            (screen.center.dx - _view.width / 2).clamp(
+              -_view.width / 2 + 180,
+              _view.width / 2 - 180,
+            ),
+            0,
+          ),
+          child: SelectionMenu(controller: _c),
+        ),
+      ),
+    );
+  }
+
   // ---------------------------------------------------------------- Build
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    // Werkzeugwechsel: Auswahl bzw. Textbearbeitung beenden.
+    ref.listen(toolSettingsProvider.select((t) => t.tool), (prev, next) {
+      if (next != EditorTool.lasso) _c.clearSelection();
+      if (next != EditorTool.text && _c.editing != null) _c.endText();
+    });
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
@@ -552,11 +738,30 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
                 ink: _c.ink(meta.id),
                 live: _c.live,
                 pdfCache: _c.pdfCache,
+                controller: _c,
                 pdfBucket: _pdfBucket,
                 cover: _c.cover,
               ),
             ),
           );
+        }
+        // Textbox in Bearbeitung
+        final ed = _c.editing;
+        final editEl = _c.editingElement;
+        if (ed != null && editEl != null) {
+          final idx = _c.pages.indexWhere((p) => p.id == ed.pageId);
+          if (idx >= 0 && idx < _pageRects.length) {
+            final origin = _pageRects[idx].topLeft;
+            children.add(
+              Positioned(
+                key: ValueKey('edit-${editEl.id}'),
+                left: origin.dx + editEl.rect.left,
+                top: origin.dy + editEl.rect.top,
+                width: editEl.rect.width,
+                child: TextEditorBox(controller: _c, element: editEl),
+              ),
+            );
+          }
         }
         if (_pageRects.isNotEmpty && _addTileRect.overlaps(visible)) {
           children.add(
@@ -625,6 +830,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
                       ),
                     ),
                   ),
+                  ?_selectionMenu(),
                 ],
               ),
             ),

@@ -4,7 +4,8 @@ import 'dart:ui';
 import 'stroke_renderer.dart';
 
 /// Werkzeug, mit dem ein Strich gezeichnet wurde.
-enum InkTool { pen, highlighter }
+/// Index wird gespeichert – nur am Ende erweitern.
+enum InkTool { pen, highlighter, shape }
 
 /// Stiftarten. Index wird gespeichert – nur am Ende erweitern.
 enum PenType { fountain, ballpoint, pencil, brush }
@@ -77,6 +78,32 @@ class Stroke {
   Stroke translated(Offset d) => withPoints([
     for (final p in points) InkPoint(p.x + d.dx, p.y + d.dy, p.pressure),
   ]);
+
+  /// Skaliert Punkte und Strichbreite um [anchor].
+  Stroke scaled(Offset anchor, double f) => Stroke(
+    tool: tool,
+    penType: penType,
+    color: color,
+    width: width * f,
+    hasPressure: hasPressure,
+    points: [
+      for (final p in points)
+        InkPoint(
+          anchor.dx + (p.x - anchor.dx) * f,
+          anchor.dy + (p.y - anchor.dy) * f,
+          p.pressure,
+        ),
+    ],
+  );
+
+  Stroke withColor(int c) => Stroke(
+    tool: tool,
+    penType: penType,
+    color: c,
+    width: width,
+    points: points,
+    hasPressure: hasPressure,
+  );
 }
 
 // ------------------------------------------------------------ Speicherformat

@@ -558,4 +558,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverToggleOff => 'No cover page';
+
+  @override
+  String get lassoHint => 'Circle content to select it';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get bold => 'Bold';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get cut => 'Cut';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get color => 'Color';
+
+  @override
+  String get editText => 'Edit';
+
+  @override
+  String get insertImage => 'Insert image';
+
+  @override
+  String get imageInsertFailed => 'The image could not be inserted.';
+
+  @override
+  String get shapeLine => 'Line';
+
+  @override
+  String get shapeTriangle => 'Triangle';
+
+  @override
+  String get shapeRectangle => 'Rectangle';
+
+  @override
+  String get shapePolygon => 'Polygon';
+
+  @override
+  String get shapeEllipse => 'Ellipse';
+
+  @override
+  String get textPlaceholder => 'Type text';
 }
