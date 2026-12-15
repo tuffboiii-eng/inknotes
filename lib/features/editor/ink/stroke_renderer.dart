@@ -5,6 +5,10 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 
 import 'stroke.dart';
 
+/// Mindestabstand der Umrisspunkte relativ zur Strichbreite (perfect_freehand
+/// „smoothing“): klein = sehr feiner Umriss ohne sichtbare Kanten.
+const _outlineDetail = 0.12;
+
 /// Glättungs- und Druckparameter je Stiftart (ähnlich echten Stiften).
 StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
   final simulate = !s.hasPressure;
@@ -20,7 +24,7 @@ StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
       return StrokeOptions(
         size: s.width,
         thinning: 0,
-        smoothing: 0.5,
+        smoothing: _outlineDetail,
         streamline: 0.6,
         simulatePressure: false,
         start: StrokeEndOptions.start(cap: false),
@@ -32,7 +36,7 @@ StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
         PenType.ballpoint => StrokeOptions(
           size: s.width,
           thinning: 0.18,
-          smoothing: 0.55,
+          smoothing: _outlineDetail,
           streamline: 0.45,
           simulatePressure: simulate,
           isComplete: complete,
@@ -40,7 +44,7 @@ StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
         PenType.fountain => StrokeOptions(
           size: s.width * 1.25,
           thinning: 0.62,
-          smoothing: 0.6,
+          smoothing: _outlineDetail,
           streamline: 0.45,
           easing: (t) => math.sin(t * math.pi / 2),
           simulatePressure: simulate,
@@ -57,7 +61,7 @@ StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
         PenType.pencil => StrokeOptions(
           size: s.width,
           thinning: 0.4,
-          smoothing: 0.45,
+          smoothing: _outlineDetail,
           streamline: 0.35,
           simulatePressure: simulate,
           isComplete: complete,
@@ -65,7 +69,7 @@ StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
         PenType.brush => StrokeOptions(
           size: s.width * 2.4,
           thinning: 0.82,
-          smoothing: 0.7,
+          smoothing: _outlineDetail,
           streamline: 0.5,
           easing: (t) => t * t * (3 - 2 * t),
           simulatePressure: simulate,
@@ -99,7 +103,7 @@ Path buildStrokePath(Stroke s, {required bool complete}) {
   final input = densifyPoints(
     points,
     hasPressure: hasPressure,
-    step: (s.width * 0.6).clamp(0.5, 2.5),
+    step: (s.width * 0.3).clamp(0.25, 1.2),
   );
   final outline = getStroke(input, options: options);
   final path = Path()..fillType = PathFillType.nonZero;

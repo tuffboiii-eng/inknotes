@@ -460,6 +460,7 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
               key: ValueKey(group),
               constraints: BoxConstraints(maxWidth: maxW),
               child: Container(
+                width: _barWidth(children, maxW),
                 height: ToolSubBar.height,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(
@@ -474,19 +475,64 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
                     ),
                   ],
                 ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: children,
-                  ),
-                ),
+                child: _spread(children, maxW),
               ),
             ),
     );
   }
 
   ToolSettingsNotifier get _n => ref.read(toolSettingsProvider.notifier);
+
+  /// Gruppen (getrennt durch [_SubSep]).
+  static List<List<Widget>> _groups(List<Widget> children) {
+    final groups = <List<Widget>>[[]];
+    for (final c in children) {
+      if (c is _SubSep) {
+        groups.add([]);
+      } else {
+        groups.last.add(c);
+      }
+    }
+    return groups.where((g) => g.isNotEmpty).toList();
+  }
+
+  static int _count(List<Widget> children) =>
+      children.where((c) => c is! _SubSep).length;
+
+  /// Lange Leiste: je Eintrag großzügig Platz, höchstens so breit wie die
+  /// Ansicht; null = so schmal wie der Inhalt (scrollbar, z. B. iPhone).
+  double? _barWidth(List<Widget> children, double maxW) {
+    final n = _count(children);
+    final want = (n * 66.0).clamp(440.0, 900.0);
+    if (maxW < n * 50.0) return null;
+    return math.min(want, maxW);
+  }
+
+  /// Einträge gleichmäßig über die lange Leiste verteilt, Gruppen durch
+  /// Trennstriche getrennt.
+  Widget _spread(List<Widget> children, double maxW) {
+    if (_barWidth(children, maxW) == null) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      );
+    }
+    final groups = _groups(children);
+    return Row(
+      children: [
+        for (var i = 0; i < groups.length; i++) ...[
+          if (i > 0) const _SubSep(),
+          Expanded(
+            flex: groups[i].length,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: groups[i],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 
   // ------------------------------------------------------------ Bausteine
 
