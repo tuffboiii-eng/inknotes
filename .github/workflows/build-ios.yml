@@ -7,6 +7,12 @@ name: Build iOS (.ipa)
 on:
   push:            # bei jedem Push auf jeden Branch
   workflow_dispatch: # manuell über „Run workflow“ im Actions-Tab
+    inputs:
+      runner:
+        description: "macOS-Runner (bei langen Wartezeiten einen anderen wählen)"
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-latest, macos-15, macos-26]
 
 concurrency:
   group: build-ios-${{ github.ref }}
@@ -35,7 +41,9 @@ jobs:
 
   ipa:
     name: Unsignierte .ipa bauen
-    runs-on: macos-latest
+    # Die Apple-Silicon-Runner (macos-latest) sind bei GitHub oft ausgelastet;
+    # die Intel-Runner haben meist freie Kapazität.
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
