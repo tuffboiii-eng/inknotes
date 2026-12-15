@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/database.dart';
 import '../../data/library_repository.dart';
+import '../paper/paper_painter.dart';
 import '../pdf/pdf_service.dart';
 import 'ink/eraser.dart';
 import 'ink/stroke.dart';
@@ -99,6 +100,19 @@ class EditorController extends ChangeNotifier {
   final String notebookId;
   final LibraryRepository repo;
   final live = LiveInk();
+
+  /// Umschlag des Notizbuchs (für Deckblatt-Seiten).
+  CoverStyle? _cover;
+  CoverStyle? get cover => _cover;
+  void updateCover(CoverStyle style) {
+    if (style == _cover) return;
+    _cover = style;
+    if (!_disposed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) notifyListeners();
+      });
+    }
+  }
 
   late final StreamSubscription<List<PageMeta>> _sub;
   List<PageMeta> pages = const [];

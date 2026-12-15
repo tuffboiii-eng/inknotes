@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../models/enums.dart';
 import '../library/widgets/new_notebook_sheet.dart';
 import '../library/widgets/popover_menu.dart';
+import '../paper/paper_painter.dart';
 import '../pdf/pdf_import.dart';
 import '../pdf/pdf_service.dart';
 import 'canvas/editor_canvas.dart';
@@ -62,6 +63,45 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     if (next == null) _toLibrary();
   }
 
+  void _tabMenu(BuildContext anchor, String id) {
+    final l = AppLocalizations.of(context);
+    showPopoverMenu(anchor, [
+      MenuAction(
+        label: l.rename,
+        icon: CupertinoIcons.pencil,
+        onSelected: () async {
+          final lib = ref.read(libraryProvider).value;
+          final current =
+              lib?.notebooks
+                  .where((n) => n.id == id)
+                  .map((n) => n.title)
+                  .firstOrNull ??
+              '';
+          final name = await showTextInputDialog(
+            context,
+            title: l.rename,
+            initial: current,
+            confirmLabel: l.save,
+            cancelLabel: l.cancel,
+          );
+          if (name == null) return;
+          await ref.read(repositoryProvider).renameNotebook(id, name);
+        },
+      ),
+      MenuAction(
+        label: l.library,
+        icon: CupertinoIcons.house,
+        onSelected: _toLibrary,
+      ),
+      MenuAction(
+        label: l.closeTab,
+        icon: CupertinoIcons.xmark,
+        dividerBefore: true,
+        onSelected: () => _closeTab(id),
+      ),
+    ]);
+  }
+
   void _toggleCollapsed() {
     Haptics.light();
     setState(() => _collapsed = !_collapsed);
@@ -72,9 +112,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final tabs = ref.watch(openTabsProvider);
     final active = tabs.active;
     final topPad = MediaQuery.paddingOf(context).top;
-    final tabBg = context.isDark
-        ? const Color(0xFF0C0C0E)
-        : const Color(0xFFE4E5EA);
+    final tabBg = context.chromeNavy;
 
     if (active == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -102,6 +140,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                 ref.read(openTabsProvider.notifier).activate(id);
               },
               onClose: _closeTab,
+              onTabMenu: _tabMenu,
             ),
           ),
           Expanded(
@@ -301,7 +340,10 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     if (choice == null) return;
     Haptics.light();
     final ids = choice.allPages
-        ? [for (final p in _controller.pages) p.id]
+        ? [
+            for (final p in _controller.pages)
+              if (p.template != PaperTemplate.cover.index) p.id,
+          ]
         : [pageId];
     await ref
         .read(repositoryProvider)
@@ -324,7 +366,12 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       final bytes = await withProgress(
         context,
         l.exporting,
-        () => exportPagePng(page, _controller.pdfCache, labels),
+        () => exportPagePng(
+          page,
+          _controller.pdfCache,
+          labels,
+          cover: _controller.cover,
+        ),
       );
       if (!anchor.mounted) return;
       await shareFile(
@@ -345,7 +392,13 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     try {
       final bytes = await withProgress(context, l.exporting, () async {
         final pages = await _controller.pagesForExport();
-        return exportPdf(pages, _controller.pdfCache, labels, title: title);
+        return exportPdf(
+          pages,
+          _controller.pdfCache,
+          labels,
+          title: title,
+          cover: _controller.cover,
+        );
       });
       if (!anchor.mounted) return;
       await shareFile(
@@ -415,6 +468,18 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       );
     }
     _title = notebook?.title ?? '';
+    if (notebook != null) {
+      _controller.updateCover(
+        CoverStyle(
+          CoverPattern.values[notebook.coverPattern.clamp(
+            0,
+            CoverPattern.values.length - 1,
+          )],
+          Color(notebook.coverColor),
+          title: notebook.title,
+        ),
+      );
+    }
     final pageCount = _controller.pages.length;
 
     final actions = PageActions(
@@ -480,6 +545,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                           controller: _controller,
                           currentPage: _currentPage,
                           actions: actions,
+                          onClose: widget.onToggleSidebar,
                         ),
                       ),
                     ),
@@ -496,6 +562,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
 
   Widget _canvasStack(AppLocalizations l, int pageCount) {
     final collapsed = widget.collapsed;
+    final narrow = MediaQuery.sizeOf(context).width < 600;
     return Stack(
       children: [
         Positioned.fill(
@@ -520,7 +587,24 @@ class _WorkspaceState extends ConsumerState<_Workspace>
           child: AnimatedOpacity(
             duration: _barDuration,
             opacity: collapsed ? 0 : 1,
-            child: const Center(child: ToolOptionsBar()),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: narrow ? 8 : 104),
+              child: const Center(child: ToolOptionsBar()),
+            ),
+          ),
+        ),
+        // Widerrufen / Wiederholen links oben (schmal: rechts unten)
+        AnimatedPositioned(
+          duration: _barDuration,
+          curve: _barCurve,
+          left: narrow ? null : 12,
+          right: narrow ? 12 : null,
+          top: narrow ? null : (collapsed ? -70 : 8),
+          bottom: narrow ? MediaQuery.paddingOf(context).bottom + 12 : null,
+          child: AnimatedOpacity(
+            duration: _barDuration,
+            opacity: collapsed ? 0 : 1,
+            child: UndoRedoPill(controller: _controller),
           ),
         ),
         // Eingeklappt: kleine schwebende Leiste

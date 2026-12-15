@@ -928,6 +928,198 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Anwenden'**
   String get apply;
+
+  /// No description provided for @templateCornell.
+  ///
+  /// In de, this message translates to:
+  /// **'Cornell'**
+  String get templateCornell;
+
+  /// No description provided for @templateLegalPad.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizblock'**
+  String get templateLegalPad;
+
+  /// No description provided for @templateTodo.
+  ///
+  /// In de, this message translates to:
+  /// **'To-dos'**
+  String get templateTodo;
+
+  /// No description provided for @templateMonthly.
+  ///
+  /// In de, this message translates to:
+  /// **'Monatsplaner'**
+  String get templateMonthly;
+
+  /// No description provided for @templateMusic.
+  ///
+  /// In de, this message translates to:
+  /// **'Notenpapier'**
+  String get templateMusic;
+
+  /// No description provided for @templateCover.
+  ///
+  /// In de, this message translates to:
+  /// **'Titelseite'**
+  String get templateCover;
+
+  /// No description provided for @plannerMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Monat'**
+  String get plannerMonth;
+
+  /// No description provided for @plannerTodo.
+  ///
+  /// In de, this message translates to:
+  /// **'To-do'**
+  String get plannerTodo;
+
+  /// No description provided for @plannerSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Zusammenfassung'**
+  String get plannerSummary;
+
+  /// No description provided for @groupBasic.
+  ///
+  /// In de, this message translates to:
+  /// **'Klassisch'**
+  String get groupBasic;
+
+  /// No description provided for @groupPlanning.
+  ///
+  /// In de, this message translates to:
+  /// **'Planung'**
+  String get groupPlanning;
+
+  /// No description provided for @groupMusic.
+  ///
+  /// In de, this message translates to:
+  /// **'Musik'**
+  String get groupMusic;
+
+  /// No description provided for @paperTemplates.
+  ///
+  /// In de, this message translates to:
+  /// **'Papier-Vorlagen'**
+  String get paperTemplates;
+
+  /// No description provided for @covers.
+  ///
+  /// In de, this message translates to:
+  /// **'Umschläge'**
+  String get covers;
+
+  /// No description provided for @colorWhite.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiß'**
+  String get colorWhite;
+
+  /// No description provided for @colorCream.
+  ///
+  /// In de, this message translates to:
+  /// **'Creme'**
+  String get colorCream;
+
+  /// No description provided for @colorYellow.
+  ///
+  /// In de, this message translates to:
+  /// **'Gelb'**
+  String get colorYellow;
+
+  /// No description provided for @colorGray.
+  ///
+  /// In de, this message translates to:
+  /// **'Grau'**
+  String get colorGray;
+
+  /// No description provided for @colorDark.
+  ///
+  /// In de, this message translates to:
+  /// **'Dunkel'**
+  String get colorDark;
+
+  /// No description provided for @size.
+  ///
+  /// In de, this message translates to:
+  /// **'Größe'**
+  String get size;
+
+  /// No description provided for @titleLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Titel'**
+  String get titleLabel;
+
+  /// No description provided for @coverToggle.
+  ///
+  /// In de, this message translates to:
+  /// **'Umschlag'**
+  String get coverToggle;
+
+  /// No description provided for @coverToggleHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Cover wird als erste Seite eingefügt.'**
+  String get coverToggleHint;
+
+  /// No description provided for @portrait.
+  ///
+  /// In de, this message translates to:
+  /// **'Hochformat'**
+  String get portrait;
+
+  /// No description provided for @landscape.
+  ///
+  /// In de, this message translates to:
+  /// **'Querformat'**
+  String get landscape;
+
+  /// No description provided for @importItem.
+  ///
+  /// In de, this message translates to:
+  /// **'Importieren'**
+  String get importItem;
+
+  /// No description provided for @imageItem.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild'**
+  String get imageItem;
+
+  /// No description provided for @newDocument.
+  ///
+  /// In de, this message translates to:
+  /// **'Neu'**
+  String get newDocument;
+
+  /// No description provided for @moreItems.
+  ///
+  /// In de, this message translates to:
+  /// **'Mehr'**
+  String get moreItems;
+
+  /// No description provided for @quickNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Schnellnotiz'**
+  String get quickNote;
+
+  /// No description provided for @close.
+  ///
+  /// In de, this message translates to:
+  /// **'Schließen'**
+  String get close;
+
+  /// No description provided for @coverToggleOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne Deckblatt'**
+  String get coverToggleOff;
 }
 
 class _AppLocalizationsDelegate

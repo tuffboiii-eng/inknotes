@@ -462,4 +462,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apply => 'Apply';
+
+  @override
+  String get templateCornell => 'Cornell';
+
+  @override
+  String get templateLegalPad => 'Legal pad';
+
+  @override
+  String get templateTodo => 'To-dos';
+
+  @override
+  String get templateMonthly => 'Monthly planner';
+
+  @override
+  String get templateMusic => 'Music paper';
+
+  @override
+  String get templateCover => 'Cover page';
+
+  @override
+  String get plannerMonth => 'Month';
+
+  @override
+  String get plannerTodo => 'To-do';
+
+  @override
+  String get plannerSummary => 'Summary';
+
+  @override
+  String get groupBasic => 'Classic';
+
+  @override
+  String get groupPlanning => 'Planning';
+
+  @override
+  String get groupMusic => 'Music';
+
+  @override
+  String get paperTemplates => 'Paper templates';
+
+  @override
+  String get covers => 'Covers';
+
+  @override
+  String get colorWhite => 'White';
+
+  @override
+  String get colorCream => 'Cream';
+
+  @override
+  String get colorYellow => 'Yellow';
+
+  @override
+  String get colorGray => 'Gray';
+
+  @override
+  String get colorDark => 'Dark';
+
+  @override
+  String get size => 'Size';
+
+  @override
+  String get titleLabel => 'Title';
+
+  @override
+  String get coverToggle => 'Cover';
+
+  @override
+  String get coverToggleHint => 'The cover is added as the first page.';
+
+  @override
+  String get portrait => 'Portrait';
+
+  @override
+  String get landscape => 'Landscape';
+
+  @override
+  String get importItem => 'Import';
+
+  @override
+  String get imageItem => 'Image';
+
+  @override
+  String get newDocument => 'New';
+
+  @override
+  String get moreItems => 'More';
+
+  @override
+  String get quickNote => 'Quick note';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get coverToggleOff => 'No cover page';
 }

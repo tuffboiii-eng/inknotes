@@ -224,6 +224,7 @@ class LibraryRepository {
     PaperTemplate template = PaperTemplate.lined,
     PaperFormat format = PaperFormat.a4Portrait,
     int paperColor = 0xFFFFFFFF,
+    bool coverPage = false,
   }) async {
     final now = DateTime.now();
     final id = _uuid.v4();
@@ -237,7 +238,7 @@ class LibraryRepository {
               folderId: Value(folderId),
               coverPattern: Value(coverPattern.index),
               coverColor: Value(coverColor ?? kCoverColors.first.toARGB32()),
-              pageCount: const Value(1),
+              pageCount: Value(coverPage ? 2 : 1),
               createdAt: now,
               updatedAt: now,
             ),
@@ -248,7 +249,7 @@ class LibraryRepository {
             PagesCompanion.insert(
               id: _uuid.v4(),
               notebookId: id,
-              sortIndex: 0,
+              sortIndex: coverPage ? 1 : 0,
               template: Value(template.index),
               width: format.width,
               height: format.height,
@@ -256,6 +257,21 @@ class LibraryRepository {
               updatedAt: now,
             ),
           );
+      if (coverPage) {
+        await db
+            .into(db.pages)
+            .insert(
+              PagesCompanion.insert(
+                id: _uuid.v4(),
+                notebookId: id,
+                sortIndex: 0,
+                template: Value(PaperTemplate.cover.index),
+                width: format.width,
+                height: format.height,
+                updatedAt: now,
+              ),
+            );
+      }
     });
     return id;
   }
@@ -519,7 +535,17 @@ class LibraryRepository {
       like ??= pages.isEmpty
           ? null
           : pages[(index - 1).clamp(0, pages.length - 1)];
-      final likeIsPdf = like?.pdfId != null;
+      if (like != null && like.template == PaperTemplate.cover.index) {
+        // Nach der Titelseite: Stil der ersten normalen Seite übernehmen.
+        for (final p in pages) {
+          if (p.template != PaperTemplate.cover.index) {
+            like = p;
+            break;
+          }
+        }
+      }
+      final likeIsPdf =
+          like?.pdfId != null || like?.template == PaperTemplate.cover.index;
       await db
           .into(db.pages)
           .insert(

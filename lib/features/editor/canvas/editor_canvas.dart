@@ -553,6 +553,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
                 live: _c.live,
                 pdfCache: _c.pdfCache,
                 pdfBucket: _pdfBucket,
+                cover: _c.cover,
               ),
             ),
           );

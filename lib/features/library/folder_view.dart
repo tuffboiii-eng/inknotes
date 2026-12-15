@@ -16,6 +16,7 @@ import 'library_scope.dart';
 import 'widgets/library_grid.dart';
 import 'widgets/library_header.dart';
 import 'widgets/library_tile.dart';
+import 'widgets/new_item_popover.dart';
 import 'widgets/new_notebook_sheet.dart';
 import 'widgets/popover_menu.dart';
 
@@ -76,24 +77,26 @@ class _FolderViewState extends ConsumerState<FolderView> {
   }
 
   Future<void> _showNewMenu(BuildContext anchor) {
+    return showNewItemPopover(
+      anchor,
+      onNotebook: _newNotebook,
+      onQuickNote: _quickNote,
+      onImport: _importPdf,
+      onFolder: _newFolder,
+    );
+  }
+
+  Future<void> _quickNote() async {
     final l = AppLocalizations.of(context);
-    return showPopoverMenu(anchor, [
-      MenuAction(
-        label: l.newNotebook,
-        icon: CupertinoIcons.book,
-        onSelected: _newNotebook,
-      ),
-      MenuAction(
-        label: l.newFolder,
-        icon: CupertinoIcons.folder_badge_plus,
-        onSelected: _newFolder,
-      ),
-      MenuAction(
-        label: l.importPdf,
-        icon: CupertinoIcons.doc_text,
-        onSelected: _importPdf,
-      ),
-    ]);
+    final id = await ref
+        .read(repositoryProvider)
+        .createNotebook(
+          title: l.quickNote,
+          folderId: widget.folderId,
+          template: PaperTemplate.lined,
+          paperColor: 0xFFFFFFFF,
+        );
+    if (mounted) LibraryScope.of(context).openNotebook(context, id);
   }
 
   Future<void> _newNotebook() async {
@@ -242,13 +245,8 @@ class _FolderViewState extends ConsumerState<FolderView> {
                             onPressed: _toggleSelecting,
                             child: Text(l.select),
                           ),
-                          Builder(
-                            builder: (anchor) => CupertinoButton(
-                              padding: const EdgeInsets.only(left: 8),
-                              onPressed: () => _showNewMenu(anchor),
-                              child: const Icon(CupertinoIcons.add),
-                            ),
-                          ),
+                          const SizedBox(width: 6),
+                          NewPillButton(onPressed: _showNewMenu),
                         ],
                       ),
               ),

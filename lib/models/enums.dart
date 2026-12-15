@@ -2,7 +2,54 @@ import 'dart:ui';
 
 /// Papiervorlagen für Seiten. Der Index wird in der Datenbank gespeichert –
 /// neue Werte daher nur am Ende anhängen.
-enum PaperTemplate { blank, lined, grid, dotted, planner }
+enum PaperTemplate {
+  blank,
+  lined,
+  grid,
+  dotted,
+  planner,
+  cornell,
+  legalPad,
+  todo,
+  monthly,
+  music,
+
+  /// Titelseite: zeigt das Cover des Notizbuchs.
+  cover;
+
+  bool get isCover => this == PaperTemplate.cover;
+
+  /// Vorlagen, die man als Papier auswählen kann (ohne Cover).
+  static const selectable = [
+    blank,
+    lined,
+    grid,
+    dotted,
+    legalPad,
+    cornell,
+    planner,
+    monthly,
+    todo,
+    music,
+  ];
+}
+
+/// Gruppen für die Vorlagen-Galerie.
+enum TemplateGroup {
+  basic([
+    PaperTemplate.blank,
+    PaperTemplate.lined,
+    PaperTemplate.grid,
+    PaperTemplate.dotted,
+    PaperTemplate.legalPad,
+    PaperTemplate.cornell,
+  ]),
+  planning([PaperTemplate.planner, PaperTemplate.monthly, PaperTemplate.todo]),
+  music([PaperTemplate.music]);
+
+  const TemplateGroup(this.templates);
+  final List<PaperTemplate> templates;
+}
 
 /// Papierformate in PDF-Punkten (1 pt = 1/72 Zoll).
 enum PaperFormat {
@@ -37,10 +84,11 @@ const List<Color> kCoverColors = [
   Color(0xFF6E7781), // Schiefer
 ];
 
-/// Papierfarben.
+/// Papierfarben: Weiß, Creme, Gelb, Grau, Dunkel.
 const List<Color> kPaperColors = [
   Color(0xFFFFFFFF),
   Color(0xFFFBF6EA),
+  Color(0xFFFFF6CC),
   Color(0xFFEFF3F6),
   Color(0xFF26282C),
 ];

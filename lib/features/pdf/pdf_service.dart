@@ -134,6 +134,7 @@ Future<ui.Image> renderPageImage({
   required PlannerLabels labels,
   ui.Image? pdfImage,
   double scale = 3,
+  CoverStyle? cover,
 }) async {
   final size = Size(page.width, page.height);
   final recorder = ui.PictureRecorder();
@@ -155,6 +156,7 @@ Future<ui.Image> renderPageImage({
       pageSize: size,
       paperColor: Color(page.paperColor),
       labels: labels,
+      cover: cover,
     ).paint(canvas, size);
   }
   paintStrokes(canvas, strokes, pageRect: Offset.zero & size);
@@ -183,13 +185,15 @@ Future<ui.Image?> _pdfImageFor(
 Future<Uint8List> exportPagePng(
   NotePage page,
   PdfPageCache cache,
-  PlannerLabels labels,
-) async {
+  PlannerLabels labels, {
+  CoverStyle? cover,
+}) async {
   final img = await renderPageImage(
     page: page,
     strokes: decodeStrokes(page.strokes),
     labels: labels,
     pdfImage: await _pdfImageFor(page, cache, 4),
+    cover: cover,
   );
   return _png(img);
 }
@@ -202,12 +206,13 @@ Future<Uint8List> exportPdf(
   PdfPageCache cache,
   PlannerLabels labels, {
   String title = '',
+  CoverStyle? cover,
   void Function(int done, int total)? onProgress,
 }) async {
   final doc = pw.Document(title: title, creator: 'InkNotes');
   for (var i = 0; i < pages.length; i++) {
     final p = pages[i];
-    final png = await exportPagePng(p, cache, labels);
+    final png = await exportPagePng(p, cache, labels, cover: cover);
     final format = PdfPageFormat(p.width, p.height);
     doc.addPage(
       pw.Page(

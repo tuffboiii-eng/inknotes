@@ -467,4 +467,100 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get apply => 'Anwenden';
+
+  @override
+  String get templateCornell => 'Cornell';
+
+  @override
+  String get templateLegalPad => 'Notizblock';
+
+  @override
+  String get templateTodo => 'To-dos';
+
+  @override
+  String get templateMonthly => 'Monatsplaner';
+
+  @override
+  String get templateMusic => 'Notenpapier';
+
+  @override
+  String get templateCover => 'Titelseite';
+
+  @override
+  String get plannerMonth => 'Monat';
+
+  @override
+  String get plannerTodo => 'To-do';
+
+  @override
+  String get plannerSummary => 'Zusammenfassung';
+
+  @override
+  String get groupBasic => 'Klassisch';
+
+  @override
+  String get groupPlanning => 'Planung';
+
+  @override
+  String get groupMusic => 'Musik';
+
+  @override
+  String get paperTemplates => 'Papier-Vorlagen';
+
+  @override
+  String get covers => 'Umschläge';
+
+  @override
+  String get colorWhite => 'Weiß';
+
+  @override
+  String get colorCream => 'Creme';
+
+  @override
+  String get colorYellow => 'Gelb';
+
+  @override
+  String get colorGray => 'Grau';
+
+  @override
+  String get colorDark => 'Dunkel';
+
+  @override
+  String get size => 'Größe';
+
+  @override
+  String get titleLabel => 'Titel';
+
+  @override
+  String get coverToggle => 'Umschlag';
+
+  @override
+  String get coverToggleHint => 'Das Cover wird als erste Seite eingefügt.';
+
+  @override
+  String get portrait => 'Hochformat';
+
+  @override
+  String get landscape => 'Querformat';
+
+  @override
+  String get importItem => 'Importieren';
+
+  @override
+  String get imageItem => 'Bild';
+
+  @override
+  String get newDocument => 'Neu';
+
+  @override
+  String get moreItems => 'Mehr';
+
+  @override
+  String get quickNote => 'Schnellnotiz';
+
+  @override
+  String get close => 'Schließen';
+
+  @override
+  String get coverToggleOff => 'Ohne Deckblatt';
 }

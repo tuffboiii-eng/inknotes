@@ -190,5 +190,37 @@
         "type": "int"
       }
     }
-  }
+  },
+  "templateCornell": "Cornell",
+  "templateLegalPad": "Notizblock",
+  "templateTodo": "To-dos",
+  "templateMonthly": "Monatsplaner",
+  "templateMusic": "Notenpapier",
+  "templateCover": "Titelseite",
+  "plannerMonth": "Monat",
+  "plannerTodo": "To-do",
+  "plannerSummary": "Zusammenfassung",
+  "groupBasic": "Klassisch",
+  "groupPlanning": "Planung",
+  "groupMusic": "Musik",
+  "paperTemplates": "Papier-Vorlagen",
+  "covers": "Umschläge",
+  "colorWhite": "Weiß",
+  "colorCream": "Creme",
+  "colorYellow": "Gelb",
+  "colorGray": "Grau",
+  "colorDark": "Dunkel",
+  "size": "Größe",
+  "titleLabel": "Titel",
+  "coverToggle": "Umschlag",
+  "coverToggleHint": "Das Cover wird als erste Seite eingefügt.",
+  "portrait": "Hochformat",
+  "landscape": "Querformat",
+  "importItem": "Importieren",
+  "imageItem": "Bild",
+  "newDocument": "Neu",
+  "moreItems": "Mehr",
+  "quickNote": "Schnellnotiz",
+  "close": "Schließen",
+  "coverToggleOff": "Ohne Deckblatt"
 }

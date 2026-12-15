@@ -117,7 +117,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
                     spacing: 14,
                     runSpacing: 16,
                     children: [
-                      for (final t in PaperTemplate.values)
+                      for (final t in PaperTemplate.selectable)
                         GestureDetector(
                           onTap: () {
                             Haptics.selection();

@@ -22,7 +22,11 @@ class InkPageView extends StatelessWidget {
     required this.live,
     required this.pdfCache,
     this.pdfBucket = 2,
+    this.cover,
   });
+
+  /// Umschlag für Deckblatt-Seiten.
+  final CoverStyle? cover;
 
   final PageMeta meta;
   final PageInk ink;
@@ -65,6 +69,7 @@ class InkPageView extends StatelessWidget {
                         pageSize: size,
                         paperColor: Color(meta.paperColor),
                         labels: plannerLabels(context),
+                        cover: cover,
                       ),
                     ),
             ),

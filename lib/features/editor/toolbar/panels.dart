@@ -13,7 +13,11 @@ Future<T?> showAnchoredPanel<T>(
 }) {
   Haptics.light();
   final overlay =
-      Navigator.of(anchor).overlay!.context.findRenderObject()! as RenderBox;
+      Navigator.of(
+            anchor,
+            rootNavigator: true,
+          ).overlay!.context.findRenderObject()!
+          as RenderBox;
   final box = anchor.findRenderObject()! as RenderBox;
   final rect = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
   final screen = overlay.size;

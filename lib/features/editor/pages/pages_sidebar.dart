@@ -12,7 +12,7 @@ import '../../paper/paper_painter.dart';
 import '../canvas/page_view.dart';
 import '../editor_controller.dart';
 
-const kPagesSidebarWidth = 188.0;
+const kPagesSidebarWidth = 284.0;
 
 /// Aktionen, die die Seitenleiste auslöst (umgesetzt im Editor).
 class PageActions {
@@ -33,19 +33,21 @@ class PageActions {
   final void Function(String pageId, BuildContext anchor) sharePng;
 }
 
-/// Seitenleiste mit Vorschaubildern: antippen springt hin, lange drücken und
-/// ziehen sortiert um, „⋯“ öffnet das Seitenmenü.
+/// Seitenleiste mit Vorschaubildern in zwei Spalten: antippen springt hin,
+/// lange drücken und ziehen sortiert um, „⌄“ öffnet das Seitenmenü.
 class PagesSidebar extends StatefulWidget {
   const PagesSidebar({
     super.key,
     required this.controller,
     required this.currentPage,
     required this.actions,
+    required this.onClose,
   });
 
   final EditorController controller;
   final int currentPage;
   final PageActions actions;
+  final VoidCallback onClose;
 
   @override
   State<PagesSidebar> createState() => _PagesSidebarState();
@@ -53,7 +55,9 @@ class PagesSidebar extends StatefulWidget {
 
 class _PagesSidebarState extends State<PagesSidebar> {
   final _scroll = ScrollController();
-  static const _itemExtentGuess = 196.0;
+  static const _rowExtentGuess = 200.0;
+  int? _dragging;
+  int? _hoverTarget;
 
   @override
   void didUpdateWidget(PagesSidebar oldWidget) {
@@ -67,9 +71,9 @@ class _PagesSidebarState extends State<PagesSidebar> {
   void _reveal(int index) {
     if (!_scroll.hasClients) return;
     final pos = _scroll.position;
-    final top = index * _itemExtentGuess;
+    final top = (index ~/ 2) * _rowExtentGuess;
     if (top < pos.pixels ||
-        top + _itemExtentGuess > pos.pixels + pos.viewportDimension) {
+        top + _rowExtentGuess > pos.pixels + pos.viewportDimension) {
       _scroll.animateTo(
         (top - pos.viewportDimension / 3).clamp(0, pos.maxScrollExtent),
         duration: const Duration(milliseconds: 320),
@@ -84,10 +88,29 @@ class _PagesSidebarState extends State<PagesSidebar> {
     super.dispose();
   }
 
+  void _headerMenu(BuildContext anchor) {
+    final l = AppLocalizations.of(anchor);
+    showPopoverMenu(anchor, [
+      MenuAction(
+        label: l.insertPageAfter,
+        icon: CupertinoIcons.add,
+        onSelected: () => widget.actions.insert(widget.currentPage + 1),
+      ),
+      MenuAction(
+        label: l.insertPageBefore,
+        icon: CupertinoIcons.arrow_up_doc,
+        onSelected: () => widget.actions.insert(widget.currentPage),
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = widget.controller;
+    final bg = context.isDark
+        ? const Color(0xFF1C1C1E)
+        : const Color(0xFFF2F2F6);
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
@@ -95,9 +118,7 @@ class _PagesSidebarState extends State<PagesSidebar> {
         return Container(
           width: kPagesSidebarWidth,
           decoration: BoxDecoration(
-            color: context.isDark
-                ? const Color(0xFF1C1C1E)
-                : const Color(0xFFF4F4F7),
+            color: bg,
             border: Border(
               right: BorderSide(color: context.separator, width: 0.5),
             ),
@@ -105,76 +126,82 @@ class _PagesSidebarState extends State<PagesSidebar> {
           child: Column(
             children: [
               SizedBox(
-                height: 44,
+                height: 48,
                 child: Row(
                   children: [
-                    const SizedBox(width: 16),
-                    Text(
-                      l.pages,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 6),
+                    Builder(
+                      builder: (anchor) => CupertinoButton(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(36, 36),
+                        onPressed: () => _headerMenu(anchor),
+                        child: const Icon(
+                          CupertinoIcons.ellipsis_circle,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${l.pages}  ·  ${pages.length}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Tooltip(
+                      message: l.close,
+                      child: CupertinoButton(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(36, 36),
+                        onPressed: widget.onClose,
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: context.secondaryLabel.withValues(
+                              alpha: 0.16,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            CupertinoIcons.xmark,
+                            size: 13,
+                            color: context.secondaryLabel,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      '${pages.length}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: context.secondaryLabel,
-                      ),
-                    ),
-                    const Spacer(),
-                    Tooltip(
-                      message: l.addPage,
-                      child: CupertinoButton(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        minimumSize: const Size(36, 36),
-                        onPressed: () =>
-                            widget.actions.insert(widget.currentPage + 1),
-                        child: const Icon(CupertinoIcons.add, size: 20),
-                      ),
-                    ),
                   ],
                 ),
               ),
               Expanded(
-                child: ReorderableListView.builder(
-                  scrollController: _scroll,
-                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
-                  itemCount: pages.length,
-                  buildDefaultDragHandles: false,
-                  proxyDecorator: (child, index, anim) => AnimatedBuilder(
-                    animation: anim,
-                    builder: (context, child) => Transform.scale(
-                      scale: 1 + 0.06 * Curves.easeOut.transform(anim.value),
-                      child: Material(
-                        color: Colors.transparent,
-                        elevation: 8 * anim.value,
-                        shadowColor: Colors.black38,
-                        child: child,
-                      ),
-                    ),
-                    child: child,
-                  ),
-                  onReorderStart: (_) => Haptics.medium(),
-                  onReorderItem: (from, to) {
-                    if (from == to) return;
-                    Haptics.light();
-                    c.reorder(from, to).then((_) => widget.actions.select(to));
-                  },
-                  itemBuilder: (context, i) {
-                    final meta = pages[i];
-                    return ReorderableDelayedDragStartListener(
-                      key: ValueKey(meta.id),
-                      index: i,
-                      child: _PageThumbTile(
-                        controller: c,
-                        meta: meta,
-                        index: i,
-                        selected: i == widget.currentPage,
-                        actions: widget.actions,
-                        canDelete: pages.length > 1,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    const pad = 14.0;
+                    const gap = 12.0;
+                    final tileW = (box.maxWidth - pad * 2 - gap) / 2;
+                    return SingleChildScrollView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(pad, 6, pad, 28),
+                      child: Wrap(
+                        spacing: gap,
+                        runSpacing: 8,
+                        children: [
+                          for (var i = 0; i < pages.length; i++)
+                            _dragTile(c, pages, i, tileW),
+                          _AddPageTile(
+                            width: tileW,
+                            aspect: pages.isEmpty
+                                ? 1.414
+                                : pages.last.height / pages.last.width,
+                            tooltip: l.addPage,
+                            onTap: () => widget.actions.insert(pages.length),
+                          ),
+                        ],
                       ),
                     );
                   },
@@ -186,6 +213,149 @@ class _PagesSidebarState extends State<PagesSidebar> {
       },
     );
   }
+
+  Widget _dragTile(EditorController c, List<PageMeta> pages, int i, double w) {
+    final meta = pages[i];
+    final tile = _PageThumbTile(
+      controller: c,
+      meta: meta,
+      index: i,
+      width: w,
+      selected: i == widget.currentPage,
+      actions: widget.actions,
+      canDelete: pages.length > 1,
+    );
+    return DragTarget<int>(
+      key: ValueKey(meta.id),
+      onWillAcceptWithDetails: (d) {
+        if (d.data == i) return false;
+        if (_hoverTarget != i) setState(() => _hoverTarget = i);
+        return true;
+      },
+      onLeave: (_) {
+        if (_hoverTarget == i) setState(() => _hoverTarget = null);
+      },
+      onAcceptWithDetails: (d) {
+        final from = d.data;
+        setState(() => _hoverTarget = null);
+        Haptics.light();
+        c.reorder(from, i).then((_) => widget.actions.select(i));
+      },
+      builder: (context, candidates, _) {
+        final hovering = _hoverTarget == i && candidates.isNotEmpty;
+        return LongPressDraggable<int>(
+          data: i,
+          delay: const Duration(milliseconds: 280),
+          hapticFeedbackOnStart: true,
+          onDragStarted: () => setState(() => _dragging = i),
+          onDragEnd: (_) => setState(() {
+            _dragging = null;
+            _hoverTarget = null;
+          }),
+          feedback: Transform.scale(
+            scale: 1.06,
+            child: Material(
+              color: Colors.transparent,
+              elevation: 10,
+              shadowColor: Colors.black45,
+              child: SizedBox(
+                width: w,
+                height: w * meta.height / meta.width,
+                child: PageThumbnail(controller: c, meta: meta),
+              ),
+            ),
+          ),
+          childWhenDragging: Opacity(opacity: 0.3, child: tile),
+          child: AnimatedSlide(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            offset: hovering && _dragging != null
+                ? Offset(_dragging! < i ? -0.06 : 0.06, 0)
+                : Offset.zero,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 150),
+              opacity: hovering ? 0.7 : 1,
+              child: tile,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AddPageTile extends StatelessWidget {
+  const _AddPageTile({
+    required this.width,
+    required this.aspect,
+    required this.tooltip,
+    required this.onTap,
+  });
+  final double width;
+  final double aspect;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = (width * aspect).clamp(70.0, 220.0);
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: () {
+          Haptics.light();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: CustomPaint(
+            painter: _DashedBorderPainter(
+              color: context.secondaryLabel.withValues(alpha: 0.5),
+            ),
+            child: SizedBox(
+              width: width,
+              height: h,
+              child: Icon(
+                CupertinoIcons.add,
+                size: 30,
+                color: context.secondaryLabel,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  _DashedBorderPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(1),
+          const Radius.circular(8),
+        ),
+      );
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 7), paint);
+        d += 12;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter old) => old.color != color;
 }
 
 class _PageThumbTile extends StatelessWidget {
@@ -193,6 +363,7 @@ class _PageThumbTile extends StatelessWidget {
     required this.controller,
     required this.meta,
     required this.index,
+    required this.width,
     required this.selected,
     required this.actions,
     required this.canDelete,
@@ -201,9 +372,16 @@ class _PageThumbTile extends StatelessWidget {
   final EditorController controller;
   final PageMeta meta;
   final int index;
+  final double width;
   final bool selected;
   final PageActions actions;
   final bool canDelete;
+
+  bool get _isCover =>
+      !meta.isPdf &&
+      meta.template >= 0 &&
+      meta.template < PaperTemplate.values.length &&
+      PaperTemplate.values[meta.template].isCover;
 
   void _menu(BuildContext anchor) {
     final l = AppLocalizations.of(anchor);
@@ -223,7 +401,7 @@ class _PageThumbTile extends StatelessWidget {
         icon: CupertinoIcons.doc_on_doc,
         onSelected: () => actions.duplicate(meta.id),
       ),
-      if (!meta.isPdf)
+      if (!meta.isPdf && !_isCover)
         MenuAction(
           label: l.changeTemplate,
           icon: CupertinoIcons.square_grid_2x2,
@@ -248,8 +426,8 @@ class _PageThumbTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     controller.ensureLoaded(meta.id);
-    const thumbW = 116.0;
-    final thumbH = (thumbW * meta.height / meta.width).clamp(60.0, 170.0);
+    final thumbW = width - 10;
+    final thumbH = (thumbW * meta.height / meta.width).clamp(60.0, 220.0);
     final accent = context.accent;
 
     return GestureDetector(
@@ -259,16 +437,16 @@ class _PageThumbTile extends StatelessWidget {
         actions.select(index);
       },
       onSecondaryTapUp: (_) => _menu(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+      child: SizedBox(
+        width: width,
         child: Column(
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.all(3),
+              padding: const EdgeInsets.all(2.5),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: selected ? accent : Colors.transparent,
                   width: 2.5,
@@ -289,40 +467,33 @@ class _PageThumbTile extends StatelessWidget {
                 child: PageThumbnail(controller: controller, meta: meta),
               ),
             ),
-            const SizedBox(height: 4),
-            SizedBox(
-              height: 26,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 200),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            Builder(
+              builder: (ctx) => CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(40, 30),
+                onPressed: () => _menu(ctx),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 200),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: selected ? accent : context.secondaryLabel,
+                      ),
+                      child: Text('${index + 1}'),
+                    ),
+                    const SizedBox(width: 3),
+                    Icon(
+                      CupertinoIcons.chevron_down,
+                      size: 11,
                       color: selected ? accent : context.secondaryLabel,
                     ),
-                    child: Text('${index + 1}'),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
-                    child: selected
-                        ? Builder(
-                            builder: (ctx) => CupertinoButton(
-                              padding: const EdgeInsets.only(left: 6),
-                              minimumSize: const Size(26, 26),
-                              onPressed: () => _menu(ctx),
-                              child: Icon(
-                                CupertinoIcons.ellipsis_circle,
-                                size: 18,
-                                color: accent,
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -364,6 +535,7 @@ class PageThumbnail extends StatelessWidget {
                 pageSize: Size(meta.width, meta.height),
                 paperColor: Color(meta.paperColor),
                 labels: plannerLabels(context),
+                cover: controller.cover,
               ),
             ),
           CustomPaint(painter: _ThumbInkPainter(controller.ink(meta.id))),
