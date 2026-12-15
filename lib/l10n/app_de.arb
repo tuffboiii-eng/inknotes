@@ -1,0 +1,125 @@
+{
+  "@@locale": "de",
+  "appTitle": "InkNotes",
+  "documents": "Dokumente",
+  "favorites": "Favoriten",
+  "trash": "Papierkorb",
+  "settings": "Einstellungen",
+  "folders": "Ordner",
+  "search": "Suchen",
+  "searchHint": "Notizbücher und Ordner durchsuchen",
+  "newItem": "Neu",
+  "newNotebook": "Notizbuch",
+  "newFolder": "Ordner",
+  "importPdf": "PDF importieren",
+  "importPdfSoon": "PDF-Import folgt in Phase 3.",
+  "createNotebookTitle": "Neues Notizbuch",
+  "createFolderTitle": "Neuer Ordner",
+  "untitledNotebook": "Unbenanntes Notizbuch",
+  "untitledFolder": "Neuer Ordner",
+  "title": "Titel",
+  "name": "Name",
+  "cover": "Cover",
+  "paper": "Papier",
+  "paperColor": "Papierfarbe",
+  "format": "Format",
+  "create": "Erstellen",
+  "cancel": "Abbrechen",
+  "done": "Fertig",
+  "save": "Sichern",
+  "ok": "OK",
+  "open": "Öffnen",
+  "rename": "Umbenennen",
+  "move": "Bewegen",
+  "moveTo": "Bewegen nach …",
+  "duplicate": "Duplizieren",
+  "copySuffix": "(Kopie)",
+  "changeCover": "Cover ändern",
+  "changeColor": "Farbe ändern",
+  "addFavorite": "Zu Favoriten",
+  "removeFavorite": "Aus Favoriten entfernen",
+  "moveToTrash": "In den Papierkorb",
+  "restore": "Wiederherstellen",
+  "deletePermanently": "Endgültig löschen",
+  "emptyTrash": "Papierkorb leeren",
+  "emptyTrashConfirm": "Alle Objekte im Papierkorb werden endgültig gelöscht. Dies kann nicht widerrufen werden.",
+  "deleteConfirm": "„{name}“ wird endgültig gelöscht. Dies kann nicht widerrufen werden.",
+  "@deleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashInfo": "Objekte werden nach 30 Tagen automatisch gelöscht.",
+  "trashEmpty": "Der Papierkorb ist leer",
+  "noFavorites": "Keine Favoriten",
+  "noFavoritesHint": "Markiere Notizbücher oder Ordner mit dem Stern, um sie hier zu sehen.",
+  "emptyFolder": "Noch keine Dokumente",
+  "emptyFolderHint": "Tippe auf „Neu“, um ein Notizbuch oder einen Ordner zu erstellen.",
+  "noResults": "Keine Treffer",
+  "select": "Auswählen",
+  "selectedCount": "{count, plural, =0{Objekte auswählen} =1{1 Objekt ausgewählt} other{{count} Objekte ausgewählt}}",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count, plural, =0{Leer} =1{1 Objekt} other{{count} Objekte}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pageCount": "{count, plural, =1{1 Seite} other{{count} Seiten}}",
+  "@pageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sortBy": "Sortieren nach",
+  "sortModified": "Änderungsdatum",
+  "sortCreated": "Erstellungsdatum",
+  "sortTitle": "Name",
+  "topLevel": "Dokumente (oberste Ebene)",
+  "movedTo": "Nach „{name}“ bewegt",
+  "@movedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "movedToTrash": "In den Papierkorb gelegt",
+  "undo": "Widerrufen",
+  "appearance": "Darstellung",
+  "themeSystem": "System",
+  "themeLight": "Hell",
+  "themeDark": "Dunkel",
+  "language": "Sprache",
+  "languageSystem": "Systemsprache",
+  "about": "Über",
+  "aboutText": "Kostenlose, lokale Notiz-App. Keine Werbung, keine Abos, keine Cloud – deine Notizen bleiben auf diesem Gerät.",
+  "version": "Version",
+  "templateBlank": "Leer",
+  "templateLined": "Liniert",
+  "templateGrid": "Kariert",
+  "templateDotted": "Gepunktet",
+  "templatePlanner": "Planer",
+  "formatA4Portrait": "A4 Hochformat",
+  "formatA4Landscape": "A4 Querformat",
+  "formatLetter": "US Letter",
+  "formatA5": "A5",
+  "editorComingSoon": "Stifte, Radierer und Werkzeuge folgen in Phase 2.",
+  "today": "Heute",
+  "yesterday": "Gestern",
+  "back": "Zurück",
+  "plannerWeek": "Woche",
+  "plannerNotes": "Notizen"
+}

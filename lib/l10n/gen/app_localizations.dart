@@ -1,0 +1,653 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
+    Locale('en'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'InkNotes'**
+  String get appTitle;
+
+  /// No description provided for @documents.
+  ///
+  /// In de, this message translates to:
+  /// **'Dokumente'**
+  String get documents;
+
+  /// No description provided for @favorites.
+  ///
+  /// In de, this message translates to:
+  /// **'Favoriten'**
+  String get favorites;
+
+  /// No description provided for @trash.
+  ///
+  /// In de, this message translates to:
+  /// **'Papierkorb'**
+  String get trash;
+
+  /// No description provided for @settings.
+  ///
+  /// In de, this message translates to:
+  /// **'Einstellungen'**
+  String get settings;
+
+  /// No description provided for @folders.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner'**
+  String get folders;
+
+  /// No description provided for @search.
+  ///
+  /// In de, this message translates to:
+  /// **'Suchen'**
+  String get search;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizbücher und Ordner durchsuchen'**
+  String get searchHint;
+
+  /// No description provided for @newItem.
+  ///
+  /// In de, this message translates to:
+  /// **'Neu'**
+  String get newItem;
+
+  /// No description provided for @newNotebook.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizbuch'**
+  String get newNotebook;
+
+  /// No description provided for @newFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner'**
+  String get newFolder;
+
+  /// No description provided for @importPdf.
+  ///
+  /// In de, this message translates to:
+  /// **'PDF importieren'**
+  String get importPdf;
+
+  /// No description provided for @importPdfSoon.
+  ///
+  /// In de, this message translates to:
+  /// **'PDF-Import folgt in Phase 3.'**
+  String get importPdfSoon;
+
+  /// No description provided for @createNotebookTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Neues Notizbuch'**
+  String get createNotebookTitle;
+
+  /// No description provided for @createFolderTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Ordner'**
+  String get createFolderTitle;
+
+  /// No description provided for @untitledNotebook.
+  ///
+  /// In de, this message translates to:
+  /// **'Unbenanntes Notizbuch'**
+  String get untitledNotebook;
+
+  /// No description provided for @untitledFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Ordner'**
+  String get untitledFolder;
+
+  /// No description provided for @title.
+  ///
+  /// In de, this message translates to:
+  /// **'Titel'**
+  String get title;
+
+  /// No description provided for @name.
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @cover.
+  ///
+  /// In de, this message translates to:
+  /// **'Cover'**
+  String get cover;
+
+  /// No description provided for @paper.
+  ///
+  /// In de, this message translates to:
+  /// **'Papier'**
+  String get paper;
+
+  /// No description provided for @paperColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Papierfarbe'**
+  String get paperColor;
+
+  /// No description provided for @format.
+  ///
+  /// In de, this message translates to:
+  /// **'Format'**
+  String get format;
+
+  /// No description provided for @create.
+  ///
+  /// In de, this message translates to:
+  /// **'Erstellen'**
+  String get create;
+
+  /// No description provided for @cancel.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get cancel;
+
+  /// No description provided for @done.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertig'**
+  String get done;
+
+  /// No description provided for @save.
+  ///
+  /// In de, this message translates to:
+  /// **'Sichern'**
+  String get save;
+
+  /// No description provided for @ok.
+  ///
+  /// In de, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @open.
+  ///
+  /// In de, this message translates to:
+  /// **'Öffnen'**
+  String get open;
+
+  /// No description provided for @rename.
+  ///
+  /// In de, this message translates to:
+  /// **'Umbenennen'**
+  String get rename;
+
+  /// No description provided for @move.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewegen'**
+  String get move;
+
+  /// No description provided for @moveTo.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewegen nach …'**
+  String get moveTo;
+
+  /// No description provided for @duplicate.
+  ///
+  /// In de, this message translates to:
+  /// **'Duplizieren'**
+  String get duplicate;
+
+  /// No description provided for @copySuffix.
+  ///
+  /// In de, this message translates to:
+  /// **'(Kopie)'**
+  String get copySuffix;
+
+  /// No description provided for @changeCover.
+  ///
+  /// In de, this message translates to:
+  /// **'Cover ändern'**
+  String get changeCover;
+
+  /// No description provided for @changeColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe ändern'**
+  String get changeColor;
+
+  /// No description provided for @addFavorite.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu Favoriten'**
+  String get addFavorite;
+
+  /// No description provided for @removeFavorite.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Favoriten entfernen'**
+  String get removeFavorite;
+
+  /// No description provided for @moveToTrash.
+  ///
+  /// In de, this message translates to:
+  /// **'In den Papierkorb'**
+  String get moveToTrash;
+
+  /// No description provided for @restore.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellen'**
+  String get restore;
+
+  /// No description provided for @deletePermanently.
+  ///
+  /// In de, this message translates to:
+  /// **'Endgültig löschen'**
+  String get deletePermanently;
+
+  /// No description provided for @emptyTrash.
+  ///
+  /// In de, this message translates to:
+  /// **'Papierkorb leeren'**
+  String get emptyTrash;
+
+  /// No description provided for @emptyTrashConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Objekte im Papierkorb werden endgültig gelöscht. Dies kann nicht widerrufen werden.'**
+  String get emptyTrashConfirm;
+
+  /// No description provided for @deleteConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'„{name}“ wird endgültig gelöscht. Dies kann nicht widerrufen werden.'**
+  String deleteConfirm(String name);
+
+  /// No description provided for @trashInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'Objekte werden nach 30 Tagen automatisch gelöscht.'**
+  String get trashInfo;
+
+  /// No description provided for @trashEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Papierkorb ist leer'**
+  String get trashEmpty;
+
+  /// No description provided for @noFavorites.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Favoriten'**
+  String get noFavorites;
+
+  /// No description provided for @noFavoritesHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Markiere Notizbücher oder Ordner mit dem Stern, um sie hier zu sehen.'**
+  String get noFavoritesHint;
+
+  /// No description provided for @emptyFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Dokumente'**
+  String get emptyFolder;
+
+  /// No description provided for @emptyFolderHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Tippe auf „Neu“, um ein Notizbuch oder einen Ordner zu erstellen.'**
+  String get emptyFolderHint;
+
+  /// No description provided for @noResults.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Treffer'**
+  String get noResults;
+
+  /// No description provided for @select.
+  ///
+  /// In de, this message translates to:
+  /// **'Auswählen'**
+  String get select;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Objekte auswählen} =1{1 Objekt ausgewählt} other{{count} Objekte ausgewählt}}'**
+  String selectedCount(int count);
+
+  /// No description provided for @itemCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Leer} =1{1 Objekt} other{{count} Objekte}}'**
+  String itemCount(int count);
+
+  /// No description provided for @pageCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Seite} other{{count} Seiten}}'**
+  String pageCount(int count);
+
+  /// No description provided for @sortBy.
+  ///
+  /// In de, this message translates to:
+  /// **'Sortieren nach'**
+  String get sortBy;
+
+  /// No description provided for @sortModified.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungsdatum'**
+  String get sortModified;
+
+  /// No description provided for @sortCreated.
+  ///
+  /// In de, this message translates to:
+  /// **'Erstellungsdatum'**
+  String get sortCreated;
+
+  /// No description provided for @sortTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get sortTitle;
+
+  /// No description provided for @topLevel.
+  ///
+  /// In de, this message translates to:
+  /// **'Dokumente (oberste Ebene)'**
+  String get topLevel;
+
+  /// No description provided for @movedTo.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach „{name}“ bewegt'**
+  String movedTo(String name);
+
+  /// No description provided for @movedToTrash.
+  ///
+  /// In de, this message translates to:
+  /// **'In den Papierkorb gelegt'**
+  String get movedToTrash;
+
+  /// No description provided for @undo.
+  ///
+  /// In de, this message translates to:
+  /// **'Widerrufen'**
+  String get undo;
+
+  /// No description provided for @appearance.
+  ///
+  /// In de, this message translates to:
+  /// **'Darstellung'**
+  String get appearance;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In de, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In de, this message translates to:
+  /// **'Hell'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In de, this message translates to:
+  /// **'Dunkel'**
+  String get themeDark;
+
+  /// No description provided for @language.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprache'**
+  String get language;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In de, this message translates to:
+  /// **'Systemsprache'**
+  String get languageSystem;
+
+  /// No description provided for @about.
+  ///
+  /// In de, this message translates to:
+  /// **'Über'**
+  String get about;
+
+  /// No description provided for @aboutText.
+  ///
+  /// In de, this message translates to:
+  /// **'Kostenlose, lokale Notiz-App. Keine Werbung, keine Abos, keine Cloud – deine Notizen bleiben auf diesem Gerät.'**
+  String get aboutText;
+
+  /// No description provided for @version.
+  ///
+  /// In de, this message translates to:
+  /// **'Version'**
+  String get version;
+
+  /// No description provided for @templateBlank.
+  ///
+  /// In de, this message translates to:
+  /// **'Leer'**
+  String get templateBlank;
+
+  /// No description provided for @templateLined.
+  ///
+  /// In de, this message translates to:
+  /// **'Liniert'**
+  String get templateLined;
+
+  /// No description provided for @templateGrid.
+  ///
+  /// In de, this message translates to:
+  /// **'Kariert'**
+  String get templateGrid;
+
+  /// No description provided for @templateDotted.
+  ///
+  /// In de, this message translates to:
+  /// **'Gepunktet'**
+  String get templateDotted;
+
+  /// No description provided for @templatePlanner.
+  ///
+  /// In de, this message translates to:
+  /// **'Planer'**
+  String get templatePlanner;
+
+  /// No description provided for @formatA4Portrait.
+  ///
+  /// In de, this message translates to:
+  /// **'A4 Hochformat'**
+  String get formatA4Portrait;
+
+  /// No description provided for @formatA4Landscape.
+  ///
+  /// In de, this message translates to:
+  /// **'A4 Querformat'**
+  String get formatA4Landscape;
+
+  /// No description provided for @formatLetter.
+  ///
+  /// In de, this message translates to:
+  /// **'US Letter'**
+  String get formatLetter;
+
+  /// No description provided for @formatA5.
+  ///
+  /// In de, this message translates to:
+  /// **'A5'**
+  String get formatA5;
+
+  /// No description provided for @editorComingSoon.
+  ///
+  /// In de, this message translates to:
+  /// **'Stifte, Radierer und Werkzeuge folgen in Phase 2.'**
+  String get editorComingSoon;
+
+  /// No description provided for @today.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute'**
+  String get today;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In de, this message translates to:
+  /// **'Gestern'**
+  String get yesterday;
+
+  /// No description provided for @back.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück'**
+  String get back;
+
+  /// No description provided for @plannerWeek.
+  ///
+  /// In de, this message translates to:
+  /// **'Woche'**
+  String get plannerWeek;
+
+  /// No description provided for @plannerNotes.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizen'**
+  String get plannerNotes;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['de', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

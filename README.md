@@ -1,81 +1,121 @@
-# Inkwell
+# InkNotes
 
-A SwiftUI + PencilKit note-taking app: notebooks, Apple Pencil handwriting, paper
-templates, and PDF import/annotation/export. Built on Windows with no local Mac — see
-below for how that works.
+Kostenlose, lokale Notiz-App für iPad und iPhone, geschrieben in Flutter.
+Handschrift mit dem Apple Pencil, Notizbücher, Ordner, PDF-Beschriftung.
+Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 
-## Stack
+> **Ohne Mac entwickeln:** Die App wird auf GitHub Actions (macOS-Runner) zu einer
+> unsignierten `.ipa` gebaut und unter Windows mit Sideloadly installiert.
+> Die Schritt-für-Schritt-Anleitung steht in
+> [docs/ANLEITUNG-WINDOWS.md](docs/ANLEITUNG-WINDOWS.md).
 
-- SwiftUI, iOS 17+
-- PencilKit for handwriting (`PKCanvasView`, `PKDrawing`)
-- PDFKit for PDF import/render/export
-- `FileManager` + `Codable` JSON for local persistence (no CloudKit/iCloud yet)
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen) generates the `.xcodeproj` from
-  [`project.yml`](project.yml) — nothing generated is committed
+## Stand: Phase 1
 
-## Building without a Mac
+| Phase | Inhalt | Status |
+|---|---|---|
+| 1 | Projekt, GitHub-Build, .ipa-Installation, Bibliothek | ✅ fertig |
+| 2 | Editor: Stifte, Radierer, Undo/Redo, Zoom | offen |
+| 3 | Seiten, Vorlagen, PDF-Import/-Export | offen |
+| 4 | Lasso, Formen, Text, Bilder | offen |
+| 5 | Handschrift-Suche, Backup, Politur | offen |
 
-Xcode only runs on macOS, so this repo leans on **GitHub Actions' macOS runners** as the
-compiler and test device. See [`.github/workflows/ios-build.yml`](.github/workflows/ios-build.yml).
-On every push it:
+**Phase 1 enthält:**
 
-1. Installs XcodeGen and runs `xcodegen generate`
-2. Runs `xcodebuild` targeting the iOS **Simulator**, unsigned (`CODE_SIGNING_ALLOWED=NO`)
-   — no Apple Developer account needed for this step
-3. Boots an iPad simulator, installs, and launches the built app
-4. Screenshots it and uploads the image as a workflow artifact
+- Bibliothek mit Cover-Karten (prozedural gezeichnete Cover in 6 Mustern und 10 Farben)
+- Ordner und beliebig tiefe Unterordner, Seitenleiste mit Ordnerliste
+- Favoriten, Suche (Titel), Sortierung (Änderungs-/Erstellungsdatum, Name, auf-/absteigend)
+- Drag & Drop: Karte lange drücken und auf einen Ordner oder einen Eintrag der Seitenleiste
+  ziehen (Dokumente, Favoriten, Papierkorb, Ordner)
+- Mehrfachauswahl mit Werkzeugleiste (Favorit, Bewegen, Duplizieren, Löschen)
+- Papierkorb mit Wiederherstellen, endgültigem Löschen und automatischer Leerung nach 30 Tagen
+- „Neues Notizbuch“: Titel, Cover, Format (A4 hoch/quer, Letter, A5), Papiervorlage
+  (leer, liniert, kariert, gepunktet, Planer), Papierfarbe
+- Notizbuch öffnen: Seiten werden mit ihrer Vorlage angezeigt (der Editor folgt in Phase 2)
+- Dark Mode (System/Hell/Dunkel), Deutsch und Englisch, Haptik, iPad-Split-View
+  (die Oberfläche passt sich der Breite an: Seitenleiste oder Tab-Leiste)
 
-Check a run's result and grab the screenshot with:
-
-```bash
-gh run list --limit 5
-gh run watch <run-id>
-gh run download <run-id> -n simulator-screenshots
-```
-
-### If you do get access to a Mac
-
-Everything here works locally too:
-
-```bash
-brew install xcodegen
-xcodegen generate
-open Inkwell.xcodeproj
-```
-
-Then `Cmd+R` in Xcode. Pick an iPad simulator for the closest match to the real
-experience, or a physical iPad (Settings → General → VPN & Device Management to trust the
-dev certificate) for actual Apple Pencil input — the Simulator has no pencil hardware.
-
-## Project layout
+## Architektur
 
 ```
-Sources/
-  InkwellApp.swift          @main entry point
-  Models/                   Folder, Notebook, Page, PaperTemplate
-  Storage/                  StorageManager (disk I/O), LibraryStore (app state)
-  Drawing/                  PencilKit bridge, tool palette, paper rendering
-  PDF/                      import, PDF-as-background, flattened export
-  Views/                    shelf, notebook cover, page editor
+lib/
+  main.dart                  Start: Datenbank + Einstellungen laden, ProviderScope
+  app.dart                   MaterialApp mit Cupertino-Look, Themes, Lokalisierung
+  core/
+    theme.dart               Farben, Hell/Dunkel-Themes, SF-Typografie
+    settings.dart            Einstellungen (Theme, Sprache, Sortierung) via shared_preferences
+    haptics.dart             Haptisches Feedback
+  data/
+    database.dart            Drift-Tabellen: Folders, Notebooks, Pages (+ generierte .g.dart)
+    library_repository.dart  Alle Lese-/Schreibzugriffe, LibrarySnapshot für die UI
+    providers.dart           Riverpod-Provider (Datenbank, Repository, Bibliotheks-Stream)
+  models/
+    enums.dart               Papiervorlagen, Formate, Cover-Muster, Sortierung, Farben
+  features/
+    library/                 Bibliothek: Shell (Seitenleiste/Tabs), Ordner-, Favoriten-,
+      widgets/               Papierkorb-Ansicht, Karten, Raster, Menüs, Dialoge
+    paper/paper_painter.dart Zeichnet Papiervorlagen (Vorschau, Editor, später PDF-Export)
+    editor/editor_screen.dart Notizbuch-Ansicht (ab Phase 2 der Zeichen-Editor)
+    settings/                Einstellungsblatt
+  l10n/                      app_de.arb / app_en.arb (+ generierter Code in gen/)
+ios/                         Xcode-Projekt (von Flutter erzeugt, iOS 16+)
+web/                         Browser-Version zum Testen (inkl. sqlite3.wasm + drift_worker.js)
+test/                        Repository- und Widget-Tests
+tool/make_icon.py            Erzeugt das App-Icon
+.github/workflows/build-ios.yml  Cloud-Build der .ipa
 ```
 
-## On-disk data format
+**Schichten:** UI (Widgets) → Riverpod-Provider → `LibraryRepository` → Drift (SQLite).
+Die UI liest einen reaktiven `LibrarySnapshot`-Stream; jede Änderung in der Datenbank
+aktualisiert automatisch alle Ansichten.
 
+**Datenmodell:** Ordner (mit `parentId`), Notizbücher (mit `folderId`) und Seiten. Seiten
+haben schon Felder für Striche (Phase 2), PDF-Seitenindex (Phase 3), Elemente wie Text und
+Bilder (Phase 4) und erkannten Handschrift-Text (Phase 5). „Löschen“ setzt nur `deletedAt`
+(Papierkorb); endgültig gelöscht wird erst aus dem Papierkorb.
+
+### Pakete
+
+| Paket | Zweck | iOS ohne Mac-Konfiguration |
+|---|---|---|
+| `drift`, `drift_flutter` | SQLite-Datenbank (SQLite wird per Build-Hook mitgeliefert) | ✅ |
+| `flutter_riverpod` | State-Management | ✅ (reines Dart) |
+| `shared_preferences`, `path_provider` | Einstellungen, Dateipfade | ✅ |
+| `intl`, `flutter_localizations` | Datumsformate, Deutsch/Englisch | ✅ |
+| `uuid` | IDs | ✅ (reines Dart) |
+| `material_ui`, `cupertino_ui` | Widget-Bibliotheken (seit Flutter 3.47 eigene Pakete) | ✅ |
+
+Spätere Phasen (werden dann geprüft): `perfect_freehand` (Strichglättung), `pdf`,
+`pdfx`/`printing` (PDF), `file_picker`, `share_plus`, `image_picker`,
+`google_mlkit_digital_ink_recognition` (Handschrift, nur auf echtem Gerät).
+
+## Lokal entwickeln (Windows)
+
+```powershell
+flutter pub get
+flutter run -d chrome          # App im Browser starten
+flutter test                   # Tests
+flutter analyze                # Code-Prüfung
 ```
-Documents/
-  library.json                     folders + notebook index (metadata only)
-  Notebooks/<notebookID>/
-    notebook.json                  title, cover, page order, per-page template
-    pages/<pageID>.drawing         PKDrawing.dataRepresentation()
-    source.pdf                     present only for PDF-imported notebooks
+
+Nach Änderungen an `lib/data/database.dart`:
+
+```powershell
+dart run build_runner build
 ```
 
-## Known gaps (see the plan for the full list)
+Die Übersetzungen (`lib/l10n/*.arb`) werden bei `flutter run`/`flutter pub get`
+automatisch neu erzeugt.
 
-- No handwriting-to-text search
-- No iCloud/CloudKit sync — local only
-- No app icon / launch screen assets yet
-- Not signed or submitted to the App Store — that needs a paid Apple Developer account,
-  a distribution cert + provisioning profile, and an App Store Connect API key, all of
-  which *can* be scripted from Windows via CI secrets, but is a deliberately separate
-  next phase from getting the app itself built and running.
+### Was nur auf dem iPad geprüft werden kann
+
+- Apple Pencil, Druckstärke, Neigung, Handballenerkennung (ab Phase 2)
+- Echte Schreib-Latenz und 120-Hz-Darstellung (ProMotion)
+- Haptik (im Browser wirkungslos)
+- SF-Pro-Schrift (der Browser zeigt eine Ersatzschrift)
+- Dateien-App-Integration, Teilen, Split View / Slide Over
+- Handschrifterkennung mit ML Kit (Phase 5)
+
+## Lizenz der Gestaltung
+
+Alle Grafiken (Cover, Ordner, Papiervorlagen, App-Icon) sind eigene, im Code erzeugte
+Gestaltungen.

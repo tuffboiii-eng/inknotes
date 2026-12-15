@@ -1,0 +1,307 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class AppLocalizationsDe extends AppLocalizations {
+  AppLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get appTitle => 'InkNotes';
+
+  @override
+  String get documents => 'Dokumente';
+
+  @override
+  String get favorites => 'Favoriten';
+
+  @override
+  String get trash => 'Papierkorb';
+
+  @override
+  String get settings => 'Einstellungen';
+
+  @override
+  String get folders => 'Ordner';
+
+  @override
+  String get search => 'Suchen';
+
+  @override
+  String get searchHint => 'Notizbücher und Ordner durchsuchen';
+
+  @override
+  String get newItem => 'Neu';
+
+  @override
+  String get newNotebook => 'Notizbuch';
+
+  @override
+  String get newFolder => 'Ordner';
+
+  @override
+  String get importPdf => 'PDF importieren';
+
+  @override
+  String get importPdfSoon => 'PDF-Import folgt in Phase 3.';
+
+  @override
+  String get createNotebookTitle => 'Neues Notizbuch';
+
+  @override
+  String get createFolderTitle => 'Neuer Ordner';
+
+  @override
+  String get untitledNotebook => 'Unbenanntes Notizbuch';
+
+  @override
+  String get untitledFolder => 'Neuer Ordner';
+
+  @override
+  String get title => 'Titel';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get cover => 'Cover';
+
+  @override
+  String get paper => 'Papier';
+
+  @override
+  String get paperColor => 'Papierfarbe';
+
+  @override
+  String get format => 'Format';
+
+  @override
+  String get create => 'Erstellen';
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String get done => 'Fertig';
+
+  @override
+  String get save => 'Sichern';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get open => 'Öffnen';
+
+  @override
+  String get rename => 'Umbenennen';
+
+  @override
+  String get move => 'Bewegen';
+
+  @override
+  String get moveTo => 'Bewegen nach …';
+
+  @override
+  String get duplicate => 'Duplizieren';
+
+  @override
+  String get copySuffix => '(Kopie)';
+
+  @override
+  String get changeCover => 'Cover ändern';
+
+  @override
+  String get changeColor => 'Farbe ändern';
+
+  @override
+  String get addFavorite => 'Zu Favoriten';
+
+  @override
+  String get removeFavorite => 'Aus Favoriten entfernen';
+
+  @override
+  String get moveToTrash => 'In den Papierkorb';
+
+  @override
+  String get restore => 'Wiederherstellen';
+
+  @override
+  String get deletePermanently => 'Endgültig löschen';
+
+  @override
+  String get emptyTrash => 'Papierkorb leeren';
+
+  @override
+  String get emptyTrashConfirm =>
+      'Alle Objekte im Papierkorb werden endgültig gelöscht. Dies kann nicht widerrufen werden.';
+
+  @override
+  String deleteConfirm(String name) {
+    return '„$name“ wird endgültig gelöscht. Dies kann nicht widerrufen werden.';
+  }
+
+  @override
+  String get trashInfo => 'Objekte werden nach 30 Tagen automatisch gelöscht.';
+
+  @override
+  String get trashEmpty => 'Der Papierkorb ist leer';
+
+  @override
+  String get noFavorites => 'Keine Favoriten';
+
+  @override
+  String get noFavoritesHint =>
+      'Markiere Notizbücher oder Ordner mit dem Stern, um sie hier zu sehen.';
+
+  @override
+  String get emptyFolder => 'Noch keine Dokumente';
+
+  @override
+  String get emptyFolderHint =>
+      'Tippe auf „Neu“, um ein Notizbuch oder einen Ordner zu erstellen.';
+
+  @override
+  String get noResults => 'Keine Treffer';
+
+  @override
+  String get select => 'Auswählen';
+
+  @override
+  String selectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Objekte ausgewählt',
+      one: '1 Objekt ausgewählt',
+      zero: 'Objekte auswählen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String itemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Objekte',
+      one: '1 Objekt',
+      zero: 'Leer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Seiten',
+      one: '1 Seite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sortBy => 'Sortieren nach';
+
+  @override
+  String get sortModified => 'Änderungsdatum';
+
+  @override
+  String get sortCreated => 'Erstellungsdatum';
+
+  @override
+  String get sortTitle => 'Name';
+
+  @override
+  String get topLevel => 'Dokumente (oberste Ebene)';
+
+  @override
+  String movedTo(String name) {
+    return 'Nach „$name“ bewegt';
+  }
+
+  @override
+  String get movedToTrash => 'In den Papierkorb gelegt';
+
+  @override
+  String get undo => 'Widerrufen';
+
+  @override
+  String get appearance => 'Darstellung';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Hell';
+
+  @override
+  String get themeDark => 'Dunkel';
+
+  @override
+  String get language => 'Sprache';
+
+  @override
+  String get languageSystem => 'Systemsprache';
+
+  @override
+  String get about => 'Über';
+
+  @override
+  String get aboutText =>
+      'Kostenlose, lokale Notiz-App. Keine Werbung, keine Abos, keine Cloud – deine Notizen bleiben auf diesem Gerät.';
+
+  @override
+  String get version => 'Version';
+
+  @override
+  String get templateBlank => 'Leer';
+
+  @override
+  String get templateLined => 'Liniert';
+
+  @override
+  String get templateGrid => 'Kariert';
+
+  @override
+  String get templateDotted => 'Gepunktet';
+
+  @override
+  String get templatePlanner => 'Planer';
+
+  @override
+  String get formatA4Portrait => 'A4 Hochformat';
+
+  @override
+  String get formatA4Landscape => 'A4 Querformat';
+
+  @override
+  String get formatLetter => 'US Letter';
+
+  @override
+  String get formatA5 => 'A5';
+
+  @override
+  String get editorComingSoon =>
+      'Stifte, Radierer und Werkzeuge folgen in Phase 2.';
+
+  @override
+  String get today => 'Heute';
+
+  @override
+  String get yesterday => 'Gestern';
+
+  @override
+  String get back => 'Zurück';
+
+  @override
+  String get plannerWeek => 'Woche';
+
+  @override
+  String get plannerNotes => 'Notizen';
+}

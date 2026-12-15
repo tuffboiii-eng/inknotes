@@ -1,0 +1,304 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'InkNotes';
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get favorites => 'Favorites';
+
+  @override
+  String get trash => 'Trash';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get folders => 'Folders';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get searchHint => 'Search notebooks and folders';
+
+  @override
+  String get newItem => 'New';
+
+  @override
+  String get newNotebook => 'Notebook';
+
+  @override
+  String get newFolder => 'Folder';
+
+  @override
+  String get importPdf => 'Import PDF';
+
+  @override
+  String get importPdfSoon => 'PDF import arrives in phase 3.';
+
+  @override
+  String get createNotebookTitle => 'New Notebook';
+
+  @override
+  String get createFolderTitle => 'New Folder';
+
+  @override
+  String get untitledNotebook => 'Untitled Notebook';
+
+  @override
+  String get untitledFolder => 'New Folder';
+
+  @override
+  String get title => 'Title';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get cover => 'Cover';
+
+  @override
+  String get paper => 'Paper';
+
+  @override
+  String get paperColor => 'Paper color';
+
+  @override
+  String get format => 'Format';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get move => 'Move';
+
+  @override
+  String get moveTo => 'Move to …';
+
+  @override
+  String get duplicate => 'Duplicate';
+
+  @override
+  String get copySuffix => '(Copy)';
+
+  @override
+  String get changeCover => 'Change Cover';
+
+  @override
+  String get changeColor => 'Change Color';
+
+  @override
+  String get addFavorite => 'Add to Favorites';
+
+  @override
+  String get removeFavorite => 'Remove from Favorites';
+
+  @override
+  String get moveToTrash => 'Move to Trash';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get deletePermanently => 'Delete Permanently';
+
+  @override
+  String get emptyTrash => 'Empty Trash';
+
+  @override
+  String get emptyTrashConfirm =>
+      'All items in the trash will be deleted permanently. This cannot be undone.';
+
+  @override
+  String deleteConfirm(String name) {
+    return '“$name” will be deleted permanently. This cannot be undone.';
+  }
+
+  @override
+  String get trashInfo => 'Items are deleted automatically after 30 days.';
+
+  @override
+  String get trashEmpty => 'Trash is empty';
+
+  @override
+  String get noFavorites => 'No Favorites';
+
+  @override
+  String get noFavoritesHint => 'Star notebooks or folders to see them here.';
+
+  @override
+  String get emptyFolder => 'No documents yet';
+
+  @override
+  String get emptyFolderHint => 'Tap “New” to create a notebook or a folder.';
+
+  @override
+  String get noResults => 'No Results';
+
+  @override
+  String get select => 'Select';
+
+  @override
+  String selectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Items Selected',
+      one: '1 Item Selected',
+      zero: 'Select Items',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String itemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+      zero: 'Empty',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sortBy => 'Sort by';
+
+  @override
+  String get sortModified => 'Date Modified';
+
+  @override
+  String get sortCreated => 'Date Created';
+
+  @override
+  String get sortTitle => 'Name';
+
+  @override
+  String get topLevel => 'Documents (top level)';
+
+  @override
+  String movedTo(String name) {
+    return 'Moved to “$name”';
+  }
+
+  @override
+  String get movedToTrash => 'Moved to trash';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageSystem => 'System language';
+
+  @override
+  String get about => 'About';
+
+  @override
+  String get aboutText =>
+      'Free, local note-taking app. No ads, no subscriptions, no cloud – your notes stay on this device.';
+
+  @override
+  String get version => 'Version';
+
+  @override
+  String get templateBlank => 'Blank';
+
+  @override
+  String get templateLined => 'Lined';
+
+  @override
+  String get templateGrid => 'Grid';
+
+  @override
+  String get templateDotted => 'Dotted';
+
+  @override
+  String get templatePlanner => 'Planner';
+
+  @override
+  String get formatA4Portrait => 'A4 Portrait';
+
+  @override
+  String get formatA4Landscape => 'A4 Landscape';
+
+  @override
+  String get formatLetter => 'US Letter';
+
+  @override
+  String get formatA5 => 'A5';
+
+  @override
+  String get editorComingSoon => 'Pens, eraser and tools arrive in phase 2.';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get plannerWeek => 'Week';
+
+  @override
+  String get plannerNotes => 'Notes';
+}

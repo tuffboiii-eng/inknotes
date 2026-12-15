@@ -1,0 +1,74 @@
+# Baut InkNotes auf einem macOS-Runner von GitHub zu einer UNSIGNIERTEN .ipa.
+# Die .ipa wird anschließend unter Windows mit Sideloadly signiert und
+# auf das iPad installiert (siehe docs/ANLEITUNG-WINDOWS.md).
+
+name: Build iOS (.ipa)
+
+on:
+  push:            # bei jedem Push auf jeden Branch
+  workflow_dispatch: # manuell über „Run workflow“ im Actions-Tab
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+
+jobs:
+  test:
+    name: Analyse & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  ipa:
+    name: Unsignierte .ipa bauen
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Versionen
+        run: |
+          flutter --version
+          xcodebuild -version
+
+      - name: Abhängigkeiten laden
+        run: flutter pub get
+
+      - name: iOS-Release bauen (ohne Signatur)
+        run: flutter build ios --release --no-codesign
+
+      - name: Als InkNotes.ipa verpacken
+        run: |
+          rm -rf Payload InkNotes.ipa
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry InkNotes.ipa Payload
+          ls -lh InkNotes.ipa
+
+      - name: .ipa hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: InkNotes-ipa
+          path: InkNotes.ipa
+          retention-days: 30
+          if-no-files-found: error
