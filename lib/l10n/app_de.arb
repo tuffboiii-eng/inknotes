@@ -369,5 +369,6 @@
   "templateSmallGrid": "Kleine Karos",
   "templateLargeGrid": "Große Karos",
   "templateWideRuled": "Weit liniert",
-  "outlineThickness": "Konturstärke"
+  "outlineThickness": "Konturstärke",
+  "penCategory": "Stifte"
 }

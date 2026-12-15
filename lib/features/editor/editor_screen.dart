@@ -263,7 +263,10 @@ class _WorkspaceState extends ConsumerState<_Workspace>
 
   /// Offenes Werkzeug-Popover (höchstens eines) und sein Knopf.
   EditorPopover? _popover;
-  ToolbarItem? _popoverItem;
+  GlobalKey? _popoverAnchor;
+
+  /// Zuletzt benutzter Stift der Stiftgruppe (Stift oder Textmarker).
+  EditorTool _lastInk = EditorTool.pen;
   final _stackKey = GlobalKey();
   final _moreKey = GlobalKey();
   final Map<ToolbarItem, GlobalKey> _toolKeys = {
@@ -627,52 +630,53 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     if (_popover == null) return;
     setState(() {
       _popover = null;
-      _popoverItem = null;
+      _popoverAnchor = null;
     });
   }
 
-  /// Öffnet [p] bzw. schließt es, wenn es schon offen ist.
-  void _togglePopover(EditorPopover p, ToolbarItem? item) {
+  /// Öffnet [p] am Knopf [anchor]; ist es dort schon offen und [toggle]
+  /// gesetzt, wird es geschlossen (höchstens ein Popover gleichzeitig).
+  void _openPopover(EditorPopover p, GlobalKey? anchor, {bool toggle = true}) {
     setState(() {
-      if (_popover == p) {
+      if (toggle && _popover == p && _popoverAnchor == anchor) {
         _popover = null;
-        _popoverItem = null;
+        _popoverAnchor = null;
       } else {
         _popover = p;
-        _popoverItem = item;
+        _popoverAnchor = anchor;
       }
     });
   }
 
-  /// Werkzeugleiste: erstes Antippen wählt das Werkzeug und zeigt seine
-  /// Einstellungen; erneutes Antippen des aktiven Werkzeugs blendet sie
-  /// ein bzw. aus.
+  /// Kopfleiste: Antippen wählt das Werkzeug (die Unterleiste zeigt Arten,
+  /// Stärken und Farben); erneutes Antippen des aktiven Werkzeugs blendet
+  /// seine ausführlichen Einstellungen ein bzw. aus.
   void _onToolbarItem(ToolbarItem i) {
     final t = ref.read(toolSettingsProvider);
+    final key = _toolKeys[i];
     if (i == ToolbarItem.image) {
       _closePopover();
       _insertImage();
       return;
     }
     if (i == ToolbarItem.elements) {
-      _togglePopover(EditorPopover.elements, i);
+      _openPopover(EditorPopover.elements, key);
       return;
     }
-    final tool = toolOf(i)!;
-    final pop = popoverFor(tool);
+    var tool = toolOf(i)!;
+    final ink = t.tool == EditorTool.pen || t.tool == EditorTool.highlighter;
+    if (i == ToolbarItem.pen) tool = ink ? t.tool : _lastInk;
     if (t.tool == tool) {
+      final pop = popoverFor(tool);
       if (pop == null) {
         _closePopover();
       } else {
-        _togglePopover(pop, i);
+        _openPopover(pop, key);
       }
       return;
     }
+    _closePopover();
     ref.read(toolSettingsProvider.notifier).selectTool(tool);
-    setState(() {
-      _popover = pop;
-      _popoverItem = pop == null ? null : i;
-    });
   }
 
   String? _currentPageId() {
@@ -681,19 +685,17 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     return pages[_currentPage.clamp(0, pages.length - 1)].id;
   }
 
-  /// Mitte (x) des Knopfs, an dem das Popover hängt, in Koordinaten der
+  /// Rechteck des Knopfs, an dem das Popover hängt, in Koordinaten der
   /// Arbeitsfläche.
-  double? _anchorX() {
-    final key = _popover == EditorPopover.more
-        ? _moreKey
-        : (_popoverItem == null ? null : _toolKeys[_popoverItem]);
+  Rect? _anchorRect() {
+    final key = _popover == EditorPopover.more ? _moreKey : _popoverAnchor;
     final box = key?.currentContext?.findRenderObject() as RenderBox?;
     final stack = _stackKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || stack == null || !box.attached || !stack.attached) {
       return null;
     }
-    final c = box.localToGlobal(box.size.center(Offset.zero));
-    return stack.globalToLocal(c).dx;
+    final tl = stack.globalToLocal(box.localToGlobal(Offset.zero));
+    return tl & box.size;
   }
 
   // ------------------------------------------------------------ Menüs
@@ -986,9 +988,21 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       showShortcuts: _showShortcuts,
     );
 
+    final t = ref.watch(toolSettingsProvider);
+    if (t.tool == EditorTool.pen || t.tool == EditorTool.highlighter) {
+      _lastInk = t.tool;
+    }
+    // Breit genug: Werkzeuge mittig in der Kopfleiste, sonst eigene Zeile.
+    final toolsInNav = MediaQuery.sizeOf(context).width >= kToolsInNavWidth;
     final barsHeight = widget.collapsed
         ? 0.0
-        : EditorMetrics.navHeight + EditorMetrics.toolbarHeight;
+        : EditorMetrics.navHeight +
+              (toolsInNav ? 0 : EditorMetrics.toolbarHeight);
+    final tools = MainTools(
+      keys: _toolKeys,
+      openPopover: _popover,
+      onItem: _onToolbarItem,
+    );
 
     return CallbackShortcuts(
       bindings: {
@@ -1040,18 +1054,11 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                           _closePopover();
                           _shareMenu(a);
                         },
-                        onMore: () => _togglePopover(EditorPopover.more, null),
+                        onMore: () =>
+                            _openPopover(EditorPopover.more, _moreKey),
+                        tools: toolsInNav ? tools : null,
                       ),
-                      EditorToolBar(
-                        keys: _toolKeys,
-                        openPopover: _popover,
-                        onItem: _onToolbarItem,
-                        onQuickColor: (c) {
-                          if (_controller.editing != null) {
-                            _controller.updateEditingText(color: c);
-                          }
-                        },
-                      ),
+                      if (!toolsInNav) ToolRow(child: tools),
                     ],
                   ),
                 ),
@@ -1098,8 +1105,34 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                   onPointerDown: (_) => _closePopover(),
                 ),
               ),
-              _popoverLayer(host, barsHeight),
             ],
+            // Schwebende Unterleiste des Werkzeugs (über der Sperrfläche,
+            // damit sie bei offenem Popover bedienbar bleibt).
+            if (!widget.collapsed)
+              AnimatedPositioned(
+                duration: _barDuration,
+                curve: _barCurve,
+                left: widget.sidebarOpen ? kPagesSidebarWidth : 0,
+                right: 0,
+                top: barsHeight + 8,
+                height: ToolSubBar.height,
+                child: Center(
+                  child: ToolSubBar(
+                    controller: _controller,
+                    openPopover: _popover,
+                    onOpen: _openPopover,
+                    onClose: _closePopover,
+                    currentPageId: _currentPageId,
+                    onPaste: _paste,
+                    onColor: (c) {
+                      if (_controller.editing != null) {
+                        _controller.updateEditingText(color: c);
+                      }
+                    },
+                  ),
+                ),
+              ),
+            if (_popover != null) _popoverLayer(host, barsHeight),
           ],
         ),
       ),
@@ -1110,9 +1143,10 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     final p = _popover!;
     final size = MediaQuery.sizeOf(context);
     final w = math.min(popoverWidth(p), size.width - 16);
-    final ax = _anchorX() ?? size.width / 2;
+    final anchor = _anchorRect();
+    final ax = anchor?.center.dx ?? size.width / 2;
     final left = clampPopoverLeft(ax, w, size.width);
-    final top = barsHeight + 6;
+    final top = (anchor?.bottom ?? barsHeight) + 6;
     final maxH = math.max(
       200.0,
       size.height - top - MediaQuery.paddingOf(context).bottom - 90,
@@ -1166,7 +1200,8 @@ class _WorkspaceState extends ConsumerState<_Workspace>
           child: EditorCanvas(
             key: _canvasKey,
             controller: _controller,
-            topInset: collapsed ? 56 : 0,
+            // Platz für die schwebende Unterleiste
+            topInset: collapsed ? 56 : ToolSubBar.height + 14,
             bottomInset: 64 + bottomPad,
             onCurrentPage: (i) {
               if (mounted && i != _currentPage) {
@@ -1203,7 +1238,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
         ),
         // Suche im Notizbuch
         Positioned(
-          top: collapsed ? 60 : 8,
+          top: collapsed ? 60 : ToolSubBar.height + 16,
           right: narrow ? 8 : 12,
           left: narrow ? 8 : null,
           width: narrow ? null : 360,

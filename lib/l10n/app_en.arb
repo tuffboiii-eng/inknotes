@@ -276,5 +276,6 @@
   "templateSmallGrid": "Small grid",
   "templateLargeGrid": "Large grid",
   "templateWideRuled": "Wide ruled",
-  "outlineThickness": "Outline thickness"
+  "outlineThickness": "Outline thickness",
+  "penCategory": "Pens"
 }

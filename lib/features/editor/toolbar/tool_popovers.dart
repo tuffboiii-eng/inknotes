@@ -27,6 +27,12 @@ enum EditorPopover {
   laser,
   elements,
   more,
+
+  /// Größenregler des aktuellen Werkzeugs (aus der Unterleiste).
+  size,
+
+  /// Farbauswahl des aktuellen Werkzeugs (aus der Unterleiste).
+  color,
 }
 
 /// Popover zu einem Werkzeug (null = Werkzeug ohne Einstellungen).
@@ -73,6 +79,8 @@ Widget buildEditorPopover(EditorPopover p, PopoverHost host) => switch (p) {
   EditorPopover.laser => _LaserPopover(host),
   EditorPopover.elements => _StickerPopover(host),
   EditorPopover.more => _MorePopover(host),
+  EditorPopover.size => _SizePopover(host),
+  EditorPopover.color => _ColorPopover(host),
 };
 
 /// Bevorzugte Breite je Popover.
@@ -81,6 +89,7 @@ double popoverWidth(EditorPopover p) => switch (p) {
   EditorPopover.shape => 340,
   EditorPopover.text => 340,
   EditorPopover.more => 300,
+  EditorPopover.size => 300,
   _ => 320,
 };
 
@@ -450,6 +459,107 @@ class _ColorSlots extends ConsumerWidget {
 }
 
 Widget _gap([double h = 4]) => SizedBox(height: h);
+
+// ------------------------------------------- Größe / Farbe (Unterleiste)
+
+/// Nur der Größenregler des aktuellen Werkzeugs.
+class _SizePopover extends ConsumerWidget {
+  const _SizePopover(this.host);
+  final PopoverHost host;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = ref.watch(toolSettingsProvider);
+    return switch (t.tool) {
+      EditorTool.highlighter => SizeControl(
+        title: l.thickness,
+        values: t.highlighterWidths,
+        index: t.highlighterWidthIndex,
+        min: 2,
+        max: 48,
+        color: Color(t.highlighterColor),
+        opacity: t.highlighterOpacity,
+        preview: SizePreview.highlighter,
+      ),
+      EditorTool.eraser => SizeControl(
+        title: l.size,
+        values: t.eraserSizes,
+        index: t.eraserSizeIndex,
+        min: 2,
+        max: 60,
+        color: EditorColors.icon,
+        preview: SizePreview.eraser,
+        diameter: true,
+      ),
+      EditorTool.shape => SizeControl(
+        title: l.outlineThickness,
+        values: t.shapeWidths,
+        index: t.shapeWidthIndex,
+        min: 0.3,
+        max: 16,
+        color: Color(t.penColor),
+        preview: SizePreview.shape,
+      ),
+      EditorTool.laser => SizeControl(
+        title: l.size,
+        values: t.laserSizes,
+        index: t.laserSizeIndex,
+        min: 2,
+        max: 24,
+        color: Color(t.laserColor),
+        preview: SizePreview.laser,
+      ),
+      _ => SizeControl(
+        title: l.thickness,
+        values: t.penWidths,
+        index: t.penWidthIndex,
+        min: 0.3,
+        max: 16,
+        color: Color(t.penColor),
+        preview: SizePreview.pen,
+      ),
+    };
+  }
+}
+
+/// Farbplätze und Palette des aktuellen Werkzeugs.
+class _ColorPopover extends ConsumerWidget {
+  const _ColorPopover(this.host);
+  final PopoverHost host;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = ref.watch(toolSettingsProvider);
+    final n = ref.read(toolSettingsProvider.notifier);
+    final hl = t.tool == EditorTool.highlighter;
+    final c = host.controller;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PopoverLabel(l.penColors),
+        _ColorSlots(
+          colors: hl ? t.highlighterColors : t.penColors,
+          index: hl ? t.highlighterColorIndex : t.penColorIndex,
+        ),
+        _gap(6),
+        ColorSection(
+          title: l.palette,
+          current: hl ? t.highlighterColor : t.penColor,
+          palette: hl ? kHighlighterPalette : kInkPalette,
+          onPick: (color) {
+            n.replaceColor(color);
+            if (t.tool == EditorTool.text && c.editing != null) {
+              c.updateEditingText(color: color);
+            }
+          },
+        ),
+      ],
+    );
+  }
+}
 
 // ------------------------------------------------------------------ Stift
 
@@ -1422,7 +1532,7 @@ class _MorePopover extends ConsumerWidget {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final item in ToolbarItem.values)
+            for (final item in kToolbarOrder)
               if (!item.required)
                 Tooltip(
                   message: toolbarItemLabel(l, item),
@@ -1484,6 +1594,20 @@ IconData toolbarItemIcon(ToolbarItem i, ToolSettings t) => switch (i) {
   ToolbarItem.laser => LucideIcons.wand,
   ToolbarItem.hand => LucideIcons.hand,
 };
+
+/// Reihenfolge der Werkzeuge in der Kopfleiste. Der Textmarker gehört zur
+/// Stiftgruppe und hat keinen eigenen Knopf.
+const kToolbarOrder = <ToolbarItem>[
+  ToolbarItem.lasso,
+  ToolbarItem.pen,
+  ToolbarItem.eraser,
+  ToolbarItem.text,
+  ToolbarItem.elements,
+  ToolbarItem.image,
+  ToolbarItem.shape,
+  ToolbarItem.laser,
+  ToolbarItem.hand,
+];
 
 /// Werkzeug, das ein Leisteneintrag auswählt (null = Aktion/Popover).
 EditorTool? toolOf(ToolbarItem i) => switch (i) {

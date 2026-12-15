@@ -912,4 +912,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get outlineThickness => 'Konturstärke';
+
+  @override
+  String get penCategory => 'Stifte';
 }

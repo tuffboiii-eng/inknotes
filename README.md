@@ -27,10 +27,16 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
   Scrollen zwischen Seiten. Blättern über ‹ › unten („3 / 12“), Seitenleiste,
   Wischen mit einem Finger (ungezoomt) oder ← →; Zoomen/Verschieben nur innerhalb der Seite
 - Seite hinzufügen nur noch über das Seiten-Menü oben (kein „+“ mehr unter dem Papier)
-- Werkzeugleiste: Stift, Textmarker, Radierer, Lasso, Formen, Bild, Text, Sticker,
-  Laserpointer, Hand. Erstes Antippen wählt das Werkzeug und zeigt seine Einstellungen,
-  erneutes Antippen blendet sie ein/aus, Tippen daneben schließt sie (ohne zu zeichnen);
-  es ist immer höchstens ein Einstellungsfenster offen
+- **Kopfleiste mit Werkzeugen in der Mitte** (ab iPad-Breite; schmaler in einer eigenen
+  Zeile): Lasso, **Stifte**, Radierer, Text, Sticker, Bild, Formen, Laserpointer, Hand.
+  Füller, Kugelschreiber, Bleistift, Pinsel und Marker (Textmarker) sind eine Gruppe
+- **Schwebende Unterleiste** unter der Kopfleiste je Werkzeug: Arten | Stärken als
+  Striche | Farben | „+“ (z. B. beim Radierer Modi und Größen, bei Text B/I/U, Größen,
+  Farben). Erneutes Antippen des gewählten Eintrags öffnet die ausführlichen
+  Einstellungen, den Größenregler bzw. die Farbauswahl; Tippen daneben schließt sie
+  (ohne zu zeichnen), es ist immer höchstens ein Fenster offen
+- **Glattere Tinte**: die Eingabepunkte werden mit einer Kurve durch alle gemessenen
+  Punkte verdichtet – auch schnelle Striche bleiben rund statt eckig
 - Stift: Füller, Kugelschreiber, Bleistift, Pinsel; Stärken + Feinregler; eigene Farben,
   Palette, Farbfläche mit HEX-Eingabe, zuletzt benutzte Farben, Farb-Favoriten;
   **Halten am Strichende** macht eine saubere Form daraus

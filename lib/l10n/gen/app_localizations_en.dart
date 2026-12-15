@@ -906,4 +906,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get outlineThickness => 'Outline thickness';
+
+  @override
+  String get penCategory => 'Pens';
 }

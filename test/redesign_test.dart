@@ -13,6 +13,7 @@ import 'package:inknotes/features/editor/editor_controller.dart';
 import 'package:inknotes/features/editor/elements/page_element.dart';
 import 'package:inknotes/features/editor/elements/stickers.dart';
 import 'package:inknotes/features/editor/ink/stroke.dart';
+import 'package:inknotes/features/editor/ink/stroke_renderer.dart';
 import 'package:inknotes/features/editor/tool_settings.dart';
 
 void main() {
@@ -344,6 +345,44 @@ void main() {
       });
       expect(t.laserSize, 9);
       expect(t.shapeWidth, 4.0);
+    });
+  });
+
+  group('Glattere Tinte', () {
+    test('Verdichten geht durch alle Punkte und füllt Lücken', () {
+      final pts = [
+        const InkPoint(0, 0, 0.2),
+        const InkPoint(20, 10, 0.6),
+        const InkPoint(40, 0, 0.4),
+      ];
+      final out = densifyPoints(pts, hasPressure: true, step: 1);
+      expect(out.length, greaterThan(30));
+      for (final p in pts) {
+        expect(out.any((o) => o.x == p.x && o.y == p.y), isTrue);
+      }
+      // keine großen Sprünge mehr
+      for (var i = 1; i < out.length; i++) {
+        final d = math.sqrt(
+          math.pow(out[i].x - out[i - 1].x, 2) +
+              math.pow(out[i].y - out[i - 1].y, 2),
+        );
+        expect(d, lessThan(2.5));
+      }
+      // Druck liegt zwischen den Nachbarwerten
+      expect(
+        out.every((o) => o.pressure! >= 0.2 && o.pressure! <= 0.6),
+        isTrue,
+      );
+    });
+
+    test('Geschätzter Druck: langsam dicker als schnell', () {
+      final slow = simulatePressure([
+        for (var i = 0; i < 30; i++) InkPoint(i * 0.3, 0, 0.5),
+      ], 4);
+      final fast = simulatePressure([
+        for (var i = 0; i < 30; i++) InkPoint(i * 6.0, 0, 0.5),
+      ], 4);
+      expect(slow.last.pressure, greaterThan(fast.last.pressure));
     });
   });
 }

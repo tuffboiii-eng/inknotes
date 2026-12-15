@@ -1756,6 +1756,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Konturstärke'**
   String get outlineThickness;
+
+  /// No description provided for @penCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Stifte'**
+  String get penCategory;
 }
 
 class _AppLocalizationsDelegate
