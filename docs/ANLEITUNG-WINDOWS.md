@@ -129,6 +129,21 @@ zu sehen.
 > Builds bis zum Monatsende (es entstehen keine Kosten, solange du kein Zahlungslimit
 > einrichtest).
 
+### Plan B: Codemagic, falls GitHub keinen Mac zuteilt
+
+Bei sehr neuen GitHub-Konten startet GitHub die Mac-Builds manchmal gar nicht. Der Job
+bleibt dann „queued“ und wird nach etwa 15 Minuten mit „The job was not acquired by
+Runner“ abgebrochen. Dann hilft Codemagic (kostenlos, 500 Mac-Minuten pro Monat):
+
+1. Auf <https://codemagic.io/signup> mit **„Sign up with GitHub“** anmelden.
+2. **„Add application“** → GitHub → das Repository auswählen → Projekttyp **Flutter App**.
+3. Codemagic findet die Datei `codemagic.yaml` im Projekt automatisch. Auf
+   **„Start new build“** klicken und den Workflow **„InkNotes .ipa (unsigniert)“** wählen.
+4. Nach etwa 10 bis 20 Minuten steht unter **Artifacts** die Datei **InkNotes.ipa** zum
+   Download bereit. Danach weiter mit Teil C.
+
+Wenn du ein Zahlungsmittel angeben sollst: Für den kostenlosen Tarif ist das nicht nötig.
+
 ### B3. Die .ipa herunterladen
 
 1. Tab **Actions**, den neuesten erfolgreichen Lauf (grüner Haken) anklicken.

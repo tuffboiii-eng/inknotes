@@ -1,0 +1,27 @@
+# Alternative zu GitHub Actions: baut die unsignierte InkNotes.ipa auf
+# Codemagic (kostenlos: 500 macOS-Minuten pro Monat für persönliche Konten).
+# Einrichtung: siehe docs/ANLEITUNG-WINDOWS.md, Abschnitt „Plan B: Codemagic“.
+workflows:
+  ios-unsigned:
+    name: InkNotes .ipa (unsigniert)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+    triggering:
+      events:
+        - push
+    scripts:
+      - name: Abhängigkeiten laden
+        script: flutter pub get
+      - name: iOS-Release bauen (ohne Signatur)
+        script: flutter build ios --release --no-codesign
+      - name: Als InkNotes.ipa verpacken
+        script: |
+          rm -rf Payload InkNotes.ipa
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry InkNotes.ipa Payload
+    artifacts:
+      - InkNotes.ipa
