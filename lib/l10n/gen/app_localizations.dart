@@ -1348,6 +1348,408 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Letzte Sicherung: {date}'**
   String lastBackup(String date);
+
+  /// No description provided for @addCustomSticker.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild als Sticker'**
+  String get addCustomSticker;
+
+  /// No description provided for @alignment.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausrichtung'**
+  String get alignment;
+
+  /// No description provided for @bookmarkPage.
+  ///
+  /// In de, this message translates to:
+  /// **'Lesezeichen setzen'**
+  String get bookmarkPage;
+
+  /// No description provided for @removeBookmark.
+  ///
+  /// In de, this message translates to:
+  /// **'Lesezeichen entfernen'**
+  String get removeBookmark;
+
+  /// No description provided for @clearPage.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite leeren'**
+  String get clearPage;
+
+  /// No description provided for @pageCleared.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite geleert'**
+  String get pageCleared;
+
+  /// No description provided for @configureToolbar.
+  ///
+  /// In de, this message translates to:
+  /// **'Werkzeugleiste anpassen'**
+  String get configureToolbar;
+
+  /// No description provided for @customColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Farbe'**
+  String get customColor;
+
+  /// No description provided for @erasePen.
+  ///
+  /// In de, this message translates to:
+  /// **'Stift & Formen'**
+  String get erasePen;
+
+  /// No description provided for @eraserObject.
+  ///
+  /// In de, this message translates to:
+  /// **'Objekt'**
+  String get eraserObject;
+
+  /// No description provided for @eraserObjectHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernt beim Darüberwischen ganze Bilder, Textfelder, Formen und Sticker.'**
+  String get eraserObjectHint;
+
+  /// No description provided for @erases.
+  ///
+  /// In de, this message translates to:
+  /// **'Radiert'**
+  String get erases;
+
+  /// No description provided for @favoriteColors.
+  ///
+  /// In de, this message translates to:
+  /// **'Favoriten'**
+  String get favoriteColors;
+
+  /// No description provided for @recentColors.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt benutzt'**
+  String get recentColors;
+
+  /// No description provided for @removeFavoriteColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Favoriten entfernen'**
+  String get removeFavoriteColor;
+
+  /// No description provided for @saveFavoriteColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Als Favorit speichern'**
+  String get saveFavoriteColor;
+
+  /// No description provided for @fill.
+  ///
+  /// In de, this message translates to:
+  /// **'Füllung'**
+  String get fill;
+
+  /// No description provided for @noFill.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne'**
+  String get noFill;
+
+  /// No description provided for @outline.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontur'**
+  String get outline;
+
+  /// No description provided for @fontSans.
+  ///
+  /// In de, this message translates to:
+  /// **'Klar'**
+  String get fontSans;
+
+  /// No description provided for @fontSerif.
+  ///
+  /// In de, this message translates to:
+  /// **'Serif'**
+  String get fontSerif;
+
+  /// No description provided for @fontMono.
+  ///
+  /// In de, this message translates to:
+  /// **'Mono'**
+  String get fontMono;
+
+  /// No description provided for @fontRounded.
+  ///
+  /// In de, this message translates to:
+  /// **'Rund'**
+  String get fontRounded;
+
+  /// No description provided for @holdToShape.
+  ///
+  /// In de, this message translates to:
+  /// **'Halten für saubere Form'**
+  String get holdToShape;
+
+  /// No description provided for @italic.
+  ///
+  /// In de, this message translates to:
+  /// **'Kursiv'**
+  String get italic;
+
+  /// No description provided for @underline.
+  ///
+  /// In de, this message translates to:
+  /// **'Unterstrichen'**
+  String get underline;
+
+  /// No description provided for @keyboardShortcuts.
+  ///
+  /// In de, this message translates to:
+  /// **'Tastaturkürzel'**
+  String get keyboardShortcuts;
+
+  /// No description provided for @laserHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Zum Zeigen beim Präsentieren – die Spur verschwindet nach kurzer Zeit und wird nie gespeichert.'**
+  String get laserHint;
+
+  /// No description provided for @nextPage.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächste Seite'**
+  String get nextPage;
+
+  /// No description provided for @previousPage.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorherige Seite'**
+  String get previousPage;
+
+  /// No description provided for @noStickersYet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Sticker hier.'**
+  String get noStickersYet;
+
+  /// No description provided for @notebookMenu.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizbuch'**
+  String get notebookMenu;
+
+  /// No description provided for @opacity.
+  ///
+  /// In de, this message translates to:
+  /// **'Deckkraft'**
+  String get opacity;
+
+  /// No description provided for @pageManagement.
+  ///
+  /// In de, this message translates to:
+  /// **'Seiten'**
+  String get pageManagement;
+
+  /// No description provided for @pageOverview.
+  ///
+  /// In de, this message translates to:
+  /// **'Seitenübersicht'**
+  String get pageOverview;
+
+  /// No description provided for @palette.
+  ///
+  /// In de, this message translates to:
+  /// **'Palette'**
+  String get palette;
+
+  /// No description provided for @penColors.
+  ///
+  /// In de, this message translates to:
+  /// **'Meine Farben'**
+  String get penColors;
+
+  /// No description provided for @readOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur lesen'**
+  String get readOnly;
+
+  /// No description provided for @removeColorHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Lange drücken zum Entfernen'**
+  String get removeColorHint;
+
+  /// No description provided for @rotatePage.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite drehen'**
+  String get rotatePage;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles auswählen'**
+  String get selectAll;
+
+  /// No description provided for @shapeArrow.
+  ///
+  /// In de, this message translates to:
+  /// **'Pfeil'**
+  String get shapeArrow;
+
+  /// No description provided for @shapeAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'Freihand erkennen'**
+  String get shapeAuto;
+
+  /// No description provided for @shapeAutoHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Freihand zeichnen – die Form wird automatisch erkannt.'**
+  String get shapeAutoHint;
+
+  /// No description provided for @shapeDragHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf der Seite aufziehen. Linien rasten bei 45° ein, ⇧ hält Proportionen.'**
+  String get shapeDragHint;
+
+  /// No description provided for @shapeRoundedRect.
+  ///
+  /// In de, this message translates to:
+  /// **'Abgerundet'**
+  String get shapeRoundedRect;
+
+  /// No description provided for @stickerCustom.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene'**
+  String get stickerCustom;
+
+  /// No description provided for @stickerDeco.
+  ///
+  /// In de, this message translates to:
+  /// **'Deko'**
+  String get stickerDeco;
+
+  /// No description provided for @stickerFaces.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesichter'**
+  String get stickerFaces;
+
+  /// No description provided for @stickerMarks.
+  ///
+  /// In de, this message translates to:
+  /// **'Markierungen'**
+  String get stickerMarks;
+
+  /// No description provided for @stickerNotes.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizzettel'**
+  String get stickerNotes;
+
+  /// No description provided for @stickersRecent.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt'**
+  String get stickersRecent;
+
+  /// No description provided for @stickerHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Antippen fügt ein · lange drücken = Favorit'**
+  String get stickerHint;
+
+  /// No description provided for @straightLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerade Linien'**
+  String get straightLine;
+
+  /// No description provided for @style.
+  ///
+  /// In de, this message translates to:
+  /// **'Stil'**
+  String get style;
+
+  /// No description provided for @textBackground.
+  ///
+  /// In de, this message translates to:
+  /// **'Hintergrund'**
+  String get textBackground;
+
+  /// No description provided for @textToolHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf die Seite tippen, um ein Textfeld anzulegen.'**
+  String get textToolHint;
+
+  /// No description provided for @toolElements.
+  ///
+  /// In de, this message translates to:
+  /// **'Sticker'**
+  String get toolElements;
+
+  /// No description provided for @toolHand.
+  ///
+  /// In de, this message translates to:
+  /// **'Hand (nur verschieben)'**
+  String get toolHand;
+
+  /// No description provided for @toolLaser.
+  ///
+  /// In de, this message translates to:
+  /// **'Laserpointer'**
+  String get toolLaser;
+
+  /// No description provided for @rotate.
+  ///
+  /// In de, this message translates to:
+  /// **'Drehen'**
+  String get rotate;
+
+  /// No description provided for @crop.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuschneiden'**
+  String get crop;
+
+  /// No description provided for @resetCrop.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurücksetzen'**
+  String get resetCrop;
+
+  /// No description provided for @fillColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Füllung'**
+  String get fillColor;
+
+  /// No description provided for @templateSmallGrid.
+  ///
+  /// In de, this message translates to:
+  /// **'Kleine Karos'**
+  String get templateSmallGrid;
+
+  /// No description provided for @templateLargeGrid.
+  ///
+  /// In de, this message translates to:
+  /// **'Große Karos'**
+  String get templateLargeGrid;
+
+  /// No description provided for @templateWideRuled.
+  ///
+  /// In de, this message translates to:
+  /// **'Weit liniert'**
+  String get templateWideRuled;
 }
 
 class _AppLocalizationsDelegate

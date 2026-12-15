@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/haptics.dart';
@@ -487,6 +488,14 @@ class _PageThumbTile extends StatelessWidget {
                       ),
                       child: Text('${index + 1}'),
                     ),
+                    if (meta.bookmarked) ...[
+                      const SizedBox(width: 4),
+                      const Icon(
+                        LucideIcons.bookmark,
+                        size: 12,
+                        color: Color(0xFF4CC3BA),
+                      ),
+                    ],
                     const SizedBox(width: 3),
                     Icon(
                       CupertinoIcons.chevron_down,

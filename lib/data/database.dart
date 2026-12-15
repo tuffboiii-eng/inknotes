@@ -66,6 +66,9 @@ class Pages extends Table {
 
   /// Erkannter Handschrift-Text für die Suche (Phase 5).
   TextColumn get recognizedText => text().nullable()();
+
+  /// Lesezeichen (seit Schema 4).
+  BoolColumn get bookmarked => boolean().withDefault(const Constant(false))();
   DateTimeColumn get updatedAt => dateTime()();
 
   @override
@@ -115,7 +118,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -126,6 +129,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.createTable(assets);
+      }
+      if (from < 4) {
+        await m.addColumn(pages, pages.bookmarked);
       }
     },
     beforeOpen: (details) async {

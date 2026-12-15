@@ -9,7 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../backup/backup_section.dart';
 import '../library/widgets/popover_menu.dart';
 
-const appVersion = '1.0.0';
+const appVersion = '1.1.0';
 
 Future<void> showSettingsSheet(BuildContext context) => showFormSheet<void>(
   context,

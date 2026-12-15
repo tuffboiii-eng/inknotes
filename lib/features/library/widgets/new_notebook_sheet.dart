@@ -34,6 +34,9 @@ String templateLabel(AppLocalizations l, PaperTemplate t) => switch (t) {
   PaperTemplate.monthly => l.templateMonthly,
   PaperTemplate.music => l.templateMusic,
   PaperTemplate.cover => l.templateCover,
+  PaperTemplate.smallGrid => l.templateSmallGrid,
+  PaperTemplate.largeGrid => l.templateLargeGrid,
+  PaperTemplate.wideRuled => l.templateWideRuled,
 };
 
 String templateGroupLabel(AppLocalizations l, TemplateGroup g) => switch (g) {

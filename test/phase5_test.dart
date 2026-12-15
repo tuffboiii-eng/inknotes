@@ -152,10 +152,7 @@ void main() {
       final folder = await repo.createFolder('Uni');
       final nb = await repo.createNotebook(title: 'Physik', folderId: folder);
       final page = await firstPage(nb);
-      final asset = await repo.addAsset(
-        nb,
-        Uint8List.fromList([1, 2, 3, 4]),
-      );
+      final asset = await repo.addAsset(nb, Uint8List.fromList([1, 2, 3, 4]));
       await repo.savePageContent(
         page,
         encodeStrokes([_stroke()]),

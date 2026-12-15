@@ -15,7 +15,12 @@ enum PaperTemplate {
   music,
 
   /// Titelseite: zeigt das Cover des Notizbuchs.
-  cover;
+  cover,
+
+  // Seit dem Redesign (Index wird gespeichert – nur am Ende erweitern)
+  smallGrid,
+  largeGrid,
+  wideRuled;
 
   bool get isCover => this == PaperTemplate.cover;
 
@@ -23,7 +28,10 @@ enum PaperTemplate {
   static const selectable = [
     blank,
     lined,
+    wideRuled,
     grid,
+    smallGrid,
+    largeGrid,
     dotted,
     legalPad,
     cornell,
@@ -39,7 +47,10 @@ enum TemplateGroup {
   basic([
     PaperTemplate.blank,
     PaperTemplate.lined,
+    PaperTemplate.wideRuled,
     PaperTemplate.grid,
+    PaperTemplate.smallGrid,
+    PaperTemplate.largeGrid,
     PaperTemplate.dotted,
     PaperTemplate.legalPad,
     PaperTemplate.cornell,

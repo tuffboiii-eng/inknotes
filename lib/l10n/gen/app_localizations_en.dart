@@ -698,4 +698,209 @@ class AppLocalizationsEn extends AppLocalizations {
   String lastBackup(String date) {
     return 'Last backup: $date';
   }
+
+  @override
+  String get addCustomSticker => 'Image as sticker';
+
+  @override
+  String get alignment => 'Alignment';
+
+  @override
+  String get bookmarkPage => 'Bookmark page';
+
+  @override
+  String get removeBookmark => 'Remove bookmark';
+
+  @override
+  String get clearPage => 'Clear page';
+
+  @override
+  String get pageCleared => 'Page cleared';
+
+  @override
+  String get configureToolbar => 'Customize toolbar';
+
+  @override
+  String get customColor => 'Custom color';
+
+  @override
+  String get erasePen => 'Pen & shapes';
+
+  @override
+  String get eraserObject => 'Object';
+
+  @override
+  String get eraserObjectHint =>
+      'Swipe over images, text boxes, shapes and stickers to remove them.';
+
+  @override
+  String get erases => 'Erases';
+
+  @override
+  String get favoriteColors => 'Favorites';
+
+  @override
+  String get recentColors => 'Recent';
+
+  @override
+  String get removeFavoriteColor => 'Remove from favorites';
+
+  @override
+  String get saveFavoriteColor => 'Save as favorite';
+
+  @override
+  String get fill => 'Fill';
+
+  @override
+  String get noFill => 'None';
+
+  @override
+  String get outline => 'Outline';
+
+  @override
+  String get fontSans => 'Sans';
+
+  @override
+  String get fontSerif => 'Serif';
+
+  @override
+  String get fontMono => 'Mono';
+
+  @override
+  String get fontRounded => 'Rounded';
+
+  @override
+  String get holdToShape => 'Hold to snap shape';
+
+  @override
+  String get italic => 'Italic';
+
+  @override
+  String get underline => 'Underline';
+
+  @override
+  String get keyboardShortcuts => 'Keyboard shortcuts';
+
+  @override
+  String get laserHint =>
+      'For presenting – the trail fades after a moment and is never saved.';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String get noStickersYet => 'No stickers here yet.';
+
+  @override
+  String get notebookMenu => 'Notebook';
+
+  @override
+  String get opacity => 'Opacity';
+
+  @override
+  String get pageManagement => 'Pages';
+
+  @override
+  String get pageOverview => 'Page overview';
+
+  @override
+  String get palette => 'Palette';
+
+  @override
+  String get penColors => 'My colors';
+
+  @override
+  String get readOnly => 'Read only';
+
+  @override
+  String get removeColorHint => 'Long-press to remove';
+
+  @override
+  String get rotatePage => 'Rotate page';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get shapeArrow => 'Arrow';
+
+  @override
+  String get shapeAuto => 'Auto-detect';
+
+  @override
+  String get shapeAutoHint =>
+      'Draw freehand – the shape is recognized automatically.';
+
+  @override
+  String get shapeDragHint =>
+      'Drag on the page. Lines snap at 45°, ⇧ keeps proportions.';
+
+  @override
+  String get shapeRoundedRect => 'Rounded';
+
+  @override
+  String get stickerCustom => 'Custom';
+
+  @override
+  String get stickerDeco => 'Decor';
+
+  @override
+  String get stickerFaces => 'Faces';
+
+  @override
+  String get stickerMarks => 'Marks';
+
+  @override
+  String get stickerNotes => 'Notes';
+
+  @override
+  String get stickersRecent => 'Recent';
+
+  @override
+  String get stickerHint => 'Tap to insert · long-press to favorite';
+
+  @override
+  String get straightLine => 'Straight lines';
+
+  @override
+  String get style => 'Style';
+
+  @override
+  String get textBackground => 'Background';
+
+  @override
+  String get textToolHint => 'Tap the page to add a text box.';
+
+  @override
+  String get toolElements => 'Stickers';
+
+  @override
+  String get toolHand => 'Hand (pan only)';
+
+  @override
+  String get toolLaser => 'Laser pointer';
+
+  @override
+  String get rotate => 'Rotate';
+
+  @override
+  String get crop => 'Crop';
+
+  @override
+  String get resetCrop => 'Reset';
+
+  @override
+  String get fillColor => 'Fill';
+
+  @override
+  String get templateSmallGrid => 'Small grid';
+
+  @override
+  String get templateLargeGrid => 'Large grid';
+
+  @override
+  String get templateWideRuled => 'Wide ruled';
 }

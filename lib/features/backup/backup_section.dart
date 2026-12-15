@@ -204,10 +204,7 @@ class SearchStatusSection extends ConsumerWidget {
         final (icon, text) = !s.available
             ? (CupertinoIcons.info_circle, l.handwritingSearchAppOnly)
             : s.busy
-            ? (
-                CupertinoIcons.hourglass,
-                l.recognitionProgress(s.done, s.total),
-              )
+            ? (CupertinoIcons.hourglass, l.recognitionProgress(s.done, s.total))
             : (CupertinoIcons.checkmark_seal, l.recognitionDone);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

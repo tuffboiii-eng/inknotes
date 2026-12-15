@@ -86,10 +86,9 @@ Future<Uint8List> createBackup(AppDatabase db, {DateTime? now}) async {
           .map((r) => (r.read(db.assets.notebookId)!, r.read(db.assets.id)!))
           .get();
   for (final (nb, id) in assetKeys) {
-    final a =
-        await (db.select(db.assets)
-              ..where((t) => t.notebookId.equals(nb) & t.id.equals(id)))
-            .getSingle();
+    final a = await (db.select(
+      db.assets,
+    )..where((t) => t.notebookId.equals(nb) & t.id.equals(id))).getSingle();
     add('img/$nb/$id', a.data);
     assetJson.add({
       'id': a.id,
@@ -148,12 +147,12 @@ Future<RestoreResult> restoreBackup(AppDatabase db, Uint8List zip) async {
 
   var newFolders = 0, newNotebooks = 0, skipped = 0;
   await db.transaction(() async {
-    final existingFolders = (await db.select(
-      db.folders,
-    ).get()).map((f) => f.id).toSet();
-    final existingNotebooks = (await db.select(
-      db.notebooks,
-    ).get()).map((n) => n.id).toSet();
+    final existingFolders = (await db.select(db.folders).get())
+        .map((f) => f.id)
+        .toSet();
+    final existingNotebooks = (await db.select(db.notebooks).get())
+        .map((n) => n.id)
+        .toSet();
 
     for (final j in list('folders')) {
       final f = Folder.fromJson(j);
@@ -213,6 +212,8 @@ Future<RestoreResult> restoreBackup(AppDatabase db, Uint8List zip) async {
     }
 
     for (final j in list('pages')) {
+      // Sicherungen von vor Version 1.1 kennen noch keine Lesezeichen.
+      j.putIfAbsent('bookmarked', () => false);
       final p = NotePage.fromJson(j);
       if (!restored.contains(p.notebookId)) continue;
       await db

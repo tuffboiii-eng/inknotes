@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/haptics.dart';
@@ -22,7 +25,10 @@ import 'open_tabs.dart';
 import 'pages/pages_sidebar.dart';
 import 'pages/template_sheet.dart';
 import 'tool_settings.dart';
+import 'toolbar/editor_chrome.dart';
+import 'toolbar/editor_theme.dart';
 import 'toolbar/editor_toolbar.dart';
+import 'toolbar/tool_popovers.dart';
 
 final _notebookProvider = StreamProvider.autoDispose.family<Notebook?, String>(
   (ref, id) => ref.watch(repositoryProvider).watchNotebook(id),
@@ -123,65 +129,70 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       });
     }
 
-    return Scaffold(
-      backgroundColor: context.isDark
-          ? const Color(0xFF111113)
-          : const Color(0xFFE6E7EB),
-      body: Column(
-        children: [
-          AnimatedContainer(
-            duration: _barDuration,
-            height: topPad,
-            color: _collapsed ? Colors.transparent : tabBg,
-          ),
-          _Collapsible(
-            collapsed: _collapsed,
-            child: EditorTabBar(
-              onLibrary: _toLibrary,
-              onSelect: (id) {
-                Haptics.selection();
-                ref.read(openTabsProvider.notifier).activate(id);
-              },
-              onClose: _closeTab,
-              onTabMenu: _tabMenu,
+    // Der Editor ist immer dunkel (auch Menüs, Dialoge, Seitenleiste).
+    return Theme(
+      data: _darkTheme,
+      child: Scaffold(
+        backgroundColor: EditorColors.workspace,
+        body: Column(
+          children: [
+            AnimatedContainer(
+              duration: _barDuration,
+              height: topPad,
+              color: _collapsed ? Colors.transparent : tabBg,
             ),
-          ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: (child, anim) => FadeTransition(
-                opacity: anim,
-                child: SlideTransition(
-                  position: Tween(
-                    begin: const Offset(0, 0.012),
-                    end: Offset.zero,
-                  ).animate(anim),
-                  child: child,
-                ),
+            _Collapsible(
+              collapsed: _collapsed,
+              child: EditorTabBar(
+                onLibrary: _toLibrary,
+                onSelect: (id) {
+                  Haptics.selection();
+                  ref.read(openTabsProvider.notifier).activate(id);
+                },
+                onClose: _closeTab,
+                onTabMenu: _tabMenu,
               ),
-              child: active == null
-                  ? const SizedBox.expand()
-                  : _Workspace(
-                      key: ValueKey(active),
-                      notebookId: active,
-                      collapsed: _collapsed,
-                      sidebarOpen: _sidebarOpen,
-                      onToggleSidebar: () {
-                        Haptics.light();
-                        setState(() => _sidebarOpen = !_sidebarOpen);
-                      },
-                      onToggleCollapsed: _toggleCollapsed,
-                      onNotebookGone: () => _closeTab(active),
-                    ),
             ),
-          ),
-        ],
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.012),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: active == null
+                    ? const SizedBox.expand()
+                    : _Workspace(
+                        key: ValueKey(active),
+                        notebookId: active,
+                        collapsed: _collapsed,
+                        sidebarOpen: _sidebarOpen,
+                        onToggleSidebar: () {
+                          Haptics.light();
+                          setState(() => _sidebarOpen = !_sidebarOpen);
+                        },
+                        onToggleCollapsed: _toggleCollapsed,
+                        onLibrary: _toLibrary,
+                        onNotebookGone: () => _closeTab(active),
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
+
+final _darkTheme = buildTheme(Brightness.dark);
 
 /// Klappt eine Leiste weich nach oben weg.
 class _Collapsible extends StatelessWidget {
@@ -217,8 +228,11 @@ class _Workspace extends ConsumerStatefulWidget {
     required this.sidebarOpen,
     required this.onToggleSidebar,
     required this.onToggleCollapsed,
+    required this.onLibrary,
     required this.onNotebookGone,
   });
+
+  final VoidCallback onLibrary;
 
   final String notebookId;
   final bool collapsed;
@@ -246,6 +260,15 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   SearchRequest? _search;
   int _searchKey = 0;
   String _title = '';
+
+  /// Offenes Werkzeug-Popover (höchstens eines) und sein Knopf.
+  EditorPopover? _popover;
+  ToolbarItem? _popoverItem;
+  final _stackKey = GlobalKey();
+  final _moreKey = GlobalKey();
+  final Map<ToolbarItem, GlobalKey> _toolKeys = {
+    for (final i in ToolbarItem.values) i: GlobalKey(),
+  };
 
   @override
   void initState() {
@@ -546,7 +569,34 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     final cmd = keys.isControlPressed || keys.isMetaPressed;
     final sel = _controller.selection.isNotEmpty;
     final k = e.logicalKey;
-    if (sel &&
+    final n = ref.read(toolSettingsProvider.notifier);
+    final toolKeys = {
+      LogicalKeyboardKey.keyP: EditorTool.pen,
+      LogicalKeyboardKey.keyH: EditorTool.highlighter,
+      LogicalKeyboardKey.keyE: EditorTool.eraser,
+      LogicalKeyboardKey.keyL: EditorTool.lasso,
+      LogicalKeyboardKey.keyS: EditorTool.shape,
+      LogicalKeyboardKey.keyT: EditorTool.text,
+      LogicalKeyboardKey.keyK: EditorTool.laser,
+      LogicalKeyboardKey.keyG: EditorTool.hand,
+    };
+    if (k == LogicalKeyboardKey.escape && _popover != null) {
+      _closePopover();
+    } else if (!cmd && toolKeys.containsKey(k)) {
+      _closePopover();
+      n.selectTool(toolKeys[k]!);
+    } else if (!cmd && k == LogicalKeyboardKey.arrowRight) {
+      _canvasKey.currentState?.nextPage();
+    } else if (!cmd && k == LogicalKeyboardKey.arrowLeft) {
+      _canvasKey.currentState?.previousPage();
+    } else if (cmd && k == LogicalKeyboardKey.keyA) {
+      final id = _currentPageId();
+      if (id != null && _controller.selectAll(id)) {
+        n.selectTool(EditorTool.lasso);
+      }
+    } else if (cmd && k == LogicalKeyboardKey.digit0) {
+      _canvasKey.currentState?.resetZoom();
+    } else if (sel &&
         (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace)) {
       _controller.deleteSelection();
     } else if (sel && cmd && k == LogicalKeyboardKey.keyC) {
@@ -569,6 +619,316 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
+  }
+
+  // ---------------------------------------------------------- Popover
+
+  void _closePopover() {
+    if (_popover == null) return;
+    setState(() {
+      _popover = null;
+      _popoverItem = null;
+    });
+  }
+
+  /// Öffnet [p] bzw. schließt es, wenn es schon offen ist.
+  void _togglePopover(EditorPopover p, ToolbarItem? item) {
+    setState(() {
+      if (_popover == p) {
+        _popover = null;
+        _popoverItem = null;
+      } else {
+        _popover = p;
+        _popoverItem = item;
+      }
+    });
+  }
+
+  /// Werkzeugleiste: erstes Antippen wählt das Werkzeug und zeigt seine
+  /// Einstellungen; erneutes Antippen des aktiven Werkzeugs blendet sie
+  /// ein bzw. aus.
+  void _onToolbarItem(ToolbarItem i) {
+    final t = ref.read(toolSettingsProvider);
+    if (i == ToolbarItem.image) {
+      _closePopover();
+      _insertImage();
+      return;
+    }
+    if (i == ToolbarItem.elements) {
+      _togglePopover(EditorPopover.elements, i);
+      return;
+    }
+    final tool = toolOf(i)!;
+    final pop = popoverFor(tool);
+    if (t.tool == tool) {
+      if (pop == null) {
+        _closePopover();
+      } else {
+        _togglePopover(pop, i);
+      }
+      return;
+    }
+    ref.read(toolSettingsProvider.notifier).selectTool(tool);
+    setState(() {
+      _popover = pop;
+      _popoverItem = pop == null ? null : i;
+    });
+  }
+
+  String? _currentPageId() {
+    final pages = _controller.pages;
+    if (pages.isEmpty) return null;
+    return pages[_currentPage.clamp(0, pages.length - 1)].id;
+  }
+
+  /// Mitte (x) des Knopfs, an dem das Popover hängt, in Koordinaten der
+  /// Arbeitsfläche.
+  double? _anchorX() {
+    final key = _popover == EditorPopover.more
+        ? _moreKey
+        : (_popoverItem == null ? null : _toolKeys[_popoverItem]);
+    final box = key?.currentContext?.findRenderObject() as RenderBox?;
+    final stack = _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || stack == null || !box.attached || !stack.attached) {
+      return null;
+    }
+    final c = box.localToGlobal(box.size.center(Offset.zero));
+    return stack.globalToLocal(c).dx;
+  }
+
+  // ------------------------------------------------------------ Menüs
+
+  void _titleMenu(BuildContext anchor) {
+    _closePopover();
+    final l = AppLocalizations.of(context);
+    final tabs = ref.read(openTabsProvider);
+    final lib = ref.read(libraryProvider).value;
+    String titleOf(String id) =>
+        lib?.notebooks
+            .where((n) => n.id == id)
+            .map((n) => n.title)
+            .firstOrNull ??
+        l.untitledNotebook;
+    showPopoverMenu(anchor, [
+      MenuAction(
+        label: l.rename,
+        icon: LucideIcons.pencilLine,
+        onSelected: () => _rename(_title),
+      ),
+      MenuAction(
+        label: l.library,
+        icon: LucideIcons.house,
+        onSelected: widget.onLibrary,
+      ),
+      for (final (i, id) in tabs.ids.indexed)
+        MenuAction(
+          label: titleOf(id),
+          icon: LucideIcons.notebook,
+          checked: id == widget.notebookId,
+          dividerBefore: i == 0,
+          onSelected: () {
+            Haptics.selection();
+            ref.read(openTabsProvider.notifier).activate(id);
+          },
+        ),
+      MenuAction(
+        label: l.closeTab,
+        icon: LucideIcons.x,
+        dividerBefore: true,
+        onSelected: widget.onNotebookGone,
+      ),
+    ]);
+  }
+
+  void _pageMenu(BuildContext anchor) {
+    _closePopover();
+    final l = AppLocalizations.of(context);
+    final id = _currentPageId();
+    final meta = id == null
+        ? null
+        : _controller.pages.firstWhere((p) => p.id == id);
+    showPopoverMenu(anchor, [
+      MenuAction(
+        label: l.insertPageAfter,
+        icon: LucideIcons.filePlus2,
+        onSelected: () => _insertPage(_currentPage + 1),
+      ),
+      MenuAction(
+        label: l.insertPageBefore,
+        icon: LucideIcons.filePlus,
+        onSelected: () => _insertPage(_currentPage),
+      ),
+      MenuAction(
+        label: l.insertPdf,
+        icon: LucideIcons.fileText,
+        onSelected: _insertPdf,
+      ),
+      if (meta != null) ...[
+        MenuAction(
+          label: l.duplicatePage,
+          icon: LucideIcons.copy,
+          dividerBefore: true,
+          onSelected: () => _duplicatePage(meta.id),
+        ),
+        if (!meta.isPdf)
+          MenuAction(
+            label: l.changeTemplate,
+            icon: LucideIcons.layoutTemplate,
+            onSelected: () => _changeTemplate(meta.id),
+          ),
+        if (!meta.isPdf)
+          MenuAction(
+            label: l.rotatePage,
+            icon: LucideIcons.rotateCw,
+            onSelected: () => _rotatePage(meta.id),
+          ),
+        MenuAction(
+          label: meta.bookmarked ? l.removeBookmark : l.bookmarkPage,
+          icon: meta.bookmarked
+              ? LucideIcons.bookmarkMinus
+              : LucideIcons.bookmarkPlus,
+          onSelected: () => _toggleBookmark(meta.id),
+        ),
+        MenuAction(
+          label: l.pageOverview,
+          icon: LucideIcons.layoutGrid,
+          onSelected: () {
+            if (!widget.sidebarOpen) widget.onToggleSidebar();
+          },
+        ),
+        MenuAction(
+          label: l.clearPage,
+          icon: LucideIcons.eraser,
+          dividerBefore: true,
+          onSelected: _clearPage,
+        ),
+        MenuAction(
+          label: l.deletePage,
+          icon: LucideIcons.trash2,
+          destructive: true,
+          onSelected: () => _deletePage(meta.id),
+        ),
+      ],
+    ]);
+  }
+
+  Future<void> _rotatePage(String pageId) async {
+    Haptics.light();
+    await _controller.flush();
+    await ref.read(repositoryProvider).rotatePage(pageId);
+  }
+
+  Future<void> _toggleBookmark(String pageId) async {
+    final meta = _controller.pages.where((p) => p.id == pageId).firstOrNull;
+    if (meta == null) return;
+    Haptics.selection();
+    await ref
+        .read(repositoryProvider)
+        .setPageBookmark(pageId, !meta.bookmarked);
+  }
+
+  void _clearPage() {
+    final id = _currentPageId();
+    if (id == null) return;
+    final ink = _controller.ink(id);
+    if (ink.strokes.isEmpty && ink.elements.isEmpty) return;
+    final l = AppLocalizations.of(context);
+    Haptics.medium();
+    _controller.clearPage(id);
+    showToast(
+      context,
+      l.pageCleared,
+      actionLabel: l.undo,
+      onAction: _controller.undo,
+    );
+  }
+
+  void _showShortcuts() {
+    final l = AppLocalizations.of(context);
+    final rows = <(String, String)>[
+      ('P', l.toolPen),
+      ('H', l.toolHighlighter),
+      ('E', l.toolEraser),
+      ('L', l.toolLasso),
+      ('S', l.toolShapes),
+      ('T', l.toolText),
+      ('K', l.toolLaser),
+      ('G', l.toolHand),
+      ('⌘ Z / ⇧⌘ Z', '${l.undo} / ${l.redo}'),
+      ('⌘ C / ⌘ X / ⌘ V', '${l.copy} / ${l.cut} / ${l.paste}'),
+      ('⌘ D', l.duplicate),
+      ('⌘ A', l.selectAll),
+      ('⌫', l.delete),
+      ('← / →', '${l.previousPage} / ${l.nextPage}'),
+      ('⌘ F', l.search),
+      ('⌘ 0', l.fitPage),
+      ('Esc', l.close),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Center(
+        child: PopoverSurface(
+          width: 380,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.keyboardShortcuts,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  BarButton(
+                    icon: LucideIcons.x,
+                    tooltip: l.close,
+                    size: 34,
+                    onTap: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (final (k, v) in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          v,
+                          style: const TextStyle(color: EditorColors.text),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          k,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: EditorColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   // -------------------------------------------------------------- Build
@@ -606,7 +966,6 @@ class _WorkspaceState extends ConsumerState<_Workspace>
         ),
       );
     }
-    final pageCount = _controller.pages.length;
 
     final actions = PageActions(
       select: _selectPage,
@@ -616,6 +975,20 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       changeTemplate: _changeTemplate,
       sharePng: _sharePagePng,
     );
+
+    final host = PopoverHost(
+      controller: _controller,
+      currentPageId: _currentPageId,
+      close: _closePopover,
+      paste: _paste,
+      clearPage: _clearPage,
+      toggleToolbars: widget.onToggleCollapsed,
+      showShortcuts: _showShortcuts,
+    );
+
+    final barsHeight = widget.collapsed
+        ? 0.0
+        : EditorMetrics.navHeight + EditorMetrics.toolbarHeight;
 
     return CallbackShortcuts(
       bindings: {
@@ -636,111 +1009,170 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       child: Focus(
         autofocus: true,
         onKeyEvent: _onKey,
-        child: Column(
+        child: Stack(
+          key: _stackKey,
           children: [
-            _Collapsible(
-              collapsed: widget.collapsed,
-              child: EditorToolRow(
-                controller: _controller,
-                title: _title,
-                sidebarOpen: widget.sidebarOpen,
-                onToggleSidebar: widget.onToggleSidebar,
-                onRename: () => _rename(_title),
-                onAddPage: () => _insertPage(pageCount),
-                onInsertPdf: _insertPdf,
-                onFit: () => _canvasKey.currentState?.resetZoom(),
-                onShare: _shareMenu,
-                onInsertImage: _insertImage,
-                onSearch: () => _search == null ? _openSearch() : _closeSearch(),
-                searchOpen: _search != null,
-                onCollapse: widget.onToggleCollapsed,
-              ),
-            ),
-            Expanded(
-              child: Row(
-                children: [
-                  // Seitenleiste gleitet herein
-                  ClipRect(
-                    child: AnimatedContainer(
-                      duration: _barDuration,
-                      curve: _barCurve,
-                      width: widget.sidebarOpen && !widget.collapsed
-                          ? kPagesSidebarWidth
-                          : 0,
-                      child: OverflowBox(
-                        alignment: Alignment.centerRight,
-                        minWidth: kPagesSidebarWidth,
-                        maxWidth: kPagesSidebarWidth,
-                        child: PagesSidebar(
-                          controller: _controller,
-                          currentPage: _currentPage,
-                          actions: actions,
-                          onClose: widget.onToggleSidebar,
+            Column(
+              children: [
+                _Collapsible(
+                  collapsed: widget.collapsed,
+                  child: Column(
+                    children: [
+                      EditorNavBar(
+                        controller: _controller,
+                        title: _title,
+                        sidebarOpen: widget.sidebarOpen,
+                        searchOpen: _search != null,
+                        moreOpen: _popover == EditorPopover.more,
+                        moreKey: _moreKey,
+                        onLibrary: widget.onLibrary,
+                        onToggleSidebar: () {
+                          _closePopover();
+                          widget.onToggleSidebar();
+                        },
+                        onTitleMenu: _titleMenu,
+                        onSearch: () {
+                          _closePopover();
+                          _search == null ? _openSearch() : _closeSearch();
+                        },
+                        onPageMenu: _pageMenu,
+                        onShare: (a) {
+                          _closePopover();
+                          _shareMenu(a);
+                        },
+                        onMore: () => _togglePopover(EditorPopover.more, null),
+                      ),
+                      EditorToolBar(
+                        keys: _toolKeys,
+                        openPopover: _popover,
+                        onItem: _onToolbarItem,
+                        onQuickColor: (c) {
+                          if (_controller.editing != null) {
+                            _controller.updateEditingText(color: c);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      // Seitenleiste gleitet herein
+                      ClipRect(
+                        child: AnimatedContainer(
+                          duration: _barDuration,
+                          curve: _barCurve,
+                          width: widget.sidebarOpen && !widget.collapsed
+                              ? kPagesSidebarWidth
+                              : 0,
+                          child: OverflowBox(
+                            alignment: Alignment.centerRight,
+                            minWidth: kPagesSidebarWidth,
+                            maxWidth: kPagesSidebarWidth,
+                            child: PagesSidebar(
+                              controller: _controller,
+                              currentPage: _currentPage,
+                              actions: actions,
+                              onClose: widget.onToggleSidebar,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      Expanded(child: _canvasStack(l)),
+                    ],
                   ),
-                  Expanded(child: _canvasStack(l, pageCount)),
-                ],
-              ),
+                ),
+              ],
             ),
+            // Offenes Popover: ein Tippen außerhalb schließt es (ohne zu
+            // zeichnen); die Leisten bleiben direkt bedienbar.
+            if (_popover != null) ...[
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                top: barsHeight,
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (_) => _closePopover(),
+                ),
+              ),
+              _popoverLayer(host, barsHeight),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _canvasStack(AppLocalizations l, int pageCount) {
+  Widget _popoverLayer(PopoverHost host, double barsHeight) {
+    final p = _popover!;
+    final size = MediaQuery.sizeOf(context);
+    final w = math.min(popoverWidth(p), size.width - 16);
+    final ax = _anchorX() ?? size.width / 2;
+    final left = clampPopoverLeft(ax, w, size.width);
+    final top = barsHeight + 6;
+    final maxH = math.max(
+      200.0,
+      size.height - top - MediaQuery.paddingOf(context).bottom - 90,
+    );
+    return Positioned(
+      left: left,
+      top: top,
+      width: w,
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey(p),
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 170),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, child) => Opacity(
+          opacity: t,
+          child: Transform.scale(
+            scale: 0.96 + 0.04 * t,
+            alignment: Alignment(((ax - left) / w) * 2 - 1, -1),
+            child: child,
+          ),
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxH),
+          child: PopoverSurface(
+            width: w,
+            padding: EdgeInsets.zero,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) => buildEditorPopover(p, host),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _canvasStack(AppLocalizations l) {
     final collapsed = widget.collapsed;
     final narrow = MediaQuery.sizeOf(context).width < 600;
+    final pageCount = _controller.pages.length;
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+    final current = pageCount == 0
+        ? null
+        : _controller.pages[_currentPage.clamp(0, pageCount - 1)];
     return Stack(
       children: [
         Positioned.fill(
           child: EditorCanvas(
             key: _canvasKey,
             controller: _controller,
-            topInset: collapsed ? 12 : 64,
+            topInset: collapsed ? 56 : 0,
+            bottomInset: 64 + bottomPad,
             onCurrentPage: (i) {
               if (mounted && i != _currentPage) {
                 setState(() => _currentPage = i);
               }
             },
-          ),
-        ),
-        // Optionsleiste (Stiftart, Stärke, Farbe)
-        AnimatedPositioned(
-          duration: _barDuration,
-          curve: _barCurve,
-          left: 0,
-          right: 0,
-          top: collapsed || _search != null ? -70 : 8,
-          child: AnimatedOpacity(
-            duration: _barDuration,
-            opacity: collapsed || _search != null ? 0 : 1,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: narrow ? 8 : 104),
-              child: Center(
-                child: ListenableBuilder(
-                  listenable: _controller,
-                  builder: (context, _) =>
-                      ToolOptionsBar(controller: _controller, onPaste: _paste),
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Widerrufen / Wiederholen links oben (schmal: rechts unten)
-        AnimatedPositioned(
-          duration: _barDuration,
-          curve: _barCurve,
-          left: narrow ? null : 12,
-          right: narrow ? 12 : null,
-          top: narrow ? null : (collapsed ? -70 : 8),
-          bottom: narrow ? MediaQuery.paddingOf(context).bottom + 12 : null,
-          child: AnimatedOpacity(
-            duration: _barDuration,
-            opacity: collapsed ? 0 : 1,
-            child: UndoRedoPill(controller: _controller),
           ),
         ),
         // Eingeklappt: kleine schwebende Leiste
@@ -751,26 +1183,20 @@ class _WorkspaceState extends ConsumerState<_Workspace>
           top: collapsed ? 8 : -60,
           child: _FloatingPill(
             children: [
-              CupertinoButton(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                minimumSize: const Size(40, 40),
-                onPressed: _controller.canUndo ? _controller.undo : null,
-                child: const Icon(CupertinoIcons.arrow_uturn_left, size: 20),
+              BarButton(
+                icon: LucideIcons.undo2,
+                tooltip: l.undo,
+                onTap: _controller.canUndo ? _controller.undo : null,
               ),
-              CupertinoButton(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                minimumSize: const Size(40, 40),
-                onPressed: _controller.canRedo ? _controller.redo : null,
-                child: const Icon(CupertinoIcons.arrow_uturn_right, size: 20),
+              BarButton(
+                icon: LucideIcons.redo2,
+                tooltip: l.redo,
+                onTap: _controller.canRedo ? _controller.redo : null,
               ),
-              Tooltip(
-                message: l.showToolbar,
-                child: CupertinoButton(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(40, 40),
-                  onPressed: widget.onToggleCollapsed,
-                  child: const Icon(CupertinoIcons.chevron_down, size: 20),
-                ),
+              BarButton(
+                icon: LucideIcons.chevronsDown,
+                tooltip: l.showToolbar,
+                onTap: widget.onToggleCollapsed,
               ),
             ],
           ),
@@ -804,38 +1230,24 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                   ),
           ),
         ),
-        // Seitenanzeige „1 von 3“ (antippen öffnet die Seitenleiste)
-        if (pageCount > 0)
+        // Seitennavigation unten mittig
+        if (current != null)
           Positioned(
-            left: 16,
-            bottom: MediaQuery.paddingOf(context).bottom + 16,
-            child: GestureDetector(
-              onTap: widget.onToggleSidebar,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: (context.isDark ? Colors.black : Colors.white)
-                      .withValues(alpha: 0.88),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x22000000), blurRadius: 8),
-                  ],
-                ),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: Text(
-                    l.pageOf((_currentPage + 1).clamp(1, pageCount), pageCount),
-                    key: ValueKey('$_currentPage/$pageCount'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: context.secondaryLabel,
-                    ),
-                  ),
-                ),
+            left: 0,
+            right: 0,
+            bottom: bottomPad + 12,
+            child: Center(
+              child: PageNavPill(
+                index: _currentPage.clamp(0, pageCount - 1),
+                count: pageCount,
+                bookmarked: current.bookmarked,
+                onPrevious: () => _canvasKey.currentState?.previousPage(),
+                onNext: () => _canvasKey.currentState?.nextPage(),
+                onOverview: () {
+                  if (collapsed) widget.onToggleCollapsed();
+                  if (!widget.sidebarOpen) widget.onToggleSidebar();
+                },
+                onBookmark: () => _toggleBookmark(current.id),
               ),
             ),
           ),
@@ -851,12 +1263,14 @@ class _FloatingPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
-        color: context.isDark ? const Color(0xFF2C2C2E) : Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        color: EditorColors.toolbar.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: EditorColors.hairline),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x33000000),
+            color: Color(0x55000000),
             blurRadius: 14,
             offset: Offset(0, 4),
           ),

@@ -181,13 +181,23 @@ class SelectionPainter extends CustomPainter {
   final EditorController c;
   final String pageId;
 
-  static const accent = Color(0xFF3A63D2);
+  static const accent = Color(0xFF2FA89F);
+
+  /// Abstand des Dreh-Griffs über der Auswahl (Seitenkoordinaten).
+  static const rotateHandleGap = 26.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     final sel = c.selection;
     if (sel.pageId != pageId) return;
     final anchor = sel.bounds.topLeft;
+    final center = sel.currentBounds.center;
+    canvas.save();
+    if (sel.rotation != 0) {
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(sel.rotation);
+      canvas.translate(-center.dx, -center.dy);
+    }
     canvas.save();
     canvas.translate(anchor.dx + sel.delta.dx, anchor.dy + sel.delta.dy);
     canvas.scale(sel.scale);
@@ -219,6 +229,25 @@ class SelectionPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
+    // Dreh-Griff oben mittig
+    final h = r.topCenter - const Offset(0, rotateHandleGap);
+    canvas.drawLine(
+      r.topCenter,
+      h,
+      Paint()
+        ..color = accent
+        ..strokeWidth = 1.4,
+    );
+    canvas.drawCircle(h, 7, Paint()..color = accent);
+    canvas.drawCircle(
+      h,
+      7,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    canvas.restore();
   }
 
   void _dashedRect(Canvas canvas, Rect r, Paint p) {
@@ -245,7 +274,10 @@ class _LivePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    _paintLaser(canvas);
     if (live.pageId != pageId) return;
+    final shape = live.shape;
+    if (shape != null) paintElements(canvas, [shape], (_) => null);
     final s = live.stroke;
     if (s != null) paintLiveStroke(canvas, s);
     final lasso = live.lasso;
@@ -253,10 +285,10 @@ class _LivePainter extends CustomPainter {
       final path = Path()..addPolygon(lasso, false);
       canvas.drawPath(
         Path()..addPolygon(lasso, true),
-        Paint()..color = const Color(0x143A63D2),
+        Paint()..color = const Color(0x142FA89F),
       );
       final dash = Paint()
-        ..color = const Color(0xFF3A63D2)
+        ..color = const Color(0xFF2FA89F)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5;
       for (final m in path.computeMetrics()) {
@@ -281,6 +313,51 @@ class _LivePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
           ..color = const Color(0x88000000),
+      );
+    }
+  }
+
+  void _paintLaser(Canvas canvas) {
+    for (final t in live.laser) {
+      if (t.pageId != pageId || t.points.isEmpty) continue;
+      final o = t.opacity;
+      if (o <= 0) continue;
+      final path = Path()..moveTo(t.points.first.dx, t.points.first.dy);
+      for (final p in t.points.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      if (t.points.length == 1) {
+        path.lineTo(t.points.first.dx + 0.1, t.points.first.dy);
+      }
+      final c = Color(t.color);
+      // Leuchtender Rand + heller Kern
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = t.size * 2.4
+          ..color = c.withValues(alpha: 0.28 * o)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = t.size
+          ..color = c.withValues(alpha: o),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = t.size * 0.35
+          ..color = Colors.white.withValues(alpha: 0.8 * o),
       );
     }
   }

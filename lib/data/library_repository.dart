@@ -227,7 +227,7 @@ class LibraryRepository {
     int? coverColor,
     PaperTemplate template = PaperTemplate.lined,
     PaperFormat format = PaperFormat.a4Portrait,
-    int paperColor = 0xFFFFFFFF,
+    int paperColor = 0xFFFBF6EA,
     bool coverPage = false,
   }) async {
     final now = DateTime.now();
@@ -452,6 +452,7 @@ class LibraryRepository {
         p.paperColor,
         p.pdfPageIndex,
         p.pdfId,
+        p.bookmarked,
       ])
       ..where(p.notebookId.equals(notebookId))
       ..orderBy([OrderingTerm.asc(p.sortIndex)]);
@@ -467,6 +468,7 @@ class LibraryRepository {
             paperColor: r.read(p.paperColor)!,
             pdfPageIndex: r.read(p.pdfPageIndex),
             pdfId: r.read(p.pdfId),
+            bookmarked: r.read(p.bookmarked) ?? false,
           ),
       ],
     );
@@ -565,9 +567,8 @@ class LibraryRepository {
   /// Fortschritt der Texterkennung: (gelesen, insgesamt).
   Future<(int, int)> recognitionProgress() async {
     final p = db.pages;
-    final hasContent = p.strokes.isNotNull() |
-        p.elements.isNotNull() |
-        p.pdfId.isNotNull();
+    final hasContent =
+        p.strokes.isNotNull() | p.elements.isNotNull() | p.pdfId.isNotNull();
     Future<int> count(Expression<bool> where) =>
         (db.selectOnly(p)
               ..addColumns([p.id.count()])
@@ -597,7 +598,10 @@ class LibraryRepository {
                 ? const Constant(true)
                 : p.notebookId.equals(notebookId)),
       )
-      ..orderBy([OrderingTerm.asc(p.notebookId), OrderingTerm.asc(p.sortIndex)]);
+      ..orderBy([
+        OrderingTerm.asc(p.notebookId),
+        OrderingTerm.asc(p.sortIndex),
+      ]);
     return q
         .map(
           (r) => PageText(
@@ -805,6 +809,29 @@ class LibraryRepository {
       });
 
   /// Ändert Vorlage/Papierfarbe (PDF-Seiten bleiben unverändert).
+  /// Setzt bzw. entfernt das Lesezeichen einer Seite.
+  Future<void> setPageBookmark(String pageId, bool bookmarked) =>
+      (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
+        PagesCompanion(
+          bookmarked: Value(bookmarked),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+  /// Dreht eine (nicht-PDF-)Seite zwischen Hoch- und Querformat. Inhalte
+  /// bleiben an ihrer Stelle.
+  Future<void> rotatePage(String pageId) async {
+    final page = await getPage(pageId);
+    if (page.pdfId != null) return;
+    await (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
+      PagesCompanion(
+        width: Value(page.height),
+        height: Value(page.width),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   Future<void> setPageStyle(
     List<String> pageIds, {
     required PaperTemplate template,
@@ -916,7 +943,10 @@ class PageMeta {
     required this.paperColor,
     this.pdfPageIndex,
     this.pdfId,
+    this.bookmarked = false,
   });
+
+  final bool bookmarked;
 
   bool get isPdf => pdfId != null && pdfPageIndex != null;
 

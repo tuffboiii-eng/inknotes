@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -7,8 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/haptics.dart';
-import '../../../core/theme.dart';
-import '../../../l10n/gen/app_localizations.dart';
 import '../editor_controller.dart';
 import '../ink/stroke.dart';
 import '../tool_settings.dart';
@@ -16,14 +15,16 @@ import 'page_view.dart';
 import 'selection_menu.dart';
 import 'text_editor_box.dart';
 
-const _pageGap = 28.0;
+enum _Mode { ink, erase, lasso, move, resize, rotate, text, shape, laser }
 
-enum _Mode { ink, erase, lasso, move, resize, text }
+/// Abstand der Seite zum Rand der Arbeitsfläche (bei „ganze Seite“).
+const _margin = 16.0;
 
-const _topPad = 24.0;
-const _addTileHeight = 120.0;
-
-/// Die Notizfläche: alle Seiten untereinander, frei zoom- und verschiebbar.
+/// Die Notizfläche: zeigt immer genau EINE Seite, zentriert und so groß wie
+/// möglich (ohne Verzerrung). Zoomen mit zwei Fingern, verschieben nur
+/// innerhalb der gezoomten Seite – zwischen Seiten wird nie gescrollt.
+/// Seitenwechsel über die Seitenleiste, die Pfeile unten oder eine
+/// Wischgeste mit einem Finger (wenn nicht gezoomt).
 ///
 /// * Apple Pencil (und Maus) zeichnen bzw. radieren
 /// * Finger: 1 Finger verschiebt (mit Schwung), 2 Finger zoomen
@@ -39,12 +40,14 @@ class EditorCanvas extends ConsumerStatefulWidget {
     required this.controller,
     required this.topInset,
     required this.onCurrentPage,
+    this.bottomInset = 0,
   });
 
   final EditorController controller;
 
-  /// Platz oben für die schwebenden Werkzeugleisten.
+  /// Platz oben/unten für schwebende Bedienelemente.
   final double topInset;
+  final double bottomInset;
   final ValueChanged<int> onCurrentPage;
 
   @override
@@ -60,9 +63,27 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   bool _userZoomed = false;
   int _currentPage = -1;
 
+  /// Angezeigte Seite (Index und ID – die ID hält die Seite fest, wenn davor
+  /// Seiten eingefügt oder gelöscht werden).
+  int _pageIndex = 0;
+  String? _pageId;
+
+  /// Alle Seiten; nur die angezeigte hat ein echtes Rechteck, die übrigen
+  /// sind leer (werden weder gezeichnet noch getroffen).
   List<Rect> _pageRects = const [];
-  Rect _addTileRect = Rect.zero;
   Size _content = Size.zero;
+
+  // Seitenwechsel-Animation (−1 = von links, 1 = von rechts)
+  late final AnimationController _pageAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+  int _pageDir = 0;
+
+  // Wischgeste zum Blättern
+  Offset? _swipeStart;
+  Offset _swipeLast = Offset.zero;
 
   // Eingabe
   final Map<int, Offset> _touches = {};
@@ -72,6 +93,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   _Mode _mode = _Mode.ink;
   Offset _modeStart = Offset.zero;
   double _modeTravel = 0;
+
+  // Stift am Ende halten → Form erkennen
+  Timer? _holdTimer;
+  Offset _holdPos = Offset.zero;
 
   // Einzelner Finger: Tippen erkennen (Text setzen, Auswahl aufheben)
   Offset? _tapDownPos;
@@ -148,15 +173,29 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   @override
   void dispose() {
     _c.removeListener(_onControllerChanged);
+    _holdTimer?.cancel();
     _ticker.dispose();
     _jump.dispose();
+    _pageAnim.dispose();
     super.dispose();
   }
 
   void _onControllerChanged() {
+    final before = _content;
     _layout();
-    if (!_initialized && _c.pagesLoaded && _view != Size.zero) _resetView();
+    if (!_initialized && _c.pagesLoaded && _view != Size.zero) {
+      _resetView();
+    } else if (_initialized && before != _content) {
+      // Andere Seitengröße (z. B. Seite gelöscht/gedreht): neu einpassen.
+      _fitView();
+    }
     if (mounted) setState(() {});
+    if (_c.pages.isNotEmpty && _currentPage != _pageIndex) {
+      _currentPage = _pageIndex;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onCurrentPage(_pageIndex);
+      });
+    }
   }
 
   // --------------------------------------------------------------- Layout
@@ -168,57 +207,72 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       _content = Size.zero;
       return;
     }
-    final maxW = pages.map((p) => p.width).reduce(math.max);
-    var y = _topPad;
-    final rects = <Rect>[];
-    for (final p in pages) {
-      rects.add(Rect.fromLTWH((maxW - p.width) / 2, y, p.width, p.height));
-      y += p.height + _pageGap;
-    }
-    final lastW = pages.last.width;
-    _addTileRect = Rect.fromLTWH((maxW - lastW) / 2, y, lastW, _addTileHeight);
-    y += _addTileHeight + _pageGap * 2;
-    _pageRects = rects;
-    _content = Size(maxW, y);
+    // Angezeigte Seite über ihre ID wiederfinden.
+    final byId = _pageId == null
+        ? -1
+        : pages.indexWhere((p) => p.id == _pageId);
+    _pageIndex = byId >= 0 ? byId : _pageIndex.clamp(0, pages.length - 1);
+    final page = pages[_pageIndex];
+    _pageId = page.id;
+    _pageRects = [
+      for (var i = 0; i < pages.length; i++)
+        i == _pageIndex
+            ? Rect.fromLTWH(0, 0, page.width, page.height)
+            : Rect.zero,
+    ];
+    _content = Size(page.width, page.height);
   }
 
+  /// Verfügbare Arbeitsfläche (ohne die schwebenden Leisten).
+  Rect get _workArea => Rect.fromLTRB(
+    0,
+    widget.topInset,
+    _view.width,
+    math.max(widget.topInset + 50, _view.height - widget.bottomInset),
+  );
+
+  /// „Ganze Seite“: so groß wie möglich, ohne Verzerrung.
   double get _fitScale {
-    if (_c.pages.isEmpty || _view.isEmpty) return 1;
-    final first = _c.pages.first;
-    final byWidth = (_view.width - 32) / _content.width;
-    final byHeight = (_view.height - widget.topInset - 20) / first.height;
-    // Hochformat: Seitenbreite. Querformat: etwas größer als „ganze Seite“,
-    // damit die Schrift gut lesbar bleibt (wie bei gängigen Notiz-Apps).
-    return math.max(0.1, math.min(byWidth, byHeight * 1.6));
+    if (_content.isEmpty || _view.isEmpty) return 1;
+    final a = _workArea.deflate(_margin);
+    return math.max(
+      0.05,
+      math.min(a.width / _content.width, a.height / _content.height),
+    );
   }
 
-  double get _minScale => _fitScale * 0.5;
-  double get _maxScale => _fitScale * 6;
+  double get _minScale => _fitScale;
+  double get _maxScale => _fitScale * 8;
 
   void _resetView() {
     _initialized = true;
+    _fitView();
+  }
+
+  void _fitView() {
+    _userZoomed = false;
     _scale = _fitScale;
-    _offset = Offset(
-      (_view.width - _content.width * _scale) / 2,
-      widget.topInset + 4 - _topPad * _scale,
-    );
+    _offset = Offset.zero;
     _clamp();
   }
 
-  /// Hält die Seiten im sichtbaren Bereich.
+  /// Hält die Seite in der Arbeitsfläche: kleiner als die Fläche → mittig,
+  /// größer (gezoomt) → nur bis zum Seitenrand verschiebbar.
   void _clamp() {
+    final a = _workArea;
     final cw = _content.width * _scale;
     final ch = _content.height * _scale;
-    double dx;
-    if (cw <= _view.width) {
-      dx = (_view.width - cw) / 2;
-    } else {
-      dx = _offset.dx.clamp(_view.width - cw - 24, 24.0);
+    double axis(double offset, double start, double length, double size) {
+      if (size <= length - 2 * _margin) return start + (length - size) / 2;
+      final hi = start + _margin;
+      final lo = start + length - size - _margin;
+      return offset.clamp(lo, hi);
     }
-    final maxDy = widget.topInset + 4 - _topPad * _scale;
-    final minDy = math.min(maxDy, _view.height - ch);
-    final dy = _offset.dy.clamp(minDy, maxDy);
-    _offset = Offset(dx, dy);
+
+    _offset = Offset(
+      axis(_offset.dx, a.left, a.width, cw),
+      axis(_offset.dy, a.top, a.height, ch),
+    );
   }
 
   void _setView(double scale, Offset offset) {
@@ -231,47 +285,62 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _updateCurrentPage() {
-    final centerY = (_view.height / 2 - _offset.dy) / _scale;
-    var idx = 0;
-    for (var i = 0; i < _pageRects.length; i++) {
-      if (_pageRects[i].top - _pageGap <= centerY) idx = i;
-    }
-    if (idx != _currentPage) {
-      _currentPage = idx;
-      widget.onCurrentPage(idx);
+    if (_c.pages.isEmpty) return;
+    if (_pageIndex != _currentPage) {
+      _currentPage = _pageIndex;
+      widget.onCurrentPage(_pageIndex);
     }
   }
 
-  /// Springt zu einer Seite (z. B. nach „Seite hinzufügen“).
-  void scrollToPage(int index, {bool animate = true}) {
-    if (index < 0 || index >= _pageRects.length) return;
-    final r = _pageRects[index];
-    final target = Offset(_offset.dx, widget.topInset + 4 - r.top * _scale);
+  int get pageIndex => _pageIndex;
+
+  /// Zeigt eine andere Seite (ersetzt die aktuelle, mit kurzer Animation).
+  void scrollToPage(int index, {bool animate = true}) => showPage(index);
+
+  void showPage(int index, {bool animate = true}) {
+    if (_c.pages.isEmpty) return;
+    index = index.clamp(0, _c.pages.length - 1);
+    if (index == _pageIndex && _pageId == _c.pages[index].id) return;
+    if (_drawPointer != null) _cancelDrawing();
+    _ticker.stop();
+    _jump.stop();
+    _pageDir = index > _pageIndex ? 1 : -1;
+    _pageIndex = index;
+    _pageId = _c.pages[index].id;
+    _c.clearSelection();
+    if (_c.editing != null) _c.endText();
+    setState(() {
+      _layout();
+      _fitView();
+    });
     if (animate) {
-      _animateTo(_scale, target);
+      _pageAnim.forward(from: 0);
     } else {
-      _setView(_scale, target);
+      _pageAnim.value = 1;
     }
+    _updateCurrentPage();
   }
 
-  /// Scrollt so, dass [rect] (Seitenkoordinaten) auf Seite [index] gut
-  /// sichtbar ist – z. B. für einen Suchtreffer.
-  /// [anchorY] = gewünschte Höhe des Treffers (Anteil der Ansichtshöhe).
+  void nextPage() => showPage(_pageIndex + 1);
+  void previousPage() => showPage(_pageIndex - 1);
+
+  /// Zeigt die Seite [index] (für Suchtreffer). Die ganze Seite ist sichtbar,
+  /// daher reicht der Seitenwechsel.
   void revealOnPage(int index, Rect rect, {double anchorY = 0.4}) {
-    if (index < 0 || index >= _pageRects.length) return;
-    final c = rect.shift(_pageRects[index].topLeft).center;
-    final sx = _offset.dx + c.dx * _scale;
-    final dx = sx < 40 || sx > _view.width - 40
-        ? _view.width / 2 - c.dx * _scale
-        : _offset.dx;
-    _animateTo(_scale, Offset(dx, _view.height * anchorY - c.dy * _scale));
+    if (index != _pageIndex) showPage(index);
   }
 
   Offset _toWorld(Offset local) => (local - _offset) / _scale;
 
   // ---------------------------------------------------------------- Eingabe
 
+  /// Werkzeug zeichnet nicht (Hand, „Nur lesen“): Stift und Maus verschieben
+  /// dann wie ein Finger.
+  bool _noDraw(ToolSettings t) =>
+      t.tool == EditorTool.hand || (t.readOnly && t.tool != EditorTool.laser);
+
   bool _isDrawingPointer(PointerDownEvent e, ToolSettings t) {
+    if (_noDraw(t)) return false;
     switch (e.kind) {
       case PointerDeviceKind.stylus:
       case PointerDeviceKind.invertedStylus:
@@ -288,6 +357,8 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         if (t.tool == EditorTool.text || t.tool == EditorTool.lasso) {
           return false;
         }
+        // Laserpointer funktioniert immer auch mit dem Finger.
+        if (t.tool == EditorTool.laser) return true;
         return t.fingerDrawing;
       default:
         return false;
@@ -313,10 +384,23 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     if (idx < 0 || idx >= _pageRects.length) return null;
     final local = _toWorld(screen) - _pageRects[idx].topLeft;
     final r = sel.currentBounds.inflate(6);
+    // Punkt in das ungedrehte System der Auswahl zurückdrehen.
+    final p = sel.rotation == 0
+        ? local
+        : _rotateAround(local, r.center, -sel.rotation);
     final handleR = math.max(14.0, 22 / _scale);
-    if ((local - r.bottomRight).distance <= handleR) return _Mode.resize;
-    if (r.inflate(4).contains(local)) return _Mode.move;
+    final rotHandle =
+        r.topCenter - const Offset(0, SelectionPainter.rotateHandleGap);
+    if ((p - rotHandle).distance <= handleR) return _Mode.rotate;
+    if ((p - r.bottomRight).distance <= handleR) return _Mode.resize;
+    if (r.inflate(4).contains(p)) return _Mode.move;
     return null;
+  }
+
+  static Offset _rotateAround(Offset p, Offset c, double a) {
+    final d = p - c;
+    final cs = math.cos(a), sn = math.sin(a);
+    return c + Offset(d.dx * cs - d.dy * sn, d.dx * sn + d.dy * cs);
   }
 
   /// Liegt der Punkt in der gerade bearbeiteten Textbox?
@@ -386,7 +470,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       _drawPageRect = _pageRects[i];
       _modeStart = local;
       _modeTravel = 0;
-      if (e.kind == PointerDeviceKind.invertedStylus ||
+      if (t.tool == EditorTool.laser) {
+        _mode = _Mode.laser;
+        _c.beginLaser(page.id, local, t);
+      } else if (e.kind == PointerDeviceKind.invertedStylus ||
           t.tool == EditorTool.eraser) {
         _mode = _Mode.erase;
         _c.beginErase(page.id, local, t);
@@ -400,6 +487,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         }
       } else if (t.tool == EditorTool.text) {
         _mode = _Mode.text;
+      } else if (t.tool == EditorTool.shape && t.shapeTool != ShapeTool.auto) {
+        if (_c.editing != null) _c.endText();
+        _mode = _Mode.shape;
+        _c.beginShapeDrag(page.id, local, t);
       } else {
         if (_c.editing != null) _c.endText();
         _mode = _Mode.ink;
@@ -410,11 +501,14 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
           t,
           hasPressure: p != null,
         );
+        _holdPos = e.localPosition;
+        _armHold(t);
       }
       return;
     }
 
     if (e.kind == PointerDeviceKind.touch ||
+        _noDraw(t) ||
         (e.kind == PointerDeviceKind.mouse &&
             e.buttons != kPrimaryMouseButton)) {
       // Zweiter Finger beim Finger-Zeichnen → Strich verwerfen und zoomen.
@@ -423,6 +517,8 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       }
       _touches[e.pointer] = e.localPosition;
       if (_touches.length == 1) {
+        _swipeStart = e.localPosition;
+        _swipeLast = e.localPosition;
         _tapDownPos = e.localPosition;
         _tapStart = DateTime.now();
         _tapMaxFingers = 1;
@@ -434,18 +530,37 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     }
   }
 
+  /// Startet bzw. verlängert die Halte-Erkennung (Form einrasten).
+  void _armHold(ToolSettings t) {
+    _holdTimer?.cancel();
+    if (!t.holdToShape ||
+        (t.tool != EditorTool.pen && t.tool != EditorTool.shape)) {
+      return;
+    }
+    _holdTimer = Timer(const Duration(milliseconds: 550), () {
+      if (_mode != _Mode.ink || _drawPointer == null) return;
+      if (_c.snapActiveStroke() != null) Haptics.medium();
+    });
+  }
+
   void _cancelDrawing() {
+    _holdTimer?.cancel();
     switch (_mode) {
       case _Mode.erase:
         _c.endErase();
       case _Mode.ink:
         _c.cancelStroke();
       case _Mode.lasso:
+      case _Mode.shape:
         _c.live.clear();
+      case _Mode.laser:
+        _c.endLaser();
       case _Mode.move:
       case _Mode.resize:
+      case _Mode.rotate:
         _c.moveSelection(Offset.zero);
         _c.scaleSelection(1);
+        _c.rotateSelection(0);
       case _Mode.text:
         break;
     }
@@ -489,8 +604,28 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         case _Mode.ink:
           final p = _pressureOf(e);
           _c.extendStroke(InkPoint(local.dx, local.dy, p ?? 0.5));
+          if ((e.localPosition - _holdPos).distance > 4) {
+            _holdPos = e.localPosition;
+            _armHold(t);
+          }
         case _Mode.lasso:
           _c.extendLasso(local);
+        case _Mode.shape:
+          _c.extendShapeDrag(
+            local,
+            constrain: HardwareKeyboard.instance.isShiftPressed,
+          );
+        case _Mode.laser:
+          _c.extendLaser(local);
+        case _Mode.rotate:
+          final center = _c.selection.currentBounds.center;
+          final a0 = (_modeStart - center).direction;
+          var a = (local - center).direction - a0;
+          // Auf 15°-Schritte einrasten, wenn nah dran.
+          const step = math.pi / 12;
+          final snapped = (a / step).round() * step;
+          if ((a - snapped).abs() < 0.05) a = snapped;
+          _c.rotateSelection(a);
         case _Mode.move:
           _c.moveSelection(local - _modeStart);
         case _Mode.resize:
@@ -509,6 +644,11 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     if (!_touches.containsKey(e.pointer)) return;
     _touches[e.pointer] = e.localPosition;
     _tapTravel += e.delta.distance;
+    if (_touches.length == 1) {
+      _swipeLast = e.localPosition;
+    } else {
+      _swipeStart = null;
+    }
     final focal = _focal();
     final span = _span();
     final lastFocal = _lastFocal ?? focal;
@@ -529,6 +669,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   void _onPointerUp(PointerEvent e) {
     if (e.pointer == _drawPointer) {
       final cancel = e is PointerCancelEvent;
+      _holdTimer?.cancel();
       switch (_mode) {
         case _Mode.erase:
           _c.endErase();
@@ -540,8 +681,17 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
           }
         case _Mode.lasso:
           if (_c.endLasso()) Haptics.light();
+        case _Mode.shape:
+          if (!cancel && _c.endShapeDrag()) {
+            Haptics.light();
+          } else if (cancel) {
+            _c.live.clear();
+          }
+        case _Mode.laser:
+          _c.endLaser();
         case _Mode.move:
         case _Mode.resize:
+        case _Mode.rotate:
           _c.commitSelectionTransform();
         case _Mode.text:
           if (!cancel && _modeTravel < 10) _textTap(e.localPosition);
@@ -557,6 +707,18 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     _touches.remove(e.pointer);
 
     if (_touches.isEmpty) {
+      // Wischen mit einem Finger blättert, solange nicht gezoomt ist.
+      final start = _swipeStart;
+      _swipeStart = null;
+      if (wasSingle && start != null && _tapMaxFingers == 1) {
+        final d = _swipeLast - start;
+        final notZoomed = _scale <= _fitScale * 1.02;
+        if (notZoomed && d.dx.abs() > 80 && d.dx.abs() > d.dy.abs() * 1.5) {
+          Haptics.selection();
+          d.dx < 0 ? nextPage() : previousPage();
+          return;
+        }
+      }
       _checkMultiFingerTap();
       if (wasSingle && velocity.distance > 120 && _tapMaxFingers == 1) {
         _flingVelocity = velocity;
@@ -577,7 +739,9 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     }
     if (_tapMaxFingers == 1 && _tapDownPos != null) {
       final t = ref.read(toolSettingsProvider);
-      if (t.tool == EditorTool.text) {
+      if (t.readOnly) {
+        // Nur lesen: Tippen tut nichts.
+      } else if (t.tool == EditorTool.text) {
         _textTap(_tapDownPos!);
       } else if (t.tool == EditorTool.lasso) {
         _c.clearSelection();
@@ -648,17 +812,25 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
 
   /// Doppeltippen mit dem Finger: zurück auf Seitenbreite.
   void resetZoom() {
-    final centerWorld = (_view.center(Offset.zero) - _offset) / _scale;
-    final s = _fitScale;
+    final targetScale = _fitScale;
+    final savedScale = _scale, savedOffset = _offset;
+    _scale = targetScale;
+    _clamp();
+    final target = _offset;
+    _scale = savedScale;
+    _offset = savedOffset;
     _userZoomed = false;
-    _animateTo(s, _view.center(Offset.zero) - centerWorld * s);
+    _animateTo(targetScale, target);
   }
 
   // ---------------------------------------------------------- Auswahl-Menü
 
   Widget? _selectionMenu() {
     final sel = _c.selection;
-    if (sel.isEmpty || _mode == _Mode.move || _mode == _Mode.resize) {
+    if (sel.isEmpty ||
+        _mode == _Mode.move ||
+        _mode == _Mode.resize ||
+        _mode == _Mode.rotate) {
       return null;
     }
     final idx = _c.pages.indexWhere((p) => p.id == sel.pageId);
@@ -669,9 +841,11 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       world.bottomRight * _scale + _offset,
     );
     const menuH = 44.0;
-    final above = screen.top - menuH - 12 > widget.topInset;
+    // Platz für den Dreh-Griff über der Auswahl lassen.
+    final gap = 16 + SelectionPainter.rotateHandleGap * _scale;
+    final above = screen.top - menuH - gap > widget.topInset;
     final top = above
-        ? screen.top - menuH - 12
+        ? screen.top - menuH - gap
         : math.min(screen.bottom + 16, _view.height - menuH - 8);
     return Positioned(
       left: 0,
@@ -696,7 +870,6 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     // Werkzeugwechsel: Auswahl bzw. Textbearbeitung beenden.
     ref.listen(toolSettingsProvider.select((t) => t.tool), (prev, next) {
       if (next != EditorTool.lasso) _c.clearSelection();
@@ -712,12 +885,12 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
           if (!_initialized) {
             if (_c.pagesLoaded) _resetView();
           } else if (!_userZoomed) {
-            // Drehung / Split View: Weltpunkt in der Mitte bleibt in der Mitte.
-            final centerWorld = (old.center(Offset.zero) - _offset) / _scale;
-            _scale = _fitScale;
-            _offset = size.center(Offset.zero) - centerWorld * _scale;
-            _clamp();
+            // Drehung / Split View: Seite neu einpassen.
+            _fitView();
           } else {
+            final centerWorld = (old.center(Offset.zero) - _offset) / _scale;
+            _scale = _scale.clamp(_minScale, _maxScale);
+            _offset = size.center(Offset.zero) - centerWorld * _scale;
             _clamp();
           }
           WidgetsBinding.instance.addPostFrameCallback(
@@ -736,7 +909,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         final children = <Widget>[];
         for (var i = 0; i < _pageRects.length && i < _c.pages.length; i++) {
           final r = _pageRects[i];
-          if (!r.overlaps(visible)) continue;
+          if (r.isEmpty || !r.overlaps(visible)) continue;
           final meta = _c.pages[i];
           _c.ensureLoaded(meta.id);
           children.add(
@@ -776,24 +949,6 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
             );
           }
         }
-        if (_pageRects.isNotEmpty && _addTileRect.overlaps(visible)) {
-          children.add(
-            Positioned.fromRect(
-              rect: _addTileRect,
-              child: _AddPageTile(
-                label: l.addPage,
-                onTap: () async {
-                  Haptics.light();
-                  await _c.addPage();
-                  WidgetsBinding.instance.addPostFrameCallback(
-                    (_) => scrollToPage(_pageRects.length - 1),
-                  );
-                },
-              ),
-            ),
-          );
-        }
-
         final matrix = Matrix4(
           _scale,
           0,
@@ -831,14 +986,29 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
                   Positioned(
                     left: 0,
                     top: 0,
-                    child: Transform(
-                      transform: matrix,
-                      child: SizedBox(
-                        width: _content.width,
-                        height: _content.height,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: children,
+                    child: AnimatedBuilder(
+                      animation: _pageAnim,
+                      builder: (context, child) {
+                        final t = Curves.easeOutCubic.transform(
+                          _pageAnim.value,
+                        );
+                        return Opacity(
+                          opacity: 0.35 + 0.65 * t,
+                          child: Transform.translate(
+                            offset: Offset(_pageDir * 48 * (1 - t), 0),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Transform(
+                        transform: matrix,
+                        child: SizedBox(
+                          width: _content.width,
+                          height: _content.height,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: children,
+                          ),
                         ),
                       ),
                     ),
@@ -850,45 +1020,6 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
           ),
         );
       },
-    );
-  }
-}
-
-class _AddPageTile extends StatelessWidget {
-  const _AddPageTile({required this.label, required this.onTap});
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: context.accent.withValues(alpha: 0.6),
-            width: 1.5,
-          ),
-          color: context.accent.withValues(alpha: 0.06),
-        ),
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(CupertinoIcons.add, color: context.accent, size: 26),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                color: context.accent,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

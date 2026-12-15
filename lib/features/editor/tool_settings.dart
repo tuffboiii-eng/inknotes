@@ -14,17 +14,69 @@ enum EditorTool {
   eraser,
   lasso,
   shape,
-  text;
+  text,
+
+  /// Laserpointer: leuchtende Spur, die nach kurzer Zeit verschwindet.
+  laser,
+
+  /// Hand: Stift verschiebt die Seite statt zu schreiben.
+  hand;
 
   /// Werkzeuge, die mit der Stift-Farbpalette arbeiten.
-  bool get usesPenColors => this != highlighter && this != eraser;
+  bool get usesPenColors =>
+      this == pen || this == shape || this == text || this == lasso;
+
+  /// Werkzeuge, die Inhalte erzeugen oder verändern.
+  bool get edits => this != laser && this != hand;
 }
 
-/// Schriftgrößen der Textboxen (Punkte).
-const kTextSizes = <double>[14, 20, 30];
+/// Was der Radierer entfernt. Index wird gespeichert – nur am Ende erweitern.
+enum EraserMode {
+  /// ganze Striche
+  stroke,
 
-/// Radierer: ganze Striche oder nur berührte Bereiche.
-enum EraserMode { stroke, area }
+  /// nur berührte Bereiche (Pixel-Radierer, teilt Striche)
+  area,
+
+  /// Objekte: Bilder, Textfelder, Formen, Sticker
+  object,
+}
+
+/// Formen des Formen-Werkzeugs. Index wird gespeichert – nur am Ende erweitern.
+enum ShapeTool {
+  /// Freihand zeichnen, wird automatisch erkannt
+  auto,
+  line,
+  arrow,
+  rectangle,
+  roundedRect,
+  ellipse,
+  triangle,
+  polygon,
+}
+
+/// Schriften für Textfelder (Systemschriften, keine Downloads).
+enum TextFont {
+  sans(null, 'Aa'),
+  serif('Georgia', 'Aa'),
+  mono('Courier New', 'Aa'),
+  rounded('Avenir Next', 'Aa');
+
+  const TextFont(this.family, this.sample);
+  final String? family;
+  final String sample;
+
+  /// Ausweichschriften, falls die Schrift fehlt (z. B. im Browser).
+  List<String> get fallback => switch (this) {
+    TextFont.sans => const ['Helvetica Neue', 'Arial', 'sans-serif'],
+    TextFont.serif => const ['Times New Roman', 'Times', 'serif'],
+    TextFont.mono => const ['Menlo', 'Courier', 'monospace'],
+    TextFont.rounded => const ['Avenir', 'Helvetica Neue', 'sans-serif'],
+  };
+}
+
+/// Schriftgrößen-Vorgaben für Textfelder (Punkte).
+const kTextSizes = <double>[12, 14, 18, 24, 32, 48];
 
 /// Farbpalette für die Farbauswahl (eigene Zusammenstellung).
 const kInkPalette = <int>[
@@ -69,6 +121,14 @@ const kHighlighterPalette = <int>[
   0xFFE6EE9C,
 ];
 
+const kLaserPalette = <int>[
+  0xFFFF3B30,
+  0xFFFF9500,
+  0xFF34C759,
+  0xFF0A84FF,
+  0xFFBF5AF2,
+];
+
 @immutable
 class ToolSettings {
   const ToolSettings({
@@ -82,12 +142,30 @@ class ToolSettings {
     this.highlighterColorIndex = 0,
     this.highlighterWidths = const [8, 14, 22],
     this.highlighterWidthIndex = 1,
+    this.highlighterOpacity = 0.4,
+    this.highlighterStraight = false,
     this.eraserMode = EraserMode.stroke,
     this.eraserSizes = const [6, 14, 30],
     this.eraserSizeIndex = 1,
+    this.erasePen = true,
+    this.eraseHighlighter = true,
     this.fingerDrawing = false,
-    this.textSizeIndex = 1,
+    this.textSize = 18,
     this.textBold = false,
+    this.textItalic = false,
+    this.textUnderline = false,
+    this.textAlign = 0,
+    this.textFont = TextFont.sans,
+    this.textBackground = 0,
+    this.recentColors = const [],
+    this.favoriteColors = const [],
+    this.shapeTool = ShapeTool.auto,
+    this.shapeFill = 0,
+    this.holdToShape = true,
+    this.laserColor = 0xFFFF3B30,
+    this.laserSize = 6,
+    this.readOnly = false,
+    this.hiddenTools = const {},
   });
 
   final EditorTool tool;
@@ -100,16 +178,57 @@ class ToolSettings {
   final int highlighterColorIndex;
   final List<double> highlighterWidths;
   final int highlighterWidthIndex;
+
+  /// Deckkraft des Textmarkers (0.15 … 0.8).
+  final double highlighterOpacity;
+
+  /// Textmarker zeichnet gerade Linien (Anfang → Ende).
+  final bool highlighterStraight;
+
   final EraserMode eraserMode;
   final List<double> eraserSizes;
   final int eraserSizeIndex;
 
-  /// Erlaubt Zeichnen mit dem Finger (sonst scrollt der Finger nur).
+  /// Radierer entfernt Stift-Striche (inkl. Formen) bzw. Textmarker.
+  final bool erasePen;
+  final bool eraseHighlighter;
+
+  /// Erlaubt Zeichnen mit dem Finger (sonst verschiebt der Finger nur).
   final bool fingerDrawing;
 
-  final int textSizeIndex;
+  final double textSize;
   final bool textBold;
-  double get textSize => kTextSizes[textSizeIndex.clamp(0, 2)];
+  final bool textItalic;
+  final bool textUnderline;
+
+  /// 0 = links, 1 = mittig, 2 = rechts
+  final int textAlign;
+  final TextFont textFont;
+
+  /// Hintergrund der Textbox (0 = keiner).
+  final int textBackground;
+
+  /// Zuletzt benutzte und gespeicherte Farben (für alle Werkzeuge).
+  final List<int> recentColors;
+  final List<int> favoriteColors;
+
+  final ShapeTool shapeTool;
+
+  /// Füllfarbe für Formen (0 = ohne Füllung, sonst ARGB inkl. Deckkraft).
+  final int shapeFill;
+
+  /// Stift kurz halten am Ende → saubere Form (Linie, Kreis, Rechteck …).
+  final bool holdToShape;
+
+  final int laserColor;
+  final double laserSize;
+
+  /// Nur lesen: keine Eingaben auf der Seite (Zoomen/Blättern geht weiter).
+  final bool readOnly;
+
+  /// In der Werkzeugleiste ausgeblendete Werkzeuge (Namen, siehe
+  /// [ToolbarItem]).
+  final Set<String> hiddenTools;
 
   int get penColor => penColors[penColorIndex.clamp(0, penColors.length - 1)];
   double get penWidth => penWidths[penWidthIndex.clamp(0, 2)];
@@ -133,12 +252,30 @@ class ToolSettings {
     int? highlighterColorIndex,
     List<double>? highlighterWidths,
     int? highlighterWidthIndex,
+    double? highlighterOpacity,
+    bool? highlighterStraight,
     EraserMode? eraserMode,
     List<double>? eraserSizes,
     int? eraserSizeIndex,
+    bool? erasePen,
+    bool? eraseHighlighter,
     bool? fingerDrawing,
-    int? textSizeIndex,
+    double? textSize,
     bool? textBold,
+    bool? textItalic,
+    bool? textUnderline,
+    int? textAlign,
+    TextFont? textFont,
+    int? textBackground,
+    List<int>? recentColors,
+    List<int>? favoriteColors,
+    ShapeTool? shapeTool,
+    int? shapeFill,
+    bool? holdToShape,
+    int? laserColor,
+    double? laserSize,
+    bool? readOnly,
+    Set<String>? hiddenTools,
   }) => ToolSettings(
     tool: tool ?? this.tool,
     penType: penType ?? this.penType,
@@ -150,12 +287,30 @@ class ToolSettings {
     highlighterColorIndex: highlighterColorIndex ?? this.highlighterColorIndex,
     highlighterWidths: highlighterWidths ?? this.highlighterWidths,
     highlighterWidthIndex: highlighterWidthIndex ?? this.highlighterWidthIndex,
+    highlighterOpacity: highlighterOpacity ?? this.highlighterOpacity,
+    highlighterStraight: highlighterStraight ?? this.highlighterStraight,
     eraserMode: eraserMode ?? this.eraserMode,
     eraserSizes: eraserSizes ?? this.eraserSizes,
     eraserSizeIndex: eraserSizeIndex ?? this.eraserSizeIndex,
+    erasePen: erasePen ?? this.erasePen,
+    eraseHighlighter: eraseHighlighter ?? this.eraseHighlighter,
     fingerDrawing: fingerDrawing ?? this.fingerDrawing,
-    textSizeIndex: textSizeIndex ?? this.textSizeIndex,
+    textSize: textSize ?? this.textSize,
     textBold: textBold ?? this.textBold,
+    textItalic: textItalic ?? this.textItalic,
+    textUnderline: textUnderline ?? this.textUnderline,
+    textAlign: textAlign ?? this.textAlign,
+    textFont: textFont ?? this.textFont,
+    textBackground: textBackground ?? this.textBackground,
+    recentColors: recentColors ?? this.recentColors,
+    favoriteColors: favoriteColors ?? this.favoriteColors,
+    shapeTool: shapeTool ?? this.shapeTool,
+    shapeFill: shapeFill ?? this.shapeFill,
+    holdToShape: holdToShape ?? this.holdToShape,
+    laserColor: laserColor ?? this.laserColor,
+    laserSize: laserSize ?? this.laserSize,
+    readOnly: readOnly ?? this.readOnly,
+    hiddenTools: hiddenTools ?? this.hiddenTools,
   );
 
   Map<String, Object> toJson() => {
@@ -169,17 +324,36 @@ class ToolSettings {
     'hlColorIndex': highlighterColorIndex,
     'hlWidths': highlighterWidths,
     'hlWidthIndex': highlighterWidthIndex,
+    'hlOpacity': highlighterOpacity,
+    'hlStraight': highlighterStraight,
     'eraserMode': eraserMode.index,
     'eraserSizes': eraserSizes,
     'eraserSizeIndex': eraserSizeIndex,
+    'erasePen': erasePen,
+    'eraseHighlighter': eraseHighlighter,
     'fingerDrawing': fingerDrawing,
-    'textSizeIndex': textSizeIndex,
+    'textSizeValue': textSize,
     'textBold': textBold,
+    'textItalic': textItalic,
+    'textUnderline': textUnderline,
+    'textAlign': textAlign,
+    'textFont': textFont.index,
+    'textBackground': textBackground,
+    'recentColors': recentColors,
+    'favoriteColors': favoriteColors,
+    'shapeTool': shapeTool.index,
+    'shapeFill': shapeFill,
+    'holdToShape': holdToShape,
+    'laserColor': laserColor,
+    'laserSize': laserSize,
+    'readOnly': readOnly,
+    'hiddenTools': hiddenTools.toList(),
   };
 
   static ToolSettings fromJson(Map<String, dynamic> j) {
     const d = ToolSettings();
-    List<int> ints(Object? v, List<int> def) => v is List && v.isNotEmpty
+    List<int> ints(Object? v, List<int> def, {bool allowEmpty = false}) =>
+        v is List && (allowEmpty || v.isNotEmpty)
         ? v.map((e) => (e as num).toInt()).toList()
         : def;
     List<double> doubles(Object? v, List<double> def) =>
@@ -188,6 +362,10 @@ class ToolSettings {
         : def;
     int idx(Object? v, int def, int len) =>
         v is num ? v.toInt().clamp(0, len - 1) : def;
+    double num_(Object? v, double def, double lo, double hi) =>
+        v is num ? v.toDouble().clamp(lo, hi) : def;
+    // Ältere Versionen speicherten nur eine von drei Größen.
+    final oldTextSize = j['textSizeIndex'];
     return ToolSettings(
       tool: EditorTool.values[idx(j['tool'], 0, EditorTool.values.length)],
       penType: PenType.values[idx(j['penType'], 1, PenType.values.length)],
@@ -199,15 +377,57 @@ class ToolSettings {
       highlighterColorIndex: idx(j['hlColorIndex'], 0, 99),
       highlighterWidths: doubles(j['hlWidths'], d.highlighterWidths),
       highlighterWidthIndex: idx(j['hlWidthIndex'], 1, 3),
+      highlighterOpacity: num_(j['hlOpacity'], 0.4, 0.15, 0.8),
+      highlighterStraight: j['hlStraight'] == true,
       eraserMode:
           EraserMode.values[idx(j['eraserMode'], 0, EraserMode.values.length)],
       eraserSizes: doubles(j['eraserSizes'], d.eraserSizes),
       eraserSizeIndex: idx(j['eraserSizeIndex'], 1, 3),
+      erasePen: j['erasePen'] != false,
+      eraseHighlighter: j['eraseHighlighter'] != false,
       fingerDrawing: j['fingerDrawing'] == true,
-      textSizeIndex: idx(j['textSizeIndex'], 1, 3),
+      textSize: j['textSizeValue'] is num
+          ? num_(j['textSizeValue'], 18, 8, 96)
+          : (oldTextSize is num
+                ? const [14.0, 20.0, 30.0][oldTextSize.toInt().clamp(0, 2)]
+                : 18),
       textBold: j['textBold'] == true,
+      textItalic: j['textItalic'] == true,
+      textUnderline: j['textUnderline'] == true,
+      textAlign: idx(j['textAlign'], 0, 3),
+      textFont: TextFont.values[idx(j['textFont'], 0, TextFont.values.length)],
+      textBackground: (j['textBackground'] as num?)?.toInt() ?? 0,
+      recentColors: ints(j['recentColors'], const [], allowEmpty: true),
+      favoriteColors: ints(j['favoriteColors'], const [], allowEmpty: true),
+      shapeTool:
+          ShapeTool.values[idx(j['shapeTool'], 0, ShapeTool.values.length)],
+      shapeFill: (j['shapeFill'] as num?)?.toInt() ?? 0,
+      holdToShape: j['holdToShape'] != false,
+      laserColor: (j['laserColor'] as num?)?.toInt() ?? d.laserColor,
+      laserSize: num_(j['laserSize'], 6, 2, 20),
+      readOnly: j['readOnly'] == true,
+      hiddenTools: {
+        for (final e in (j['hiddenTools'] as List? ?? const [])) '$e',
+      },
     );
   }
+}
+
+/// Einträge der Werkzeugleiste (in dieser Reihenfolge).
+enum ToolbarItem {
+  pen,
+  highlighter,
+  eraser,
+  lasso,
+  shape,
+  image,
+  text,
+  elements,
+  laser,
+  hand;
+
+  /// Immer sichtbar (nicht ausblendbar).
+  bool get required => this == pen || this == eraser;
 }
 
 class ToolSettingsNotifier extends Notifier<ToolSettings> {
@@ -231,34 +451,48 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
 
   void selectTool(EditorTool t) => update((s) => s.copyWith(tool: t));
 
-  void setPenType(PenType t) =>
-      update((s) => s.copyWith(penType: t, tool: EditorTool.pen));
+  void setPenType(PenType t) => update((s) => s.copyWith(penType: t));
 
-  /// Setzt die Farbe des aktuellen Favoriten-Platzes.
+  /// Setzt die Farbe des aktuellen Platzes (Stift bzw. Textmarker).
   void replaceColor(int color) => update((s) {
+    final recent = _withRecent(s.recentColors, color);
     if (s.tool == EditorTool.highlighter) {
       final c = [...s.highlighterColors];
       c[s.highlighterColorIndex.clamp(0, c.length - 1)] = color;
-      return s.copyWith(highlighterColors: c);
+      return s.copyWith(highlighterColors: c, recentColors: recent);
+    }
+    if (s.tool == EditorTool.laser) {
+      return s.copyWith(laserColor: color, recentColors: recent);
     }
     final c = [...s.penColors];
     c[s.penColorIndex.clamp(0, c.length - 1)] = color;
-    return s.copyWith(penColors: c);
+    return s.copyWith(penColors: c, recentColors: recent);
   });
 
-  /// Fügt einen Favoriten hinzu (max. 8) und wählt ihn aus.
+  static List<int> _withRecent(List<int> recent, int color) {
+    final r = [color, ...recent.where((c) => c != color)];
+    return r.length > 10 ? r.sublist(0, 10) : r;
+  }
+
+  /// Fügt einen Farbplatz hinzu (max. 8) und wählt ihn aus.
   void addColor(int color) => update((s) {
+    final recent = _withRecent(s.recentColors, color);
     if (s.tool == EditorTool.highlighter) {
       final c = [...s.highlighterColors, color];
       if (c.length > 8) c.removeAt(0);
       return s.copyWith(
         highlighterColors: c,
         highlighterColorIndex: c.length - 1,
+        recentColors: recent,
       );
     }
     final c = [...s.penColors, color];
     if (c.length > 8) c.removeAt(0);
-    return s.copyWith(penColors: c, penColorIndex: c.length - 1);
+    return s.copyWith(
+      penColors: c,
+      penColorIndex: c.length - 1,
+      recentColors: recent,
+    );
   });
 
   void removeColorAt(int index) => update((s) {
@@ -272,6 +506,12 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
     return s.copyWith(penColors: c, penColorIndex: 0);
   });
 
+  void toggleFavorite(int color) => update((s) {
+    final f = [...s.favoriteColors];
+    f.contains(color) ? f.remove(color) : f.add(color);
+    return s.copyWith(favoriteColors: f.length > 16 ? f.sublist(0, 16) : f);
+  });
+
   void selectColorIndex(int i) => update(
     (s) => s.tool == EditorTool.highlighter
         ? s.copyWith(highlighterColorIndex: i)
@@ -282,34 +522,34 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
     (s) => switch (s.tool) {
       EditorTool.highlighter => s.copyWith(highlighterWidthIndex: i),
       EditorTool.eraser => s.copyWith(eraserSizeIndex: i),
-      EditorTool.text => s.copyWith(textSizeIndex: i),
-      EditorTool.pen ||
-      EditorTool.shape ||
-      EditorTool.lasso => s.copyWith(penWidthIndex: i),
+      _ => s.copyWith(penWidthIndex: i),
     },
   );
 
   void setWidthValue(int i, double v) => update((s) {
     switch (s.tool) {
-      case EditorTool.pen:
-      case EditorTool.shape:
-      case EditorTool.lasso:
-        return s.copyWith(penWidths: [...s.penWidths]..[i] = v);
       case EditorTool.highlighter:
         return s.copyWith(highlighterWidths: [...s.highlighterWidths]..[i] = v);
       case EditorTool.eraser:
         return s.copyWith(eraserSizes: [...s.eraserSizes]..[i] = v);
-      case EditorTool.text:
-        return s;
+      default:
+        return s.copyWith(penWidths: [...s.penWidths]..[i] = v);
     }
   });
 
-  void setEraserMode(EraserMode m) =>
-      update((s) => s.copyWith(eraserMode: m, tool: EditorTool.eraser));
+  void setEraserMode(EraserMode m) => update((s) => s.copyWith(eraserMode: m));
 
   void setFingerDrawing(bool v) => update((s) => s.copyWith(fingerDrawing: v));
 
   void setTextBold(bool v) => update((s) => s.copyWith(textBold: v));
+
+  void setReadOnly(bool v) => update((s) => s.copyWith(readOnly: v));
+
+  void setToolVisible(ToolbarItem item, bool visible) => update((s) {
+    final h = {...s.hiddenTools};
+    visible ? h.remove(item.name) : h.add(item.name);
+    return s.copyWith(hiddenTools: h);
+  });
 }
 
 final toolSettingsProvider =

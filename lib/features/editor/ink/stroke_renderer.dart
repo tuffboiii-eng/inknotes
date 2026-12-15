@@ -151,20 +151,31 @@ double strokeOpacity(Stroke s) => switch (s.tool) {
 
 const highlighterOpacity = 0.38;
 
-/// Zeichnet Striche: zuerst alle Textmarker (als eine halbtransparente
-/// Ebene, damit Überlappungen nicht nachdunkeln), danach die Tinte darüber.
+/// Deckkraft eines Textmarker-Strichs: neuere Striche speichern sie im
+/// Alphakanal der Farbe, ältere (deckend gespeichert) nutzen den Standard.
+double highlightOpacityOf(Stroke s) {
+  final a = (s.color >> 24) & 0xFF;
+  return a >= 0xFF ? highlighterOpacity : (a / 255).clamp(0.1, 0.9);
+}
+
+/// Zeichnet Striche: zuerst alle Textmarker (je Deckkraft als eine
+/// halbtransparente Ebene, damit Überlappungen nicht nachdunkeln), danach die
+/// Tinte darüber.
 void paintStrokes(Canvas canvas, Iterable<Stroke> strokes, {Rect? pageRect}) {
   final paint = Paint()..isAntiAlias = true;
-  final highlights = strokes
-      .where((s) => s.tool == InkTool.highlighter)
-      .toList();
-  if (highlights.isNotEmpty) {
+  final groups = <double, List<Stroke>>{};
+  for (final s in strokes) {
+    if (s.tool == InkTool.highlighter) {
+      (groups[highlightOpacityOf(s)] ??= []).add(s);
+    }
+  }
+  for (final MapEntry(key: opacity, value: list) in groups.entries) {
     canvas.saveLayer(
       pageRect,
-      Paint()..color = const Color.fromRGBO(0, 0, 0, highlighterOpacity),
+      Paint()..color = Color.fromRGBO(0, 0, 0, opacity),
     );
-    for (final s in highlights) {
-      paint.color = Color(s.color);
+    for (final s in list) {
+      paint.color = Color(s.color | 0xFF000000);
       canvas.drawPath(s.path, paint);
     }
     canvas.restore();
@@ -182,7 +193,8 @@ void paintLiveStroke(Canvas canvas, Stroke s) {
   final path = buildStrokePath(s, complete: false);
   final paint = Paint()..isAntiAlias = true;
   if (s.tool == InkTool.highlighter) {
-    paint.color = Color(s.color).withValues(alpha: highlighterOpacity);
+    paint.color = Color(s.color | 0xFF000000)
+        .withValues(alpha: highlightOpacityOf(s));
   } else {
     paint.color = Color(s.color).withValues(alpha: strokeOpacity(s));
   }

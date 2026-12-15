@@ -54,7 +54,9 @@ class TextRecognizer {
       final text = (e['text'] as String? ?? '').trim();
       if (text.isEmpty) continue;
       double n(String k) => (e[k] as num? ?? 0).toDouble();
-      out.add(RecognizedLine(text, Rect.fromLTWH(n('x'), n('y'), n('w'), n('h'))));
+      out.add(
+        RecognizedLine(text, Rect.fromLTWH(n('x'), n('y'), n('w'), n('h'))),
+      );
     }
     return out;
   }

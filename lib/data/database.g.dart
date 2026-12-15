@@ -1310,6 +1310,21 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, NotePage> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _bookmarkedMeta = const VerificationMeta(
+    'bookmarked',
+  );
+  @override
+  late final GeneratedColumn<bool> bookmarked = GeneratedColumn<bool>(
+    'bookmarked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("bookmarked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -1335,6 +1350,7 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, NotePage> {
     strokes,
     elements,
     recognizedText,
+    bookmarked,
     updatedAt,
   ];
   @override
@@ -1434,6 +1450,12 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, NotePage> {
         ),
       );
     }
+    if (data.containsKey('bookmarked')) {
+      context.handle(
+        _bookmarkedMeta,
+        bookmarked.isAcceptableOrUnknown(data['bookmarked']!, _bookmarkedMeta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -1499,6 +1521,10 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, NotePage> {
         DriftSqlType.string,
         data['${effectivePrefix}recognized_text'],
       ),
+      bookmarked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}bookmarked'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -1535,6 +1561,9 @@ class NotePage extends DataClass implements Insertable<NotePage> {
 
   /// Erkannter Handschrift-Text für die Suche (Phase 5).
   final String? recognizedText;
+
+  /// Lesezeichen (seit Schema 4).
+  final bool bookmarked;
   final DateTime updatedAt;
   const NotePage({
     required this.id,
@@ -1549,6 +1578,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
     this.strokes,
     this.elements,
     this.recognizedText,
+    required this.bookmarked,
     required this.updatedAt,
   });
   @override
@@ -1576,6 +1606,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
     if (!nullToAbsent || recognizedText != null) {
       map['recognized_text'] = Variable<String>(recognizedText);
     }
+    map['bookmarked'] = Variable<bool>(bookmarked);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -1604,6 +1635,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
       recognizedText: recognizedText == null && nullToAbsent
           ? const Value.absent()
           : Value(recognizedText),
+      bookmarked: Value(bookmarked),
       updatedAt: Value(updatedAt),
     );
   }
@@ -1626,6 +1658,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
       strokes: serializer.fromJson<Uint8List?>(json['strokes']),
       elements: serializer.fromJson<String?>(json['elements']),
       recognizedText: serializer.fromJson<String?>(json['recognizedText']),
+      bookmarked: serializer.fromJson<bool>(json['bookmarked']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -1645,6 +1678,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
       'strokes': serializer.toJson<Uint8List?>(strokes),
       'elements': serializer.toJson<String?>(elements),
       'recognizedText': serializer.toJson<String?>(recognizedText),
+      'bookmarked': serializer.toJson<bool>(bookmarked),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -1662,6 +1696,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
     Value<Uint8List?> strokes = const Value.absent(),
     Value<String?> elements = const Value.absent(),
     Value<String?> recognizedText = const Value.absent(),
+    bool? bookmarked,
     DateTime? updatedAt,
   }) => NotePage(
     id: id ?? this.id,
@@ -1678,6 +1713,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
     recognizedText: recognizedText.present
         ? recognizedText.value
         : this.recognizedText,
+    bookmarked: bookmarked ?? this.bookmarked,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   NotePage copyWithCompanion(PagesCompanion data) {
@@ -1702,6 +1738,9 @@ class NotePage extends DataClass implements Insertable<NotePage> {
       recognizedText: data.recognizedText.present
           ? data.recognizedText.value
           : this.recognizedText,
+      bookmarked: data.bookmarked.present
+          ? data.bookmarked.value
+          : this.bookmarked,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -1721,6 +1760,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
           ..write('strokes: $strokes, ')
           ..write('elements: $elements, ')
           ..write('recognizedText: $recognizedText, ')
+          ..write('bookmarked: $bookmarked, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -1740,6 +1780,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
     $driftBlobEquality.hash(strokes),
     elements,
     recognizedText,
+    bookmarked,
     updatedAt,
   );
   @override
@@ -1758,6 +1799,7 @@ class NotePage extends DataClass implements Insertable<NotePage> {
           $driftBlobEquality.equals(other.strokes, this.strokes) &&
           other.elements == this.elements &&
           other.recognizedText == this.recognizedText &&
+          other.bookmarked == this.bookmarked &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -1774,6 +1816,7 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
   final Value<Uint8List?> strokes;
   final Value<String?> elements;
   final Value<String?> recognizedText;
+  final Value<bool> bookmarked;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const PagesCompanion({
@@ -1789,6 +1832,7 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
     this.strokes = const Value.absent(),
     this.elements = const Value.absent(),
     this.recognizedText = const Value.absent(),
+    this.bookmarked = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1805,6 +1849,7 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
     this.strokes = const Value.absent(),
     this.elements = const Value.absent(),
     this.recognizedText = const Value.absent(),
+    this.bookmarked = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1826,6 +1871,7 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
     Expression<Uint8List>? strokes,
     Expression<String>? elements,
     Expression<String>? recognizedText,
+    Expression<bool>? bookmarked,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -1842,6 +1888,7 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
       if (strokes != null) 'strokes': strokes,
       if (elements != null) 'elements': elements,
       if (recognizedText != null) 'recognized_text': recognizedText,
+      if (bookmarked != null) 'bookmarked': bookmarked,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1860,6 +1907,7 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
     Value<Uint8List?>? strokes,
     Value<String?>? elements,
     Value<String?>? recognizedText,
+    Value<bool>? bookmarked,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -1876,6 +1924,7 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
       strokes: strokes ?? this.strokes,
       elements: elements ?? this.elements,
       recognizedText: recognizedText ?? this.recognizedText,
+      bookmarked: bookmarked ?? this.bookmarked,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1920,6 +1969,9 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
     if (recognizedText.present) {
       map['recognized_text'] = Variable<String>(recognizedText.value);
     }
+    if (bookmarked.present) {
+      map['bookmarked'] = Variable<bool>(bookmarked.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -1944,6 +1996,7 @@ class PagesCompanion extends UpdateCompanion<NotePage> {
           ..write('strokes: $strokes, ')
           ..write('elements: $elements, ')
           ..write('recognizedText: $recognizedText, ')
+          ..write('bookmarked: $bookmarked, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3603,6 +3656,7 @@ typedef $$PagesTableCreateCompanionBuilder = PagesCompanion Function({
   Value<Uint8List?> strokes,
   Value<String?> elements,
   Value<String?> recognizedText,
+  Value<bool> bookmarked,
   required DateTime updatedAt,
   Value<int> rowid,
 });
@@ -3619,6 +3673,7 @@ typedef $$PagesTableUpdateCompanionBuilder = PagesCompanion Function({
   Value<Uint8List?> strokes,
   Value<String?> elements,
   Value<String?> recognizedText,
+  Value<bool> bookmarked,
   Value<DateTime> updatedAt,
   Value<int> rowid,
 });
@@ -3705,6 +3760,11 @@ class $$PagesTableFilterComposer extends Composer<_$AppDatabase, $PagesTable> {
 
   ColumnFilters<String> get recognizedText => $composableBuilder(
     column: $table.recognizedText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get bookmarked => $composableBuilder(
+    column: $table.bookmarked,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3801,6 +3861,11 @@ class $$PagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get bookmarked => $composableBuilder(
+    column: $table.bookmarked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -3878,6 +3943,11 @@ class $$PagesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get bookmarked => $composableBuilder(
+    column: $table.bookmarked,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
@@ -3945,6 +4015,7 @@ class $$PagesTableTableManager
                 Value<Uint8List?> strokes = const Value.absent(),
                 Value<String?> elements = const Value.absent(),
                 Value<String?> recognizedText = const Value.absent(),
+                Value<bool> bookmarked = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PagesCompanion(
@@ -3960,6 +4031,7 @@ class $$PagesTableTableManager
                 strokes: strokes,
                 elements: elements,
                 recognizedText: recognizedText,
+                bookmarked: bookmarked,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -3977,6 +4049,7 @@ class $$PagesTableTableManager
                 Value<Uint8List?> strokes = const Value.absent(),
                 Value<String?> elements = const Value.absent(),
                 Value<String?> recognizedText = const Value.absent(),
+                Value<bool> bookmarked = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => PagesCompanion.insert(
@@ -3992,6 +4065,7 @@ class $$PagesTableTableManager
                 strokes: strokes,
                 elements: elements,
                 recognizedText: recognizedText,
+                bookmarked: bookmarked,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

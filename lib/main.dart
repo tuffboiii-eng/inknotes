@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -12,6 +14,8 @@ import 'data/providers.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting();
+  // Im Browser kein Kontextmenü bei langem Drücken / Rechtsklick.
+  if (kIsWeb) await BrowserContextMenu.disableContextMenu();
 
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase.defaults();

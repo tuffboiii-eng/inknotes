@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -95,6 +96,20 @@ class Stroke {
         ),
     ],
   );
+
+  /// Dreht die Punkte um [center].
+  Stroke rotated(Offset center, double angle) {
+    if (angle == 0) return this;
+    final c = math.cos(angle), sn = math.sin(angle);
+    return withPoints([
+      for (final p in points)
+        InkPoint(
+          center.dx + (p.x - center.dx) * c - (p.y - center.dy) * sn,
+          center.dy + (p.x - center.dx) * sn + (p.y - center.dy) * c,
+          p.pressure,
+        ),
+    ]);
+  }
 
   Stroke withColor(int c) => Stroke(
     tool: tool,

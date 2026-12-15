@@ -1,0 +1,297 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:inknotes/data/database.dart';
+import 'package:inknotes/data/library_repository.dart';
+import 'package:inknotes/features/editor/editor_controller.dart';
+import 'package:inknotes/features/editor/elements/page_element.dart';
+import 'package:inknotes/features/editor/elements/stickers.dart';
+import 'package:inknotes/features/editor/ink/stroke.dart';
+import 'package:inknotes/features/editor/tool_settings.dart';
+
+void main() {
+  group('Redesign: Editor-Funktionen', () {
+    late AppDatabase db;
+    late LibraryRepository repo;
+    late EditorController c;
+    late String pageId;
+
+    setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      db = AppDatabase(NativeDatabase.memory());
+      repo = LibraryRepository(db);
+      final book = await repo.createNotebook(title: 'T');
+      c = EditorController(notebookId: book, repo: repo);
+      for (var i = 0; i < 50 && c.pages.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      pageId = c.pages.first.id;
+      await c.ensureLoaded(pageId);
+    });
+    tearDown(() async {
+      c.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await db.close();
+    });
+
+    void draw(
+      List<Offset> pts, {
+      ToolSettings t = const ToolSettings(),
+      bool end = true,
+    }) {
+      c.beginStroke(
+        pageId,
+        InkPoint(pts.first.dx, pts.first.dy, 0.5),
+        t,
+        hasPressure: false,
+      );
+      for (final p in pts.skip(1)) {
+        c.extendStroke(InkPoint(p.dx, p.dy, 0.5));
+      }
+      if (end) c.endStroke();
+    }
+
+    List<Offset> line(Offset a, Offset b, [int n = 20]) => [
+      for (var i = 0; i <= n; i++) Offset.lerp(a, b, i / n)!,
+    ];
+
+    test('Form aufziehen legt ein Formelement an (widerrufbar)', () {
+      final t = const ToolSettings().copyWith(
+        tool: EditorTool.shape,
+        shapeTool: ShapeTool.rectangle,
+        shapeFill: 0xFFC9E6FB,
+      );
+      c.beginShapeDrag(pageId, const Offset(50, 60), t);
+      c.extendShapeDrag(const Offset(150, 120));
+      expect(c.live.shape, isNotNull);
+      expect(c.endShapeDrag(), isTrue);
+      final e = c.ink(pageId).elements.single as ShapeElement;
+      expect(e.kind, ShapeTool.rectangle);
+      expect(e.rect, const Rect.fromLTRB(50, 60, 150, 120));
+      expect(e.fill, 0xFFC9E6FB);
+      c.undo();
+      expect(c.ink(pageId).elements, isEmpty);
+    });
+
+    test('Linien rasten waagerecht ein, zu kleine Formen entfallen', () {
+      final t = const ToolSettings().copyWith(shapeTool: ShapeTool.arrow);
+      c.beginShapeDrag(pageId, const Offset(10, 10), t);
+      c.extendShapeDrag(const Offset(200, 13));
+      expect(c.endShapeDrag(), isTrue);
+      final e = c.ink(pageId).elements.single as ShapeElement;
+      final (a, b) = e.endpoints;
+      expect(a.dy, closeTo(b.dy, 0.01));
+      c.beginShapeDrag(pageId, const Offset(10, 10), t);
+      c.extendShapeDrag(const Offset(11, 11));
+      expect(c.endShapeDrag(), isFalse);
+    });
+
+    test('Halten wandelt den Strich in eine saubere Form', () {
+      final pts = [
+        for (var i = 0; i <= 60; i++)
+          Offset(
+            200 + math.cos(i / 60 * 2 * math.pi) * 80,
+            200 + math.sin(i / 60 * 2 * math.pi) * 50,
+          ),
+      ];
+      draw(pts, end: false);
+      expect(c.snapActiveStroke(), isNotNull);
+      c.endStroke();
+      expect(c.ink(pageId).strokes.single.tool, InkTool.shape);
+    });
+
+    test('Textmarker: Deckkraft im Alphakanal, gerade Linie', () {
+      final t = const ToolSettings().copyWith(
+        tool: EditorTool.highlighter,
+        highlighterOpacity: 0.5,
+        highlighterStraight: true,
+      );
+      draw([
+        const Offset(10, 10),
+        const Offset(60, 40),
+        const Offset(120, 12),
+      ], t: t);
+      final s = c.ink(pageId).strokes.single;
+      expect(s.tool, InkTool.highlighter);
+      expect((s.color >> 24) & 0xFF, closeTo(128, 1));
+      // gerade: alle Punkte auf der Verbindung Anfang → Ende
+      expect(s.points.first.x, 10);
+      expect(s.points.last.x, 120);
+      for (final p in s.points) {
+        expect(p.y, closeTo(10 + (p.x - 10) / 110 * 2, 0.5));
+      }
+    });
+
+    test('Radierer-Filter schont Stift bzw. Textmarker', () {
+      draw(line(const Offset(10, 100), const Offset(300, 100)));
+      draw(
+        line(const Offset(10, 200), const Offset(300, 200)),
+        t: const ToolSettings().copyWith(tool: EditorTool.highlighter),
+      );
+      final t = const ToolSettings().copyWith(
+        tool: EditorTool.eraser,
+        eraserMode: EraserMode.stroke,
+        erasePen: false,
+      );
+      c.beginErase(pageId, const Offset(150, 50), t);
+      c.eraseTo(const Offset(150, 250), t);
+      c.endErase();
+      final left = c.ink(pageId).strokes;
+      expect(left.length, 1);
+      expect(left.single.tool, InkTool.pen);
+    });
+
+    test('Objekt-Radierer entfernt Sticker, Widerrufen holt ihn zurück', () {
+      c.insertSticker(pageId, 'star');
+      c.clearSelection();
+      final el = c.ink(pageId).elements.single;
+      final t = const ToolSettings().copyWith(
+        tool: EditorTool.eraser,
+        eraserMode: EraserMode.object,
+      );
+      c.beginErase(pageId, el.rect.center, t);
+      c.eraseTo(el.rect.center + const Offset(5, 5), t);
+      c.endErase();
+      expect(c.ink(pageId).elements, isEmpty);
+      c.undo();
+      expect(c.ink(pageId).elements.single.id, el.id);
+    });
+
+    test('Auswahl drehen: Drehung bleibt beim Speichern erhalten', () {
+      c.insertSticker(pageId, 'heart');
+      expect(c.selection.elements, hasLength(1));
+      c.rotateSelection(math.pi / 2);
+      c.commitSelectionTransform();
+      final e = c.ink(pageId).elements.single;
+      expect(e.rotation, closeTo(math.pi / 2, 1e-6));
+      final back = decodeElements(encodeElements([e])).single;
+      expect(back.rotation, closeTo(math.pi / 2, 1e-6));
+      expect(back, isA<StickerElement>());
+    });
+
+    test('Alles auswählen, Seite leeren, Widerrufen', () {
+      draw(line(const Offset(10, 10), const Offset(100, 10)));
+      c.insertSticker(pageId, 'check');
+      c.clearSelection();
+      expect(c.selectAll(pageId), isTrue);
+      expect(c.selection.strokes.length, 1);
+      expect(c.selection.elements.length, 1);
+      c.clearSelection();
+      c.clearPage(pageId);
+      expect(c.ink(pageId).strokes, isEmpty);
+      expect(c.ink(pageId).elements, isEmpty);
+      c.undo();
+      expect(c.ink(pageId).strokes.length, 1);
+      expect(c.ink(pageId).elements.length, 1);
+    });
+
+    test('Laserpointer hinterlässt nichts auf der Seite', () {
+      final t = const ToolSettings().copyWith(tool: EditorTool.laser);
+      c.beginLaser(pageId, const Offset(10, 10), t);
+      c.extendLaser(const Offset(50, 50));
+      c.endLaser();
+      expect(c.live.laser, hasLength(1));
+      expect(c.ink(pageId).strokes, isEmpty);
+      expect(c.canUndo, isFalse);
+    });
+
+    test('Seite drehen und Lesezeichen', () async {
+      final before = c.pages.first;
+      await repo.rotatePage(pageId);
+      await repo.setPageBookmark(pageId, true);
+      final p = await repo.getPage(pageId);
+      expect(p.width, before.height);
+      expect(p.height, before.width);
+      expect(p.bookmarked, isTrue);
+    });
+  });
+
+  test('Elemente: alle Eigenschaften überstehen JSON', () {
+    final els = <PageElement>[
+      const TextElement(
+        id: 't',
+        rect: Rect.fromLTWH(1, 2, 100, 30),
+        text: 'Hallo',
+        fontSize: 24,
+        color: 0xFF112233,
+        bold: true,
+        italic: true,
+        underline: true,
+        align: 1,
+        font: TextFont.serif,
+        background: 0xFFFFF3B0,
+      ),
+      const ShapeElement(
+        id: 's',
+        rect: Rect.fromLTWH(5, 5, 50, 40),
+        kind: ShapeTool.roundedRect,
+        strokeColor: 0xFF000000,
+        strokeWidth: 3,
+        fill: 0xFFC9E6FB,
+        rotation: 0.3,
+      ),
+      const ImageElement(
+        id: 'i',
+        rect: Rect.fromLTWH(0, 0, 10, 10),
+        assetId: 'a',
+        crop: Rect.fromLTRB(0.1, 0.2, 0.9, 0.8),
+      ),
+    ];
+    final back = decodeElements(encodeElements(els));
+    final t = back[0] as TextElement;
+    expect(t.italic && t.underline && t.bold, isTrue);
+    expect(t.align, 1);
+    expect(t.font, TextFont.serif);
+    expect(t.background, 0xFFFFF3B0);
+    final s = back[1] as ShapeElement;
+    expect(s.kind, ShapeTool.roundedRect);
+    expect(s.fill, 0xFFC9E6FB);
+    expect(s.rotation, closeTo(0.3, 1e-9));
+    expect(
+      (back[2] as ImageElement).crop,
+      const Rect.fromLTRB(0.1, 0.2, 0.9, 0.8),
+    );
+  });
+
+  test('Werkzeug-Einstellungen: neue Felder werden gespeichert', () {
+    final t = const ToolSettings().copyWith(
+      highlighterOpacity: 0.6,
+      highlighterStraight: true,
+      eraseHighlighter: false,
+      textItalic: true,
+      textFont: TextFont.mono,
+      favoriteColors: [0xFF123456],
+      recentColors: [0xFF654321],
+      shapeTool: ShapeTool.ellipse,
+      laserColor: 0xFF00FF00,
+      readOnly: true,
+      hiddenTools: {'laser'},
+    );
+    final b = ToolSettings.fromJson(t.toJson());
+    expect(b.highlighterOpacity, 0.6);
+    expect(b.highlighterStraight, isTrue);
+    expect(b.eraseHighlighter, isFalse);
+    expect(b.textItalic, isTrue);
+    expect(b.textFont, TextFont.mono);
+    expect(b.favoriteColors, [0xFF123456]);
+    expect(b.recentColors, [0xFF654321]);
+    expect(b.shapeTool, ShapeTool.ellipse);
+    expect(b.laserColor, 0xFF00FF00);
+    expect(b.readOnly, isTrue);
+    expect(b.hiddenTools, {'laser'});
+  });
+
+  test('Alle Sticker haben eine Zeichnung', () {
+    final rec = PictureRecorder();
+    final canvas = Canvas(rec);
+    for (final s in kStickers) {
+      paintSticker(canvas, s.id, const Rect.fromLTWH(0, 0, 100, 100));
+    }
+    rec.endRecording().dispose();
+    expect(kStickers.map((s) => s.id).toSet().length, kStickers.length);
+  });
+}

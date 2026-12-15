@@ -9,7 +9,7 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 > Die Schritt-für-Schritt-Anleitung steht in
 > [docs/ANLEITUNG-WINDOWS.md](docs/ANLEITUNG-WINDOWS.md).
 
-## Stand: Version 1.0 (alle Phasen fertig)
+## Stand: Version 1.1 (alle Phasen fertig + neuer Editor)
 
 | Phase | Inhalt | Status |
 |---|---|---|
@@ -18,6 +18,44 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 | 3 | Seiten, Vorlagen, PDF-Import/-Export | ✅ fertig |
 | 4 | Lasso, Formen, Text, Bilder | ✅ fertig |
 | 5 | Handschrift-Suche, Backup, Politur | ✅ fertig |
+
+**Neugestaltung des Editors (Version 1.1):**
+
+- Dunkle Arbeitsfläche, nachtblaue Navigationsleiste, anthrazitfarbene Werkzeugleiste,
+  gedecktes Türkis für das aktive Werkzeug, warmweißes Papier; einheitliche Lucide-Symbole
+- **Immer genau eine Seite**, zentriert und unverzerrt eingepasst – kein senkrechtes
+  Scrollen zwischen Seiten. Blättern über ‹ › unten („3 / 12“), Seitenleiste,
+  Wischen mit einem Finger (ungezoomt) oder ← →; Zoomen/Verschieben nur innerhalb der Seite
+- Seite hinzufügen nur noch über das Seiten-Menü oben (kein „+“ mehr unter dem Papier)
+- Werkzeugleiste: Stift, Textmarker, Radierer, Lasso, Formen, Bild, Text, Sticker,
+  Laserpointer, Hand. Erstes Antippen wählt das Werkzeug und zeigt seine Einstellungen,
+  erneutes Antippen blendet sie ein/aus, Tippen daneben schließt sie (ohne zu zeichnen);
+  es ist immer höchstens ein Einstellungsfenster offen
+- Stift: Füller, Kugelschreiber, Bleistift, Pinsel; Stärken + Feinregler; eigene Farben,
+  Palette, Farbfläche mit HEX-Eingabe, zuletzt benutzte Farben, Farb-Favoriten;
+  **Halten am Strichende** macht eine saubere Form daraus
+- Textmarker: Deckkraft, gerade Linien, liegt unter der Schrift
+- Radierer: Bereich, ganze Striche oder Objekte (Bilder, Text, Formen, Sticker);
+  wahlweise nur Stift oder nur Textmarker; „Seite leeren“ (widerrufbar)
+- Formen: Linie, Pfeil, Rechteck, abgerundet, Ellipse, Dreieck, Fünfeck aufziehen
+  (Linien rasten bei 45° ein, ⇧ hält Proportionen) oder freihand erkennen; Kontur und Füllung
+- Lasso: verschieben, skalieren, **drehen** (Griff oben, rastet bei 15° ein),
+  ausschneiden, kopieren, duplizieren, Farbe, Füllung, Bild zuschneiden, löschen, alles auswählen
+- Text: Schriftart, Größe, Fett, Kursiv, Unterstrichen, Ausrichtung, Farbe, Hintergrund
+- Sticker: rund 40 eigene Vektor-Sticker in Kategorien, zuletzt benutzt, Favoriten,
+  eigene Bilder als Sticker; frei verschieb-, skalier- und drehbar
+- Laserpointer: leuchtende Spur zum Präsentieren, verblasst von selbst, wird nie gespeichert
+- Seiten: davor/danach einfügen, duplizieren, drehen (hoch/quer), Vorlage ändern,
+  Lesezeichen, leeren, löschen; neue Vorlagen „kleine/große Karos“ und „weit liniert“
+- „Mehr“: Hand-Werkzeug, Nur-lesen-Modus, Zeichnen mit dem Finger,
+  Werkzeugleiste anpassen, Leisten ausblenden, Tastaturkürzel
+- Tastatur: P/H/E/L/S/T/K/G wählen Werkzeuge, ← → blättern, ⌘A, ⌘0, ⌘Z/⇧⌘Z, ⌘C/⌘X/⌘V/⌘D, Esc
+- Im Browser: kein Kontextmenü, keine Textauswahl, kein Gummiband-Scrollen, kein Seiten-Zoom
+
+**Grenzen (technisch bedingt):** „Durchkritzeln zum Löschen“ und Gruppieren/Gruppierung
+aufheben gibt es noch nicht – stattdessen Objekt-Radierer und Mehrfachauswahl mit dem Lasso.
+Im Browser liefert Safari keine Pencil-Neigung; Handballenerkennung beruht darauf,
+dass nur der Stift schreibt (Finger verschieben/zoomen).
 
 **Phase 5 enthält (Suche & Datensicherung):**
 

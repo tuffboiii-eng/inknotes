@@ -704,4 +704,209 @@ class AppLocalizationsDe extends AppLocalizations {
   String lastBackup(String date) {
     return 'Letzte Sicherung: $date';
   }
+
+  @override
+  String get addCustomSticker => 'Bild als Sticker';
+
+  @override
+  String get alignment => 'Ausrichtung';
+
+  @override
+  String get bookmarkPage => 'Lesezeichen setzen';
+
+  @override
+  String get removeBookmark => 'Lesezeichen entfernen';
+
+  @override
+  String get clearPage => 'Seite leeren';
+
+  @override
+  String get pageCleared => 'Seite geleert';
+
+  @override
+  String get configureToolbar => 'Werkzeugleiste anpassen';
+
+  @override
+  String get customColor => 'Eigene Farbe';
+
+  @override
+  String get erasePen => 'Stift & Formen';
+
+  @override
+  String get eraserObject => 'Objekt';
+
+  @override
+  String get eraserObjectHint =>
+      'Entfernt beim Darüberwischen ganze Bilder, Textfelder, Formen und Sticker.';
+
+  @override
+  String get erases => 'Radiert';
+
+  @override
+  String get favoriteColors => 'Favoriten';
+
+  @override
+  String get recentColors => 'Zuletzt benutzt';
+
+  @override
+  String get removeFavoriteColor => 'Aus Favoriten entfernen';
+
+  @override
+  String get saveFavoriteColor => 'Als Favorit speichern';
+
+  @override
+  String get fill => 'Füllung';
+
+  @override
+  String get noFill => 'Ohne';
+
+  @override
+  String get outline => 'Kontur';
+
+  @override
+  String get fontSans => 'Klar';
+
+  @override
+  String get fontSerif => 'Serif';
+
+  @override
+  String get fontMono => 'Mono';
+
+  @override
+  String get fontRounded => 'Rund';
+
+  @override
+  String get holdToShape => 'Halten für saubere Form';
+
+  @override
+  String get italic => 'Kursiv';
+
+  @override
+  String get underline => 'Unterstrichen';
+
+  @override
+  String get keyboardShortcuts => 'Tastaturkürzel';
+
+  @override
+  String get laserHint =>
+      'Zum Zeigen beim Präsentieren – die Spur verschwindet nach kurzer Zeit und wird nie gespeichert.';
+
+  @override
+  String get nextPage => 'Nächste Seite';
+
+  @override
+  String get previousPage => 'Vorherige Seite';
+
+  @override
+  String get noStickersYet => 'Noch keine Sticker hier.';
+
+  @override
+  String get notebookMenu => 'Notizbuch';
+
+  @override
+  String get opacity => 'Deckkraft';
+
+  @override
+  String get pageManagement => 'Seiten';
+
+  @override
+  String get pageOverview => 'Seitenübersicht';
+
+  @override
+  String get palette => 'Palette';
+
+  @override
+  String get penColors => 'Meine Farben';
+
+  @override
+  String get readOnly => 'Nur lesen';
+
+  @override
+  String get removeColorHint => 'Lange drücken zum Entfernen';
+
+  @override
+  String get rotatePage => 'Seite drehen';
+
+  @override
+  String get selectAll => 'Alles auswählen';
+
+  @override
+  String get shapeArrow => 'Pfeil';
+
+  @override
+  String get shapeAuto => 'Freihand erkennen';
+
+  @override
+  String get shapeAutoHint =>
+      'Freihand zeichnen – die Form wird automatisch erkannt.';
+
+  @override
+  String get shapeDragHint =>
+      'Auf der Seite aufziehen. Linien rasten bei 45° ein, ⇧ hält Proportionen.';
+
+  @override
+  String get shapeRoundedRect => 'Abgerundet';
+
+  @override
+  String get stickerCustom => 'Eigene';
+
+  @override
+  String get stickerDeco => 'Deko';
+
+  @override
+  String get stickerFaces => 'Gesichter';
+
+  @override
+  String get stickerMarks => 'Markierungen';
+
+  @override
+  String get stickerNotes => 'Notizzettel';
+
+  @override
+  String get stickersRecent => 'Zuletzt';
+
+  @override
+  String get stickerHint => 'Antippen fügt ein · lange drücken = Favorit';
+
+  @override
+  String get straightLine => 'Gerade Linien';
+
+  @override
+  String get style => 'Stil';
+
+  @override
+  String get textBackground => 'Hintergrund';
+
+  @override
+  String get textToolHint => 'Auf die Seite tippen, um ein Textfeld anzulegen.';
+
+  @override
+  String get toolElements => 'Sticker';
+
+  @override
+  String get toolHand => 'Hand (nur verschieben)';
+
+  @override
+  String get toolLaser => 'Laserpointer';
+
+  @override
+  String get rotate => 'Drehen';
+
+  @override
+  String get crop => 'Zuschneiden';
+
+  @override
+  String get resetCrop => 'Zurücksetzen';
+
+  @override
+  String get fillColor => 'Füllung';
+
+  @override
+  String get templateSmallGrid => 'Kleine Karos';
+
+  @override
+  String get templateLargeGrid => 'Große Karos';
+
+  @override
+  String get templateWideRuled => 'Weit liniert';
 }

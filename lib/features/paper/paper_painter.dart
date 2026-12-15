@@ -175,12 +175,25 @@ void paintTemplate(
           ..strokeWidth = hairline * 1.3,
       );
     case PaperTemplate.grid:
-      for (var y = gridStep; y < page.height; y += gridStep) {
+      _paintGrid(canvas, page, gridStep, line);
+    case PaperTemplate.smallGrid:
+      // 2,5 mm mit kräftigerer Linie alle 1 cm
+      _paintGrid(canvas, page, gridStep / 2, line, major: 4, strong: strong);
+    case PaperTemplate.largeGrid:
+      // 1 cm Karo
+      _paintGrid(canvas, page, gridStep * 2, line);
+    case PaperTemplate.wideRuled:
+      // 11 mm Linienabstand, Rand links
+      for (var y = top + 8; y < page.height - 24; y += 31.18) {
         canvas.drawLine(Offset(0, y), Offset(page.width, y), line);
       }
-      for (var x = gridStep; x < page.width; x += gridStep) {
-        canvas.drawLine(Offset(x, 0), Offset(x, page.height), line);
-      }
+      canvas.drawLine(
+        const Offset(72, 0),
+        Offset(72, page.height),
+        Paint()
+          ..color = const Color(0x66E0663D)
+          ..strokeWidth = hairline * 1.3,
+      );
     case PaperTemplate.dotted:
       // Alle Punkte als ein Pfad – ein einziger Zeichenaufruf.
       final r = math.max(0.8, 0.7 / scale);
@@ -499,5 +512,31 @@ class PaperPreview extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Karopapier; mit [major] wird jede n-te Linie kräftiger gezeichnet.
+void _paintGrid(
+  Canvas canvas,
+  Size page,
+  double step,
+  Paint line, {
+  int major = 0,
+  Color? strong,
+}) {
+  final bold = strong == null
+      ? line
+      : (Paint()
+          ..color = strong
+          ..strokeWidth = line.strokeWidth);
+  var i = 1;
+  for (var y = step; y < page.height; y += step, i++) {
+    final p = major > 0 && i % major == 0 ? bold : line;
+    canvas.drawLine(Offset(0, y), Offset(page.width, y), p);
+  }
+  i = 1;
+  for (var x = step; x < page.width; x += step, i++) {
+    final p = major > 0 && i % major == 0 ? bold : line;
+    canvas.drawLine(Offset(x, 0), Offset(x, page.height), p);
   }
 }

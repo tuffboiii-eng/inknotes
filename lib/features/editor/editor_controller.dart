@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -135,6 +136,16 @@ class LiveInk extends ChangeNotifier {
   double eraserRadius = 0;
   List<Offset>? lasso;
 
+  /// Vorschau beim Aufziehen einer Form.
+  ShapeElement? shape;
+
+  /// Laserpointer-Spuren (verschwinden nach kurzer Zeit von selbst).
+  final List<LaserTrail> laser = [];
+  Timer? _laserTimer;
+
+  static const laserHold = Duration(milliseconds: 700);
+  static const laserFade = Duration(milliseconds: 500);
+
   void update() => notifyListeners();
 
   void clear() {
@@ -142,7 +153,52 @@ class LiveInk extends ChangeNotifier {
     stroke = null;
     eraserCenter = null;
     lasso = null;
+    shape = null;
     notifyListeners();
+  }
+
+  /// Hält das Ausblenden der Laserspuren in Gang.
+  void tickLaser() {
+    _laserTimer ??= Timer.periodic(const Duration(milliseconds: 32), (_) {
+      final now = DateTime.now();
+      laser.removeWhere(
+        (t) =>
+            t.ended != null && now.difference(t.ended!) > laserHold + laserFade,
+      );
+      if (laser.isEmpty) {
+        _laserTimer?.cancel();
+        _laserTimer = null;
+      }
+      notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _laserTimer?.cancel();
+    super.dispose();
+  }
+}
+
+/// Eine Spur des Laserpointers (nur Anzeige, wird nie gespeichert).
+class LaserTrail {
+  LaserTrail(this.pageId, this.color, this.size);
+  final String pageId;
+  final int color;
+  final double size;
+  final List<Offset> points = [];
+  DateTime? ended;
+
+  /// Deckkraft (1 → 0 nach dem Absetzen).
+  double get opacity {
+    final e = ended;
+    if (e == null) return 1;
+    final dt = DateTime.now().difference(e) - LiveInk.laserHold;
+    if (dt.isNegative) return 1;
+    return (1 - dt.inMilliseconds / LiveInk.laserFade.inMilliseconds).clamp(
+      0.0,
+      1.0,
+    );
   }
 }
 
@@ -159,6 +215,9 @@ class Selection extends ChangeNotifier {
   Offset delta = Offset.zero;
   double scale = 1;
 
+  /// Laufende Drehung (Bogenmaß) um die Mitte von [currentBounds].
+  double rotation = 0;
+
   bool get isEmpty => pageId == null;
   bool get isNotEmpty => pageId != null;
 
@@ -169,6 +228,12 @@ class Selection extends ChangeNotifier {
     bounds.width * scale,
     bounds.height * scale,
   );
+
+  /// Ein einzelnes Bild ist ausgewählt.
+  ImageElement? get singleImage =>
+      strokes.isEmpty && elements.length == 1 && elements.first is ImageElement
+      ? elements.first as ImageElement
+      : null;
 
   /// Ein einzelnes Textfeld ist ausgewählt.
   TextElement? get singleText =>
@@ -416,13 +481,18 @@ class EditorController extends ChangeNotifier {
   }) {
     final highlighter = t.tool == EditorTool.highlighter;
     final shape = t.tool == EditorTool.shape;
+    _straight = highlighter && t.highlighterStraight;
+    _snapped = false;
     _activePoints = [p];
+    final hlAlpha = (t.highlighterOpacity * 255).round().clamp(26, 230);
     _active = Stroke(
       tool: highlighter
           ? InkTool.highlighter
           : (shape ? InkTool.shape : InkTool.pen),
       penType: shape ? PenType.ballpoint : t.penType,
-      color: highlighter ? t.highlighterColor : t.penColor,
+      color: highlighter
+          ? (t.highlighterColor & 0xFFFFFF) | (hlAlpha << 24)
+          : t.penColor,
       width: highlighter ? t.highlighterWidth : t.penWidth,
       points: _activePoints!,
       hasPressure: hasPressure && !highlighter && !shape,
@@ -433,9 +503,26 @@ class EditorController extends ChangeNotifier {
       ..update();
   }
 
+  bool _straight = false;
+  bool _snapped = false;
+
   void extendStroke(InkPoint p) {
     final pts = _activePoints;
-    if (pts == null) return;
+    if (pts == null || _snapped) return;
+    if (_straight) {
+      // Gerader Textmarker: Anfang → aktueller Punkt (fein unterteilt).
+      final a = pts.first;
+      final d = Offset(p.x - a.x, p.y - a.y);
+      final n = (d.distance / 4).ceil().clamp(1, 400);
+      pts
+        ..clear()
+        ..addAll([
+          for (var i = 0; i <= n; i++)
+            InkPoint(a.x + d.dx * i / n, a.y + d.dy * i / n, 0.5),
+        ]);
+      live.update();
+      return;
+    }
     // Doppelte Punkte (z. B. bei ruhender Hand) überspringen.
     final last = pts.last;
     if ((last.x - p.x).abs() < 0.05 && (last.y - p.y).abs() < 0.05) return;
@@ -472,6 +559,143 @@ class EditorController extends ChangeNotifier {
     return kind;
   }
 
+  /// Stift wird am Ende gehalten: den Strich in eine saubere Form umwandeln.
+  /// Liefert die erkannte Form (oder null, wenn nichts erkannt wurde).
+  ShapeKind? snapActiveStroke() {
+    final s = _active;
+    final pts = _activePoints;
+    if (s == null || pts == null || _snapped || pts.length < 6) return null;
+    if (s.tool == InkTool.highlighter) return null;
+    final shape = recognizeShape([for (final p in pts) p.offset]);
+    if (shape == null) return null;
+    _snapped = true;
+    final points = [for (final o in shape.points) InkPoint(o.dx, o.dy, 0.5)];
+    _activePoints = points;
+    _active = Stroke(
+      tool: InkTool.shape,
+      penType: PenType.ballpoint,
+      color: s.color,
+      width: s.width,
+      points: points,
+      hasPressure: false,
+    );
+    live
+      ..stroke = _active
+      ..update();
+    return shape.kind;
+  }
+
+  // ----------------------------------------------------------- Formen
+
+  Offset? _shapeStart;
+  ShapeTool? _shapeKind;
+  ToolSettings? _shapeSettings;
+
+  /// Beginnt das Aufziehen einer Form (Linie, Pfeil, Rechteck …).
+  void beginShapeDrag(String pageId, Offset p, ToolSettings t) {
+    _shapeStart = p;
+    _shapeKind = t.shapeTool;
+    _shapeSettings = t;
+    live
+      ..pageId = pageId
+      ..shape = null
+      ..update();
+  }
+
+  /// [constrain]: Linien auf 45° einrasten, Rechtecke/Ellipsen gleichseitig.
+  void extendShapeDrag(Offset p, {bool constrain = false}) {
+    final a = _shapeStart, kind = _shapeKind, t = _shapeSettings;
+    if (a == null || kind == null || t == null) return;
+    var b = p;
+    final line = kind == ShapeTool.line || kind == ShapeTool.arrow;
+    if (line) {
+      // Fast waagerecht/senkrecht/diagonal → einrasten.
+      final d = b - a;
+      final ang = math.atan2(d.dy, d.dx);
+      final snapped = (ang / (math.pi / 4)).round() * (math.pi / 4);
+      if (constrain || (ang - snapped).abs() < 0.07) {
+        b = a + Offset(math.cos(snapped), math.sin(snapped)) * d.distance;
+      }
+    } else if (constrain) {
+      final d = b - a;
+      final m = math.max(d.dx.abs(), d.dy.abs());
+      b = a + Offset(d.dx.sign * m, d.dy.sign * m);
+    }
+    live
+      ..shape = line
+          ? ShapeElement.line(
+              id: 'live',
+              kind: kind,
+              a: a,
+              b: b,
+              color: t.penColor,
+              width: t.penWidth,
+            )
+          : ShapeElement(
+              id: 'live',
+              rect: Rect.fromPoints(a, b),
+              kind: kind,
+              strokeColor: t.penColor,
+              strokeWidth: t.penWidth,
+              fill: t.shapeFill,
+            )
+      ..update();
+  }
+
+  /// Legt die aufgezogene Form an (zu kleine Formen werden verworfen).
+  bool endShapeDrag() {
+    final preview = live.shape;
+    final pageId = live.pageId;
+    _shapeStart = null;
+    _shapeKind = null;
+    _shapeSettings = null;
+    live.clear();
+    if (preview == null || pageId == null) return false;
+    final r = preview.rect;
+    if (preview.isLine ? r.longestSide < 4 : r.shortestSide < 4) return false;
+    final ink = _inks[pageId];
+    if (ink == null) return false;
+    final el = ShapeElement(
+      id: _uuid.v4(),
+      rect: r,
+      kind: preview.kind,
+      strokeColor: preview.strokeColor,
+      strokeWidth: preview.strokeWidth,
+      fill: preview.fill,
+      flipX: preview.flipX,
+      flipY: preview.flipY,
+    );
+    final before = ink.elements;
+    ink.setElements([...before, el]);
+    _pushEdit(pageId, ink.strokes, ink.strokes, before, ink.elements);
+    return true;
+  }
+
+  // ---------------------------------------------------------- Laserpointer
+
+  LaserTrail? _laser;
+
+  void beginLaser(String pageId, Offset p, ToolSettings t) {
+    final trail = LaserTrail(pageId, t.laserColor, t.laserSize)..points.add(p);
+    _laser = trail;
+    live.laser.add(trail);
+    live.update();
+  }
+
+  void extendLaser(Offset p) {
+    final t = _laser;
+    if (t == null) return;
+    if ((t.points.last - p).distance < 0.8) return;
+    t.points.add(p);
+    live.update();
+  }
+
+  void endLaser() {
+    _laser?.ended = DateTime.now();
+    _laser = null;
+    live.tickLaser();
+  }
+
   /// Bricht den laufenden Strich ab (z. B. wenn ein zweiter Finger zoomt).
   void cancelStroke() {
     _active = null;
@@ -482,6 +706,7 @@ class EditorController extends ChangeNotifier {
   // ------------------------------------------------------------- Radieren
 
   List<Stroke>? _eraseBefore;
+  List<PageElement>? _eraseElementsBefore;
   String? _erasePage;
   Offset? _eraseLast;
 
@@ -490,6 +715,7 @@ class EditorController extends ChangeNotifier {
     if (ink == null) return;
     _erasePage = pageId;
     _eraseBefore = ink.strokes;
+    _eraseElementsBefore = ink.elements;
     _eraseLast = p;
     live
       ..pageId = pageId
@@ -504,10 +730,33 @@ class EditorController extends ChangeNotifier {
     final ink = _inks[pageId]!;
     final from = _eraseLast ?? p;
     final r = t.eraserRadius;
-    final result = t.eraserMode == EraserMode.stroke
-        ? eraseWholeStrokes(ink.strokes, from, p, r)
-        : erasePartial(ink.strokes, from, p, r);
-    if (result != null) ink.setStrokes(result);
+    if (t.eraserMode == EraserMode.object) {
+      // Objekt-Radierer: Bilder, Textfelder, Formen, Sticker.
+      final hit = Rect.fromPoints(from, p).inflate(r);
+      final keep = [
+        for (final e in ink.elements)
+          if (!_elementHit(e, hit)) e,
+      ];
+      if (keep.length != ink.elements.length) ink.setElements(keep);
+    } else {
+      bool erasable(Stroke s) =>
+          s.tool == InkTool.highlighter ? t.eraseHighlighter : t.erasePen;
+      final all = ink.strokes;
+      final target = [
+        for (final s in all)
+          if (erasable(s)) s,
+      ];
+      final result = t.eraserMode == EraserMode.stroke
+          ? eraseWholeStrokes(target, from, p, r)
+          : erasePartial(target, from, p, r);
+      if (result != null) {
+        ink.setStrokes([
+          for (final s in all)
+            if (!erasable(s)) s,
+          ...result,
+        ]);
+      }
+    }
     _eraseLast = p;
     live
       ..eraserCenter = p
@@ -517,16 +766,33 @@ class EditorController extends ChangeNotifier {
   void endErase() {
     final pageId = _erasePage;
     final before = _eraseBefore;
+    final elementsBefore = _eraseElementsBefore;
     _erasePage = null;
     _eraseBefore = null;
+    _eraseElementsBefore = null;
     _eraseLast = null;
     live.clear();
-    if (pageId == null || before == null) return;
+    if (pageId == null || before == null || elementsBefore == null) return;
     final ink = _inks[pageId]!;
     final after = ink.strokes;
-    if (!identical(before, after)) {
-      _pushEdit(pageId, before, after, ink.elements, ink.elements);
+    if (!identical(before, after) || !identical(elementsBefore, ink.elements)) {
+      _pushEdit(pageId, before, after, elementsBefore, ink.elements);
     }
+  }
+
+  /// Trifft der Radierer ein Element? (Bei Formen nur der Umriss bzw.
+  /// die Füllung, nicht die leere Fläche einer ungefüllten Form.)
+  bool _elementHit(PageElement e, Rect hit) {
+    if (!e.bounds.overlaps(hit)) return false;
+    if (e is ShapeElement && e.fill == 0 && !e.isLine) {
+      final inner = e.rect.deflate(e.strokeWidth / 2 + 6);
+      if (e.rotation == 0 &&
+          inner.contains(hit.topLeft) &&
+          inner.contains(hit.bottomRight)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   // ---------------------------------------------------------------- Lasso
@@ -572,8 +838,30 @@ class EditorController extends ChangeNotifier {
       for (final e in ink.elements)
         if (path.contains(e.rect.center)) e,
     ];
+    // Antippen statt Umkreisen: oberstes Element unter dem Punkt wählen.
+    if (strokes.isEmpty &&
+        elements.isEmpty &&
+        path.getBounds().longestSide < 12) {
+      final p = poly.first;
+      for (final e in ink.elements.reversed) {
+        if (e.bounds.contains(p)) {
+          select(pageId, const [], [e]);
+          return true;
+        }
+      }
+    }
     if (strokes.isEmpty && elements.isEmpty) return false;
     select(pageId, strokes, elements);
+    return true;
+  }
+
+  /// Wählt alle Inhalte einer Seite aus.
+  bool selectAll(String pageId) {
+    final ink = _inks[pageId];
+    if (ink == null || (ink.strokes.isEmpty && ink.elements.isEmpty)) {
+      return false;
+    }
+    select(pageId, ink.strokes, ink.elements);
     return true;
   }
 
@@ -587,6 +875,7 @@ class EditorController extends ChangeNotifier {
       ..elements = elements
       ..delta = Offset.zero
       ..scale = 1
+      ..rotation = 0
       ..bounds = _boundsOf(strokes, elements);
     ink.setHidden(strokes.toSet(), {for (final e in elements) e.id});
     selection.update();
@@ -599,7 +888,7 @@ class EditorController extends ChangeNotifier {
       r = r == null ? s.bounds : r.expandToInclude(s.bounds);
     }
     for (final e in elements) {
-      r = r == null ? e.rect : r.expandToInclude(e.rect);
+      r = r == null ? e.bounds : r.expandToInclude(e.bounds);
     }
     return r ?? Rect.zero;
   }
@@ -611,7 +900,8 @@ class EditorController extends ChangeNotifier {
       ..strokes = const []
       ..elements = const []
       ..delta = Offset.zero
-      ..scale = 1;
+      ..scale = 1
+      ..rotation = 0;
     if (pageId != null) _inks[pageId]?.setHidden(const {}, const {});
     selection.update();
   }
@@ -636,17 +926,26 @@ class EditorController extends ChangeNotifier {
     selection.update();
   }
 
-  /// Übernimmt Verschiebung/Skalierung in die Seite (ein Widerrufen-Schritt).
+  /// Laufendes Drehen (um die Mitte der Auswahl).
+  void rotateSelection(double angle) {
+    selection.rotation = angle;
+    selection.update();
+  }
+
+  /// Übernimmt Verschiebung/Skalierung/Drehung in die Seite (ein
+  /// Widerrufen-Schritt).
   void commitSelectionTransform() {
     final pageId = selection.pageId;
     if (pageId == null) return;
-    final d = selection.delta, f = selection.scale;
-    if (d == Offset.zero && f == 1) return;
+    final d = selection.delta, f = selection.scale, a = selection.rotation;
+    if (d == Offset.zero && f == 1 && a == 0) return;
     final anchor = selection.bounds.topLeft;
+    final center = selection.currentBounds.center;
     Stroke ts(Stroke s) {
       var r = s;
       if (f != 1) r = r.scaled(anchor, f);
       if (d != Offset.zero) r = r.translated(d);
+      if (a != 0) r = r.rotated(center, a);
       return r;
     }
 
@@ -654,6 +953,7 @@ class EditorController extends ChangeNotifier {
       var r = e;
       if (f != 1) r = r.scaled(anchor, f);
       if (d != Offset.zero) r = r.translated(d);
+      if (a != 0) r = r.rotated(center, a);
       return r;
     }
 
@@ -704,7 +1004,11 @@ class EditorController extends ChangeNotifier {
     _replaceSelected(
       pageId,
       (s) => s.withColor(color),
-      (e) => e is TextElement ? e.copyWith(color: color) : e,
+      (e) => switch (e) {
+        TextElement() => e.copyWith(color: color),
+        ShapeElement() => e.copyWith(strokeColor: color),
+        _ => e,
+      },
     );
   }
 
@@ -766,21 +1070,77 @@ class EditorController extends ChangeNotifier {
     _clipboard = clip ?? _clipboard;
   }
 
-  PageElement _withNewId(PageElement e) => switch (e) {
-    TextElement() => TextElement(
+  PageElement _withNewId(PageElement e) =>
+      PageElement.fromJson({...e.toJson(), 'id': _uuid.v4()}) ?? e;
+
+  /// Füllfarbe ausgewählter Formen (0 = ohne).
+  void fillSelection(int fill) {
+    final pageId = selection.pageId;
+    if (pageId == null) return;
+    _replaceSelected(
+      pageId,
+      (s) => s,
+      (e) => e is ShapeElement ? e.copyWith(fill: fill) : e,
+    );
+  }
+
+  /// Schneidet das ausgewählte Bild zu ([crop] relativ 0…1 zum Original).
+  void cropSelectedImage(Rect crop) {
+    final pageId = selection.pageId;
+    final img = selection.singleImage;
+    if (pageId == null || img == null) return;
+    final source = _images[img.assetId];
+    // Sichtbare Größe im Verhältnis zum bisherigen Ausschnitt anpassen.
+    final old = img.crop;
+    final sx = img.rect.width / (old.width == 0 ? 1 : old.width);
+    final sy = img.rect.height / (old.height == 0 ? 1 : old.height);
+    final rect = Rect.fromLTWH(
+      img.rect.left + (crop.left - old.left) * sx,
+      img.rect.top + (crop.top - old.top) * sy,
+      crop.width * sx,
+      crop.height * sy,
+    );
+    if (source == null && rect.isEmpty) return;
+    _replaceSelected(
+      pageId,
+      (s) => s,
+      (e) => e is ImageElement ? e.copyWith(rect: rect, crop: crop) : e,
+    );
+  }
+
+  /// Fügt einen eingebauten Sticker in die Mitte der Seite ein und wählt ihn.
+  void insertSticker(String pageId, String sticker, {double aspect = 1}) {
+    final ink = _inks[pageId];
+    final m = meta(pageId);
+    if (ink == null || m == null) return;
+    final h = aspect >= 3 ? 44.0 : 96.0;
+    final w = h * aspect;
+    // Mehrere Sticker nacheinander leicht versetzt.
+    final n = ink.elements.whereType<StickerElement>().length % 6;
+    final el = StickerElement(
       id: _uuid.v4(),
-      rect: e.rect,
-      text: e.text,
-      fontSize: e.fontSize,
-      color: e.color,
-      bold: e.bold,
-    ),
-    ImageElement() => ImageElement(
-      id: _uuid.v4(),
-      rect: e.rect,
-      assetId: e.assetId,
-    ),
-  };
+      rect: Rect.fromCenter(
+        center: Offset(m.width / 2, m.height / 2) + Offset(n * 14.0, n * 14.0),
+        width: w,
+        height: h,
+      ),
+      sticker: sticker,
+    );
+    final before = ink.elements;
+    ink.setElements([...before, el]);
+    _pushEdit(pageId, ink.strokes, ink.strokes, before, ink.elements);
+    select(pageId, const [], [el]);
+  }
+
+  /// Löscht alle Inhalte einer Seite (ein Widerrufen-Schritt).
+  void clearPage(String pageId) {
+    final ink = _inks[pageId];
+    if (ink == null || (ink.strokes.isEmpty && ink.elements.isEmpty)) return;
+    if (selection.pageId == pageId) _resetSelection();
+    final sb = ink.strokes, eb = ink.elements;
+    ink.setContent(const [], const []);
+    _pushEdit(pageId, sb, const [], eb, const []);
+  }
 
   // ------------------------------------------------------------------ Text
 
@@ -816,6 +1176,11 @@ class EditorController extends ChangeNotifier {
         fontSize: t.textSize,
         color: t.penColor,
         bold: t.textBold,
+        italic: t.textItalic,
+        underline: t.textUnderline,
+        align: t.textAlign,
+        font: t.textFont,
+        background: t.textBackground,
       );
       ink.setElements([...before, el]);
     }
@@ -840,6 +1205,12 @@ class EditorController extends ChangeNotifier {
     double? fontSize,
     int? color,
     bool? bold,
+    bool? italic,
+    bool? underline,
+    int? align,
+    TextFont? font,
+    int? background,
+    double? width,
   }) {
     final e = editing;
     final el = editingElement;
@@ -849,6 +1220,14 @@ class EditorController extends ChangeNotifier {
       fontSize: fontSize,
       color: color,
       bold: bold,
+      italic: italic,
+      underline: underline,
+      align: align,
+      font: font,
+      background: background,
+      rect: width == null
+          ? null
+          : Rect.fromLTWH(el.rect.left, el.rect.top, width, el.rect.height),
     );
     n = n.copyWith(
       rect: Rect.fromLTWH(

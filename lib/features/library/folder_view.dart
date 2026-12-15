@@ -128,7 +128,7 @@ class _FolderViewState extends ConsumerState<FolderView> {
           title: l.quickNote,
           folderId: widget.folderId,
           template: PaperTemplate.lined,
-          paperColor: 0xFFFFFFFF,
+          paperColor: 0xFFFBF6EA,
         );
     if (mounted) LibraryScope.of(context).openNotebook(context, id);
   }
@@ -436,7 +436,8 @@ class _FolderViewState extends ConsumerState<FolderView> {
                                   ),
                                 ),
                                 TextSpan(
-                                  text: '  ·  ${l.pageNumber(h.pageIndex + 1)}'
+                                  text:
+                                      '  ·  ${l.pageNumber(h.pageIndex + 1)}'
                                       '${h.matches.length > 1 ? '  ·  ${l.hitCount(h.matches.length)}' : ''}',
                                   style: TextStyle(
                                     fontSize: 13,
@@ -447,7 +448,10 @@ class _FolderViewState extends ConsumerState<FolderView> {
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 15, color: context.label),
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: context.label,
+                            ),
                           ),
                           const SizedBox(height: 3),
                           Row(
