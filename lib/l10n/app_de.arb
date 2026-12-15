@@ -121,5 +121,42 @@
   "yesterday": "Gestern",
   "back": "Zurück",
   "plannerWeek": "Woche",
-  "plannerNotes": "Notizen"
+  "plannerNotes": "Notizen",
+  "addPage": "Seite hinzufügen",
+  "redo": "Wiederholen",
+  "toolPen": "Stift",
+  "toolHighlighter": "Textmarker",
+  "toolEraser": "Radierer",
+  "toolLasso": "Lasso",
+  "toolShapes": "Formen",
+  "toolText": "Text",
+  "toolImage": "Bild",
+  "comingLater": "Kommt in einer späteren Phase",
+  "penFountain": "Füller",
+  "penBallpoint": "Kugelschreiber",
+  "penPencil": "Bleistift",
+  "penBrush": "Pinsel",
+  "eraserStroke": "Ganze Striche",
+  "eraserArea": "Bereich",
+  "fingerDrawing": "Mit Finger zeichnen",
+  "fingerDrawingHint": "Aus: Finger scrollen und zoomen, nur der Stift schreibt.",
+  "pageOf": "{current} von {total}",
+  "hideToolbar": "Werkzeuge ausblenden",
+  "showToolbar": "Werkzeuge einblenden",
+  "chooseColor": "Farbe wählen",
+  "addColor": "Farbe hinzufügen",
+  "removeColor": "Farbe entfernen",
+  "thickness": "Stärke",
+  "fitPage": "Auf Seite einpassen",
+  "gesturesHint": "2 Finger tippen = Widerrufen · 3 Finger = Wiederholen",
+  "@pageOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

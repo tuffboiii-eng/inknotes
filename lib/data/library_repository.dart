@@ -392,7 +392,97 @@ class LibraryRepository {
             ..orderBy([(p) => OrderingTerm.asc(p.sortIndex)]))
           .watch();
 
+  /// Seiten ohne Inhalts-Blobs – für den Editor, damit Speichern eines
+  /// Strichs nicht alle Seiteninhalte neu lädt.
+  Stream<List<PageMeta>> watchPageMeta(String notebookId) {
+    final p = db.pages;
+    final query = db.selectOnly(p)
+      ..addColumns([p.id, p.sortIndex, p.template, p.width, p.height, p.paperColor, p.pdfPageIndex])
+      ..where(p.notebookId.equals(notebookId))
+      ..orderBy([OrderingTerm.asc(p.sortIndex)]);
+    return query.watch().map((rows) => [
+          for (final r in rows)
+            PageMeta(
+              id: r.read(p.id)!,
+              sortIndex: r.read(p.sortIndex)!,
+              template: r.read(p.template)!,
+              width: r.read(p.width)!,
+              height: r.read(p.height)!,
+              paperColor: r.read(p.paperColor)!,
+              pdfPageIndex: r.read(p.pdfPageIndex),
+            ),
+        ]);
+  }
+
+  Future<Uint8List?> loadPageStrokes(String pageId) async {
+    final p = db.pages;
+    final row = await (db.selectOnly(p)
+          ..addColumns([p.strokes])
+          ..where(p.id.equals(pageId)))
+        .getSingleOrNull();
+    return row?.read(p.strokes);
+  }
+
+  Future<void> savePageStrokes(String pageId, Uint8List data) =>
+      (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
+          PagesCompanion(strokes: Value(data), updatedAt: Value(DateTime.now())));
+
+  Future<void> touchNotebook(String id) =>
+      _updateNotebook(id, NotebooksCompanion(updatedAt: Value(DateTime.now())));
+
+  /// Hängt eine Seite an (Vorlage, Format und Farbe wie die letzte Seite).
+  Future<String> addPage(String notebookId) async {
+    final id = _uuid.v4();
+    await db.transaction(() async {
+      final pages = await (db.select(db.pages)
+            ..where((p) => p.notebookId.equals(notebookId))
+            ..orderBy([(p) => OrderingTerm.desc(p.sortIndex)])
+            ..limit(1))
+          .get();
+      final last = pages.isEmpty ? null : pages.first;
+      await db.into(db.pages).insert(PagesCompanion.insert(
+            id: id,
+            notebookId: notebookId,
+            sortIndex: (last?.sortIndex ?? -1) + 1,
+            template: Value(last?.template ?? PaperTemplate.lined.index),
+            width: last?.width ?? PaperFormat.a4Portrait.width,
+            height: last?.height ?? PaperFormat.a4Portrait.height,
+            paperColor: Value(last?.paperColor ?? 0xFFFFFFFF),
+            updatedAt: DateTime.now(),
+          ));
+      final count = await (db.selectOnly(db.pages)
+            ..addColumns([db.pages.id.count()])
+            ..where(db.pages.notebookId.equals(notebookId)))
+          .map((r) => r.read(db.pages.id.count()) ?? 0)
+          .getSingle();
+      await _updateNotebook(notebookId,
+          NotebooksCompanion(pageCount: Value(count), updatedAt: Value(DateTime.now())));
+    });
+    return id;
+  }
+
   Stream<Notebook?> watchNotebook(String id) => (db.select(
     db.notebooks,
   )..where((n) => n.id.equals(id))).watchSingleOrNull();
+}
+
+/// Seiten-Metadaten ohne Inhalt.
+class PageMeta {
+  const PageMeta({
+    required this.id,
+    required this.sortIndex,
+    required this.template,
+    required this.width,
+    required this.height,
+    required this.paperColor,
+    this.pdfPageIndex,
+  });
+
+  final String id;
+  final int sortIndex;
+  final int template;
+  final double width;
+  final double height;
+  final int paperColor;
+  final int? pdfPageIndex;
 }

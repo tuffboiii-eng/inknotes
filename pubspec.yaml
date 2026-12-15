@@ -46,6 +46,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   cupertino_ui: ^1.1.8
+  perfect_freehand: ^2.5.2+1
 
 dev_dependencies:
   flutter_test:

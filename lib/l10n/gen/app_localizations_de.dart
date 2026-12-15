@@ -304,4 +304,89 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get plannerNotes => 'Notizen';
+
+  @override
+  String get addPage => 'Seite hinzufügen';
+
+  @override
+  String get redo => 'Wiederholen';
+
+  @override
+  String get toolPen => 'Stift';
+
+  @override
+  String get toolHighlighter => 'Textmarker';
+
+  @override
+  String get toolEraser => 'Radierer';
+
+  @override
+  String get toolLasso => 'Lasso';
+
+  @override
+  String get toolShapes => 'Formen';
+
+  @override
+  String get toolText => 'Text';
+
+  @override
+  String get toolImage => 'Bild';
+
+  @override
+  String get comingLater => 'Kommt in einer späteren Phase';
+
+  @override
+  String get penFountain => 'Füller';
+
+  @override
+  String get penBallpoint => 'Kugelschreiber';
+
+  @override
+  String get penPencil => 'Bleistift';
+
+  @override
+  String get penBrush => 'Pinsel';
+
+  @override
+  String get eraserStroke => 'Ganze Striche';
+
+  @override
+  String get eraserArea => 'Bereich';
+
+  @override
+  String get fingerDrawing => 'Mit Finger zeichnen';
+
+  @override
+  String get fingerDrawingHint =>
+      'Aus: Finger scrollen und zoomen, nur der Stift schreibt.';
+
+  @override
+  String pageOf(int current, int total) {
+    return '$current von $total';
+  }
+
+  @override
+  String get hideToolbar => 'Werkzeuge ausblenden';
+
+  @override
+  String get showToolbar => 'Werkzeuge einblenden';
+
+  @override
+  String get chooseColor => 'Farbe wählen';
+
+  @override
+  String get addColor => 'Farbe hinzufügen';
+
+  @override
+  String get removeColor => 'Farbe entfernen';
+
+  @override
+  String get thickness => 'Stärke';
+
+  @override
+  String get fitPage => 'Auf Seite einpassen';
+
+  @override
+  String get gesturesHint =>
+      '2 Finger tippen = Widerrufen · 3 Finger = Wiederholen';
 }

@@ -9,15 +9,32 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 > Die Schritt-für-Schritt-Anleitung steht in
 > [docs/ANLEITUNG-WINDOWS.md](docs/ANLEITUNG-WINDOWS.md).
 
-## Stand: Phase 1
+## Stand: Phase 2
 
 | Phase | Inhalt | Status |
 |---|---|---|
 | 1 | Projekt, GitHub-Build, .ipa-Installation, Bibliothek | ✅ fertig |
-| 2 | Editor: Stifte, Radierer, Undo/Redo, Zoom | offen |
+| 2 | Editor: Stifte, Radierer, Undo/Redo, Zoom | ✅ fertig |
 | 3 | Seiten, Vorlagen, PDF-Import/-Export | offen |
 | 4 | Lasso, Formen, Text, Bilder | offen |
 | 5 | Handschrift-Suche, Backup, Politur | offen |
+
+**Phase 2 enthält (Editor):**
+
+- Stifte: Füller, Kugelschreiber, Bleistift, Pinsel – mit Apple-Pencil-Druckstärke und
+  geglätteten, an den Enden auslaufenden Strichen (`perfect_freehand`)
+- Textmarker (liegt unter der Schrift, deckt sie nicht ab)
+- Je Werkzeug 3 Stärken (nochmal tippen → Feinregler) und bis zu 8 Lieblingsfarben
+  (nochmal tippen → Palette, „+“ fügt hinzu)
+- Radierer: ganze Striche oder nur der berührte Bereich, 3 Größen
+- Unbegrenztes Widerrufen/Wiederholen (Knöpfe, 2-/3-Finger-Tippen, Strg/⌘+Z)
+- Zoomen (2 Finger, Strg+Mausrad) und Verschieben mit Schwung, Doppeltippen = einpassen
+- Handballenerkennung: Finger scrollen/zoomen, nur der Stift schreibt
+  („Mit Finger zeichnen“ im ⋯-Menü schaltet um)
+- Einklappbare Werkzeugleiste, Seitenanzeige „1 von 3“, Seite hinzufügen
+- Performance: nur sichtbare Seiten werden gebaut, jede Seite hat eigene Ebenen
+  (Papier / fertige Tinte als zwischengespeichertes Bild / Live-Strich), Zoom und
+  Verschieben zeichnen nichts neu; Speichern automatisch 0,7 s nach der letzten Änderung
 
 **Phase 1 enthält:**
 
@@ -30,7 +47,6 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 - Papierkorb mit Wiederherstellen, endgültigem Löschen und automatischer Leerung nach 30 Tagen
 - „Neues Notizbuch“: Titel, Cover, Format (A4 hoch/quer, Letter, A5), Papiervorlage
   (leer, liniert, kariert, gepunktet, Planer), Papierfarbe
-- Notizbuch öffnen: Seiten werden mit ihrer Vorlage angezeigt (der Editor folgt in Phase 2)
 - Dark Mode (System/Hell/Dunkel), Deutsch und Englisch, Haptik, iPad-Split-View
   (die Oberfläche passt sich der Breite an: Seitenleiste oder Tab-Leiste)
 
@@ -54,7 +70,13 @@ lib/
     library/                 Bibliothek: Shell (Seitenleiste/Tabs), Ordner-, Favoriten-,
       widgets/               Papierkorb-Ansicht, Karten, Raster, Menüs, Dialoge
     paper/paper_painter.dart Zeichnet Papiervorlagen (Vorschau, Editor, später PDF-Export)
-    editor/editor_screen.dart Notizbuch-Ansicht (ab Phase 2 der Zeichen-Editor)
+    editor/
+      editor_screen.dart     Editor-Bildschirm (Leisten + Zeichenfläche)
+      editor_controller.dart Seiten, Tinte, Undo/Redo, automatisches Speichern
+      tool_settings.dart     Werkzeuge, Farben, Stärken (gespeichert)
+      canvas/                Zeichenfläche: Zoom/Pan, Eingabe, Seiten-Ebenen
+      ink/                   Strich-Modell + Binärformat, Rendering, Radierer
+      toolbar/               Werkzeugleiste, Optionsleiste, Farb-/Stärke-Panels
     settings/                Einstellungsblatt
   l10n/                      app_de.arb / app_en.arb (+ generierter Code in gen/)
 ios/                         Xcode-Projekt (von Flutter erzeugt, iOS 16+)
@@ -83,8 +105,9 @@ Bilder (Phase 4) und erkannten Handschrift-Text (Phase 5). „Löschen“ setzt 
 | `intl`, `flutter_localizations` | Datumsformate, Deutsch/Englisch | ✅ |
 | `uuid` | IDs | ✅ (reines Dart) |
 | `material_ui`, `cupertino_ui` | Widget-Bibliotheken (seit Flutter 3.47 eigene Pakete) | ✅ |
+| `perfect_freehand` | Druckabhängige, geglättete Striche | ✅ (reines Dart) |
 
-Spätere Phasen (werden dann geprüft): `perfect_freehand` (Strichglättung), `pdf`,
+Spätere Phasen (werden dann geprüft): `pdf`,
 `pdfx`/`printing` (PDF), `file_picker`, `share_plus`, `image_picker`,
 `google_mlkit_digital_ink_recognition` (Handschrift, nur auf echtem Gerät).
 
@@ -108,7 +131,7 @@ automatisch neu erzeugt.
 
 ### Was nur auf dem iPad geprüft werden kann
 
-- Apple Pencil, Druckstärke, Neigung, Handballenerkennung (ab Phase 2)
+- Apple-Pencil-Druckstärke und Handballenerkennung (im Browser auf dem iPad meist schon nutzbar, in der echten App am zuverlässigsten)
 - Echte Schreib-Latenz und 120-Hz-Darstellung (ProMotion)
 - Haptik (im Browser wirkungslos)
 - SF-Pro-Schrift (der Browser zeigt eine Ersatzschrift)

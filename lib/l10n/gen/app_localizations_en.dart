@@ -301,4 +301,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plannerNotes => 'Notes';
+
+  @override
+  String get addPage => 'Add page';
+
+  @override
+  String get redo => 'Redo';
+
+  @override
+  String get toolPen => 'Pen';
+
+  @override
+  String get toolHighlighter => 'Highlighter';
+
+  @override
+  String get toolEraser => 'Eraser';
+
+  @override
+  String get toolLasso => 'Lasso';
+
+  @override
+  String get toolShapes => 'Shapes';
+
+  @override
+  String get toolText => 'Text';
+
+  @override
+  String get toolImage => 'Image';
+
+  @override
+  String get comingLater => 'Coming in a later phase';
+
+  @override
+  String get penFountain => 'Fountain pen';
+
+  @override
+  String get penBallpoint => 'Ballpoint';
+
+  @override
+  String get penPencil => 'Pencil';
+
+  @override
+  String get penBrush => 'Brush';
+
+  @override
+  String get eraserStroke => 'Whole strokes';
+
+  @override
+  String get eraserArea => 'Area';
+
+  @override
+  String get fingerDrawing => 'Draw with finger';
+
+  @override
+  String get fingerDrawingHint =>
+      'Off: fingers scroll and zoom, only the pencil writes.';
+
+  @override
+  String pageOf(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get hideToolbar => 'Hide tools';
+
+  @override
+  String get showToolbar => 'Show tools';
+
+  @override
+  String get chooseColor => 'Choose color';
+
+  @override
+  String get addColor => 'Add color';
+
+  @override
+  String get removeColor => 'Remove color';
+
+  @override
+  String get thickness => 'Thickness';
+
+  @override
+  String get fitPage => 'Fit page';
+
+  @override
+  String get gesturesHint => '2-finger tap = undo · 3-finger tap = redo';
 }

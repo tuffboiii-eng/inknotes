@@ -8,7 +8,7 @@ import '../../core/theme.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../library/widgets/popover_menu.dart';
 
-const appVersion = '0.1.0 (Phase 1)';
+const appVersion = '0.2.0 (Phase 2)';
 
 Future<void> showSettingsSheet(BuildContext context) => showFormSheet<void>(
   context,

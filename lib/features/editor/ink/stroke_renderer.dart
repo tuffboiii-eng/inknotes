@@ -1,0 +1,154 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:perfect_freehand/perfect_freehand.dart';
+
+import 'stroke.dart';
+
+/// Glättungs- und Druckparameter je Stiftart (ähnlich echten Stiften).
+StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
+  final simulate = !s.hasPressure;
+  switch (s.tool) {
+    case InkTool.highlighter:
+      return StrokeOptions(
+        size: s.width,
+        thinning: 0,
+        smoothing: 0.5,
+        streamline: 0.6,
+        simulatePressure: false,
+        start: StrokeEndOptions.start(cap: false),
+        end: StrokeEndOptions.end(cap: false),
+        isComplete: complete,
+      );
+    case InkTool.pen:
+      return switch (s.penType) {
+        PenType.ballpoint => StrokeOptions(
+          size: s.width,
+          thinning: 0.18,
+          smoothing: 0.55,
+          streamline: 0.45,
+          simulatePressure: simulate,
+          isComplete: complete,
+        ),
+        PenType.fountain => StrokeOptions(
+          size: s.width * 1.25,
+          thinning: 0.62,
+          smoothing: 0.6,
+          streamline: 0.45,
+          easing: (t) => math.sin(t * math.pi / 2),
+          simulatePressure: simulate,
+          start: StrokeEndOptions.start(
+            taperEnabled: true,
+            customTaper: s.width * 2,
+          ),
+          end: StrokeEndOptions.end(
+            taperEnabled: true,
+            customTaper: s.width * 3,
+          ),
+          isComplete: complete,
+        ),
+        PenType.pencil => StrokeOptions(
+          size: s.width,
+          thinning: 0.4,
+          smoothing: 0.45,
+          streamline: 0.35,
+          simulatePressure: simulate,
+          isComplete: complete,
+        ),
+        PenType.brush => StrokeOptions(
+          size: s.width * 2.4,
+          thinning: 0.82,
+          smoothing: 0.7,
+          streamline: 0.5,
+          easing: (t) => t * t * (3 - 2 * t),
+          simulatePressure: simulate,
+          start: StrokeEndOptions.start(
+            taperEnabled: true,
+            customTaper: s.width * 6,
+          ),
+          end: StrokeEndOptions.end(
+            taperEnabled: true,
+            customTaper: s.width * 8,
+          ),
+          isComplete: complete,
+        ),
+      };
+  }
+}
+
+/// Erzeugt den gefüllten Umriss eines Strichs (Bézier-geglättet).
+Path buildStrokePath(Stroke s, {required bool complete}) {
+  final input = [
+    for (final p in s.points)
+      PointVector(p.x, p.y, s.hasPressure ? p.pressure : null),
+  ];
+  final outline = getStroke(
+    input,
+    options: strokeOptions(s, complete: complete),
+  );
+  final path = Path()..fillType = PathFillType.nonZero;
+  if (outline.isEmpty) return path;
+  if (outline.length < 3) {
+    final r = s.width / 2;
+    return path..addOval(Rect.fromCircle(center: outline.first, radius: r));
+  }
+  // Quadratische Kurven durch die Mittelpunkte – weiche Kanten.
+  path.moveTo(outline[0].dx, outline[0].dy);
+  for (var i = 1; i < outline.length - 1; i++) {
+    final p0 = outline[i];
+    final p1 = outline[i + 1];
+    path.quadraticBezierTo(
+      p0.dx,
+      p0.dy,
+      (p0.dx + p1.dx) / 2,
+      (p0.dy + p1.dy) / 2,
+    );
+  }
+  path.close();
+  return path;
+}
+
+/// Deckkraft, mit der eine Stiftart gezeichnet wird.
+double strokeOpacity(Stroke s) => switch (s.tool) {
+  InkTool.highlighter => 1, // Ebene als Ganzes halbtransparent, s. paintStrokes
+  InkTool.pen => s.penType == PenType.pencil ? 0.82 : 1,
+};
+
+const highlighterOpacity = 0.38;
+
+/// Zeichnet Striche: zuerst alle Textmarker (als eine halbtransparente
+/// Ebene, damit Überlappungen nicht nachdunkeln), danach die Tinte darüber.
+void paintStrokes(Canvas canvas, Iterable<Stroke> strokes, {Rect? pageRect}) {
+  final paint = Paint()..isAntiAlias = true;
+  final highlights = strokes
+      .where((s) => s.tool == InkTool.highlighter)
+      .toList();
+  if (highlights.isNotEmpty) {
+    canvas.saveLayer(
+      pageRect,
+      Paint()..color = const Color.fromRGBO(0, 0, 0, highlighterOpacity),
+    );
+    for (final s in highlights) {
+      paint.color = Color(s.color);
+      canvas.drawPath(s.path, paint);
+    }
+    canvas.restore();
+  }
+  for (final s in strokes) {
+    if (s.tool == InkTool.highlighter) continue;
+    paint.color = Color(s.color).withValues(alpha: strokeOpacity(s));
+    canvas.drawPath(s.path, paint);
+  }
+}
+
+/// Zeichnet einen noch nicht abgeschlossenen Strich.
+void paintLiveStroke(Canvas canvas, Stroke s) {
+  final path = buildStrokePath(s, complete: false);
+  final paint = Paint()..isAntiAlias = true;
+  if (s.tool == InkTool.highlighter) {
+    paint.color = Color(s.color).withValues(alpha: highlighterOpacity);
+  } else {
+    paint.color = Color(s.color).withValues(alpha: strokeOpacity(s));
+  }
+  canvas.drawPath(path, paint);
+}

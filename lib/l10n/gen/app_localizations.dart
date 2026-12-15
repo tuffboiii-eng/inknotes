@@ -616,6 +616,168 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Notizen'**
   String get plannerNotes;
+
+  /// No description provided for @addPage.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite hinzufügen'**
+  String get addPage;
+
+  /// No description provided for @redo.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederholen'**
+  String get redo;
+
+  /// No description provided for @toolPen.
+  ///
+  /// In de, this message translates to:
+  /// **'Stift'**
+  String get toolPen;
+
+  /// No description provided for @toolHighlighter.
+  ///
+  /// In de, this message translates to:
+  /// **'Textmarker'**
+  String get toolHighlighter;
+
+  /// No description provided for @toolEraser.
+  ///
+  /// In de, this message translates to:
+  /// **'Radierer'**
+  String get toolEraser;
+
+  /// No description provided for @toolLasso.
+  ///
+  /// In de, this message translates to:
+  /// **'Lasso'**
+  String get toolLasso;
+
+  /// No description provided for @toolShapes.
+  ///
+  /// In de, this message translates to:
+  /// **'Formen'**
+  String get toolShapes;
+
+  /// No description provided for @toolText.
+  ///
+  /// In de, this message translates to:
+  /// **'Text'**
+  String get toolText;
+
+  /// No description provided for @toolImage.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild'**
+  String get toolImage;
+
+  /// No description provided for @comingLater.
+  ///
+  /// In de, this message translates to:
+  /// **'Kommt in einer späteren Phase'**
+  String get comingLater;
+
+  /// No description provided for @penFountain.
+  ///
+  /// In de, this message translates to:
+  /// **'Füller'**
+  String get penFountain;
+
+  /// No description provided for @penBallpoint.
+  ///
+  /// In de, this message translates to:
+  /// **'Kugelschreiber'**
+  String get penBallpoint;
+
+  /// No description provided for @penPencil.
+  ///
+  /// In de, this message translates to:
+  /// **'Bleistift'**
+  String get penPencil;
+
+  /// No description provided for @penBrush.
+  ///
+  /// In de, this message translates to:
+  /// **'Pinsel'**
+  String get penBrush;
+
+  /// No description provided for @eraserStroke.
+  ///
+  /// In de, this message translates to:
+  /// **'Ganze Striche'**
+  String get eraserStroke;
+
+  /// No description provided for @eraserArea.
+  ///
+  /// In de, this message translates to:
+  /// **'Bereich'**
+  String get eraserArea;
+
+  /// No description provided for @fingerDrawing.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Finger zeichnen'**
+  String get fingerDrawing;
+
+  /// No description provided for @fingerDrawingHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus: Finger scrollen und zoomen, nur der Stift schreibt.'**
+  String get fingerDrawingHint;
+
+  /// No description provided for @pageOf.
+  ///
+  /// In de, this message translates to:
+  /// **'{current} von {total}'**
+  String pageOf(int current, int total);
+
+  /// No description provided for @hideToolbar.
+  ///
+  /// In de, this message translates to:
+  /// **'Werkzeuge ausblenden'**
+  String get hideToolbar;
+
+  /// No description provided for @showToolbar.
+  ///
+  /// In de, this message translates to:
+  /// **'Werkzeuge einblenden'**
+  String get showToolbar;
+
+  /// No description provided for @chooseColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe wählen'**
+  String get chooseColor;
+
+  /// No description provided for @addColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe hinzufügen'**
+  String get addColor;
+
+  /// No description provided for @removeColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe entfernen'**
+  String get removeColor;
+
+  /// No description provided for @thickness.
+  ///
+  /// In de, this message translates to:
+  /// **'Stärke'**
+  String get thickness;
+
+  /// No description provided for @fitPage.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf Seite einpassen'**
+  String get fitPage;
+
+  /// No description provided for @gesturesHint.
+  ///
+  /// In de, this message translates to:
+  /// **'2 Finger tippen = Widerrufen · 3 Finger = Wiederholen'**
+  String get gesturesHint;
 }
 
 class _AppLocalizationsDelegate
