@@ -55,6 +55,9 @@ class Pages extends Table {
   /// Bei PDF-Seiten: Seitenindex im Quell-PDF (Phase 3).
   IntColumn get pdfPageIndex => integer().nullable()();
 
+  /// Bei PDF-Seiten: das Quell-PDF in [PdfDocs] (seit Schema 2).
+  TextColumn get pdfId => text().nullable()();
+
   /// Serialisierte Striche (Phase 2).
   BlobColumn get strokes => blob().nullable()();
 
@@ -69,7 +72,20 @@ class Pages extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Folders, Notebooks, Pages])
+/// Importierte PDF-Dateien (Original-Bytes), auf die PDF-Seiten verweisen.
+class PdfDocs extends Table {
+  TextColumn get id => text()();
+  TextColumn get notebookId =>
+      text().references(Notebooks, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+  BlobColumn get data => blob()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Folders, Notebooks, Pages, PdfDocs])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -85,10 +101,16 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(pdfDocs);
+        await m.addColumn(pages, pages.pdfId);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

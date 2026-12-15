@@ -778,6 +778,156 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'2 Finger tippen = Widerrufen · 3 Finger = Wiederholen'**
   String get gesturesHint;
+
+  /// No description provided for @importingPdf.
+  ///
+  /// In de, this message translates to:
+  /// **'PDF wird importiert …'**
+  String get importingPdf;
+
+  /// No description provided for @pdfImportFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Das PDF konnte nicht geöffnet werden.'**
+  String get pdfImportFailed;
+
+  /// No description provided for @pages.
+  ///
+  /// In de, this message translates to:
+  /// **'Seiten'**
+  String get pages;
+
+  /// No description provided for @insertPageBefore.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite davor einfügen'**
+  String get insertPageBefore;
+
+  /// No description provided for @insertPageAfter.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite danach einfügen'**
+  String get insertPageAfter;
+
+  /// No description provided for @duplicatePage.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite duplizieren'**
+  String get duplicatePage;
+
+  /// No description provided for @deletePage.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite löschen'**
+  String get deletePage;
+
+  /// No description provided for @pageDeleted.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite gelöscht'**
+  String get pageDeleted;
+
+  /// No description provided for @lastPageCannotDelete.
+  ///
+  /// In de, this message translates to:
+  /// **'Die letzte Seite kann nicht gelöscht werden.'**
+  String get lastPageCannotDelete;
+
+  /// No description provided for @changeTemplate.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorlage ändern'**
+  String get changeTemplate;
+
+  /// No description provided for @applyToAllPages.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf alle Seiten anwenden'**
+  String get applyToAllPages;
+
+  /// No description provided for @thisPage.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Seite'**
+  String get thisPage;
+
+  /// No description provided for @allPages.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Seiten'**
+  String get allPages;
+
+  /// No description provided for @sharePdf.
+  ///
+  /// In de, this message translates to:
+  /// **'Als PDF teilen'**
+  String get sharePdf;
+
+  /// No description provided for @sharePagePng.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite als Bild teilen'**
+  String get sharePagePng;
+
+  /// No description provided for @exporting.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird exportiert …'**
+  String get exporting;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Export fehlgeschlagen.'**
+  String get exportFailed;
+
+  /// No description provided for @share.
+  ///
+  /// In de, this message translates to:
+  /// **'Teilen'**
+  String get share;
+
+  /// No description provided for @library.
+  ///
+  /// In de, this message translates to:
+  /// **'Bibliothek'**
+  String get library;
+
+  /// No description provided for @closeTab.
+  ///
+  /// In de, this message translates to:
+  /// **'Tab schließen'**
+  String get closeTab;
+
+  /// No description provided for @insertPdf.
+  ///
+  /// In de, this message translates to:
+  /// **'PDF einfügen'**
+  String get insertPdf;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite {n}'**
+  String pageNumber(int n);
+
+  /// No description provided for @showPages.
+  ///
+  /// In de, this message translates to:
+  /// **'Seiten anzeigen'**
+  String get showPages;
+
+  /// No description provided for @pdfPage.
+  ///
+  /// In de, this message translates to:
+  /// **'PDF-Seite'**
+  String get pdfPage;
+
+  /// No description provided for @apply.
+  ///
+  /// In de, this message translates to:
+  /// **'Anwenden'**
+  String get apply;
 }
 
 class _AppLocalizationsDelegate

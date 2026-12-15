@@ -6,124 +6,357 @@ import '../../../core/haptics.dart';
 import '../../../core/theme.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../library/widgets/popover_menu.dart';
+import '../../../data/library_repository.dart';
+import '../../../data/providers.dart';
 import '../editor_controller.dart';
+import '../open_tabs.dart';
 import '../ink/stroke.dart';
 import '../tool_settings.dart';
 import 'panels.dart';
 import 'tool_icons.dart';
 
-const kTopBarHeight = 52.0;
+const kTabBarHeight = 40.0;
+const kToolRowHeight = 50.0;
 
-/// Obere Werkzeugleiste: Zurück & Titel links, Werkzeuge in der Mitte,
-/// Widerrufen/Wiederholen und Menü rechts.
-class EditorTopBar extends ConsumerWidget {
-  const EditorTopBar({
+// ------------------------------------------------------------------ Tabs
+
+/// Obere Zeile: Bibliothek-Knopf und die geöffneten Notizbücher als Tabs.
+class EditorTabBar extends ConsumerWidget {
+  const EditorTabBar({
+    super.key,
+    required this.onLibrary,
+    required this.onSelect,
+    required this.onClose,
+  });
+
+  final VoidCallback onLibrary;
+  final ValueChanged<String> onSelect;
+  final ValueChanged<String> onClose;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final tabs = ref.watch(openTabsProvider);
+    final lib = ref.watch(libraryProvider).value;
+    final bg = context.isDark
+        ? const Color(0xFF0C0C0E)
+        : const Color(0xFFE4E5EA);
+
+    return ColoredBox(
+      color: bg,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: kTabBarHeight,
+          child: Row(
+            children: [
+              const SizedBox(width: 6),
+              Tooltip(
+                message: l.library,
+                child: CupertinoButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(40, 36),
+                  onPressed: onLibrary,
+                  child: const Icon(CupertinoIcons.square_grid_2x2, size: 21),
+                ),
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final n = tabs.ids.length.clamp(1, 99);
+                    final tabW = ((c.maxWidth - 8) / n).clamp(120.0, 240.0);
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          for (final id in tabs.ids)
+                            _Tab(
+                              key: ValueKey(id),
+                              width: tabW,
+                              title: _titleOf(lib, id, l),
+                              active: id == tabs.active,
+                              closeLabel: l.closeTab,
+                              onTap: () => onSelect(id),
+                              onClose: () => onClose(id),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Tooltip(
+                message: l.library,
+                child: CupertinoButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(40, 36),
+                  onPressed: onLibrary,
+                  child: const Icon(CupertinoIcons.add, size: 21),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _titleOf(LibrarySnapshot? lib, String id, AppLocalizations l) {
+    if (lib == null) return '';
+    for (final n in lib.notebooks) {
+      if (n.id == id) return n.title;
+    }
+    return l.untitledNotebook;
+  }
+}
+
+class _Tab extends StatefulWidget {
+  const _Tab({
+    super.key,
+    required this.width,
+    required this.title,
+    required this.active,
+    required this.closeLabel,
+    required this.onTap,
+    required this.onClose,
+  });
+
+  final double width;
+  final String title;
+  final bool active;
+  final String closeLabel;
+  final VoidCallback onTap;
+  final VoidCallback onClose;
+
+  @override
+  State<_Tab> createState() => _TabState();
+}
+
+class _TabState extends State<_Tab> with SingleTickerProviderStateMixin {
+  // Einblend-Animation beim Öffnen eines Tabs
+  late final AnimationController _appear = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  )..forward();
+  bool _hover = false;
+
+  @override
+  void dispose() {
+    _appear.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.active;
+    final curved = CurvedAnimation(parent: _appear, curve: Curves.easeOutCubic);
+    return SizeTransition(
+      sizeFactor: curved,
+      axis: Axis.horizontal,
+      child: FadeTransition(
+        opacity: curved,
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              width: widget.width,
+              height: kTabBarHeight - 5,
+              margin: const EdgeInsets.only(right: 2),
+              padding: const EdgeInsets.only(left: 12, right: 4),
+              decoration: BoxDecoration(
+                color: active
+                    ? context.surface
+                    : (_hover
+                          ? context.surface.withValues(alpha: 0.45)
+                          : Colors.transparent),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(10),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 200),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: active ? context.label : context.secondaryLabel,
+                      ),
+                      child: Text(
+                        widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  AnimatedOpacity(
+                    duration: const Duration(milliseconds: 160),
+                    opacity: active || _hover ? 1 : 0.0,
+                    child: Tooltip(
+                      message: widget.closeLabel,
+                      child: CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(28, 28),
+                        onPressed: widget.onClose,
+                        child: Icon(
+                          CupertinoIcons.xmark,
+                          size: 13,
+                          color: context.secondaryLabel,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// -------------------------------------------------------------- Werkzeuge
+
+/// Zweite Zeile: Seitenleiste, Titel, Werkzeuge (mit gleitender Auswahl),
+/// Teilen, Widerrufen/Wiederholen, Menü.
+class EditorToolRow extends ConsumerWidget {
+  const EditorToolRow({
     super.key,
     required this.controller,
     required this.title,
-    required this.onBack,
+    required this.sidebarOpen,
+    required this.onToggleSidebar,
     required this.onRename,
     required this.onAddPage,
+    required this.onInsertPdf,
     required this.onFit,
+    required this.onShare,
     required this.onCollapse,
   });
 
   final EditorController controller;
   final String title;
-  final VoidCallback onBack;
+  final bool sidebarOpen;
+  final VoidCallback onToggleSidebar;
   final VoidCallback onRename;
   final VoidCallback onAddPage;
+  final VoidCallback onInsertPdf;
   final VoidCallback onFit;
+  final void Function(BuildContext anchor) onShare;
   final VoidCallback onCollapse;
+
+  static const _slot = 46.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = ref.watch(toolSettingsProvider);
     final n = ref.read(toolSettingsProvider.notifier);
-    final wide = MediaQuery.sizeOf(context).width >= 700;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= 820;
     final iconColor = context.label;
+    final dim = iconColor.withValues(alpha: 0.42);
 
     void later() {
       Haptics.light();
       showToast(context, l.comingLater);
     }
 
-    Widget tool(EditorTool et, ToolGlyph glyph, Color tint, String label) {
-      final selected = t.tool == et;
-      return _ToolButton(
-        selected: selected,
-        tooltip: label,
-        onTap: () {
-          Haptics.selection();
-          n.selectTool(et);
-        },
-        child: ToolGlyphIcon(glyph: glyph, tint: tint, body: iconColor),
-      );
+    void select(EditorTool et) {
+      Haptics.selection();
+      n.selectTool(et);
     }
 
-    final tools = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _ToolButton(
-          selected: false,
-          tooltip: l.toolLasso,
-          onTap: later,
-          child: Icon(
-            CupertinoIcons.lasso,
-            color: iconColor.withValues(alpha: 0.45),
-            size: 22,
+    final items = <(String, Widget, VoidCallback)>[
+      (l.toolLasso, Icon(CupertinoIcons.lasso, color: dim, size: 22), later),
+      (
+        l.toolPen,
+        ToolGlyphIcon(
+          glyph: glyphForPen(t.penType),
+          tint: Color(t.penColor),
+          body: iconColor,
+        ),
+        () => select(EditorTool.pen),
+      ),
+      (
+        l.toolHighlighter,
+        ToolGlyphIcon(
+          glyph: ToolGlyph.highlighter,
+          tint: Color(t.highlighterColor),
+          body: iconColor,
+        ),
+        () => select(EditorTool.highlighter),
+      ),
+      (
+        l.toolEraser,
+        ToolGlyphIcon(
+          glyph: ToolGlyph.eraser,
+          tint: context.accent.withValues(alpha: 0.35),
+          body: iconColor,
+        ),
+        () => select(EditorTool.eraser),
+      ),
+      (
+        l.toolShapes,
+        Icon(CupertinoIcons.square_on_circle, color: dim, size: 22),
+        later,
+      ),
+      (
+        l.toolText,
+        Icon(CupertinoIcons.textformat, color: dim, size: 22),
+        later,
+      ),
+      (l.toolImage, Icon(CupertinoIcons.photo, color: dim, size: 22), later),
+    ];
+    final selectedIndex = switch (t.tool) {
+      EditorTool.pen => 1,
+      EditorTool.highlighter => 2,
+      EditorTool.eraser => 3,
+    };
+
+    final tools = SizedBox(
+      width: _slot * items.length,
+      height: 42,
+      child: Stack(
+        children: [
+          // Gleitende Auswahl-Markierung
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutBack,
+            left: selectedIndex * _slot + 2,
+            top: 0,
+            width: _slot - 4,
+            height: 42,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.accent.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(11),
+              ),
+            ),
           ),
-        ),
-        tool(
-          EditorTool.pen,
-          glyphForPen(t.penType),
-          Color(t.penColor),
-          l.toolPen,
-        ),
-        tool(
-          EditorTool.highlighter,
-          ToolGlyph.highlighter,
-          Color(t.highlighterColor),
-          l.toolHighlighter,
-        ),
-        tool(
-          EditorTool.eraser,
-          ToolGlyph.eraser,
-          context.accent.withValues(alpha: 0.35),
-          l.toolEraser,
-        ),
-        _ToolButton(
-          selected: false,
-          tooltip: l.toolShapes,
-          onTap: later,
-          child: Icon(
-            CupertinoIcons.square_on_circle,
-            color: iconColor.withValues(alpha: 0.45),
-            size: 22,
+          Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                _ToolButton(
+                  width: _slot,
+                  selected: i == selectedIndex,
+                  tooltip: items[i].$1,
+                  onTap: items[i].$3,
+                  child: items[i].$2,
+                ),
+            ],
           ),
-        ),
-        _ToolButton(
-          selected: false,
-          tooltip: l.toolText,
-          onTap: later,
-          child: Icon(
-            CupertinoIcons.textformat,
-            color: iconColor.withValues(alpha: 0.45),
-            size: 22,
-          ),
-        ),
-        _ToolButton(
-          selected: false,
-          tooltip: l.toolImage,
-          onTap: later,
-          child: Icon(
-            CupertinoIcons.photo,
-            color: iconColor.withValues(alpha: 0.45),
-            size: 22,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
 
     return Container(
@@ -133,108 +366,122 @@ class EditorTopBar extends ConsumerWidget {
           bottom: BorderSide(color: context.separator, width: 0.5),
         ),
       ),
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: kTopBarHeight,
-          child: Row(
-            children: [
-              CupertinoButton(
-                padding: const EdgeInsets.only(left: 10, right: 4),
-                onPressed: onBack,
-                child: const Icon(CupertinoIcons.back, size: 26),
-              ),
-              if (wide)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 200),
-                  child: GestureDetector(
-                    onTap: onRename,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: tools,
-                  ),
-                ),
-              ),
-              ListenableBuilder(
-                listenable: controller,
-                builder: (context, _) => Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _BarIcon(
-                      icon: CupertinoIcons.arrow_uturn_left,
-                      tooltip: l.undo,
-                      onTap: controller.canUndo
-                          ? () {
-                              Haptics.light();
-                              controller.undo();
-                            }
-                          : null,
-                    ),
-                    _BarIcon(
-                      icon: CupertinoIcons.arrow_uturn_right,
-                      tooltip: l.redo,
-                      onTap: controller.canRedo
-                          ? () {
-                              Haptics.light();
-                              controller.redo();
-                            }
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-              Builder(
-                builder: (ctx) => _BarIcon(
-                  icon: CupertinoIcons.ellipsis_circle,
-                  tooltip: '',
-                  onTap: () => showPopoverMenu(ctx, [
-                    MenuAction(
-                      label: l.addPage,
-                      icon: CupertinoIcons.add,
-                      onSelected: onAddPage,
-                    ),
-                    MenuAction(
-                      label: l.fitPage,
-                      icon: CupertinoIcons.arrow_down_right_arrow_up_left,
-                      onSelected: onFit,
-                    ),
-                    MenuAction(
-                      label: l.rename,
-                      icon: CupertinoIcons.pencil,
-                      onSelected: onRename,
-                    ),
-                    MenuAction(
-                      label: l.fingerDrawing,
-                      icon: CupertinoIcons.hand_raised,
-                      checked: t.fingerDrawing,
-                      dividerBefore: true,
-                      onSelected: () => n.setFingerDrawing(!t.fingerDrawing),
-                    ),
-                  ]),
-                ),
-              ),
-              _BarIcon(
-                icon: CupertinoIcons.chevron_up,
-                tooltip: l.hideToolbar,
-                onTap: onCollapse,
-              ),
-              const SizedBox(width: 6),
-            ],
+      height: kToolRowHeight,
+      child: Row(
+        children: [
+          const SizedBox(width: 4),
+          _BarIcon(
+            icon: CupertinoIcons.sidebar_left,
+            tooltip: l.showPages,
+            active: sidebarOpen,
+            onTap: onToggleSidebar,
           ),
-        ),
+          if (wide)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: (width - 640).clamp(80, 220),
+              ),
+              child: GestureDetector(
+                onTap: onRename,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: tools,
+              ),
+            ),
+          ),
+          ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _BarIcon(
+                  icon: CupertinoIcons.arrow_uturn_left,
+                  tooltip: l.undo,
+                  onTap: controller.canUndo
+                      ? () {
+                          Haptics.light();
+                          controller.undo();
+                        }
+                      : null,
+                ),
+                _BarIcon(
+                  icon: CupertinoIcons.arrow_uturn_right,
+                  tooltip: l.redo,
+                  onTap: controller.canRedo
+                      ? () {
+                          Haptics.light();
+                          controller.redo();
+                        }
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          Builder(
+            builder: (ctx) => _BarIcon(
+              icon: CupertinoIcons.square_arrow_up,
+              tooltip: l.share,
+              onTap: () => onShare(ctx),
+            ),
+          ),
+          Builder(
+            builder: (ctx) => _BarIcon(
+              icon: CupertinoIcons.ellipsis_circle,
+              tooltip: '',
+              onTap: () => showPopoverMenu(ctx, [
+                MenuAction(
+                  label: l.addPage,
+                  icon: CupertinoIcons.add,
+                  onSelected: onAddPage,
+                ),
+                MenuAction(
+                  label: l.insertPdf,
+                  icon: CupertinoIcons.doc_text,
+                  onSelected: onInsertPdf,
+                ),
+                MenuAction(
+                  label: l.fitPage,
+                  icon: CupertinoIcons.arrow_down_right_arrow_up_left,
+                  onSelected: onFit,
+                ),
+                MenuAction(
+                  label: l.rename,
+                  icon: CupertinoIcons.pencil,
+                  onSelected: onRename,
+                ),
+                MenuAction(
+                  label: l.fingerDrawing,
+                  icon: CupertinoIcons.hand_raised,
+                  checked: t.fingerDrawing,
+                  dividerBefore: true,
+                  onSelected: () => n.setFingerDrawing(!t.fingerDrawing),
+                ),
+              ]),
+            ),
+          ),
+          _BarIcon(
+            icon: CupertinoIcons.chevron_up,
+            tooltip: l.hideToolbar,
+            onTap: onCollapse,
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
     );
   }
@@ -245,18 +492,30 @@ class _BarIcon extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
+    this.active = false,
   });
   final IconData icon;
   final String tooltip;
   final VoidCallback? onTap;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
-    final button = CupertinoButton(
-      padding: const EdgeInsets.symmetric(horizontal: 9),
-      minimumSize: const Size(38, 38),
-      onPressed: onTap,
-      child: Icon(icon, size: 22),
+    final button = AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      margin: const EdgeInsets.symmetric(horizontal: 1),
+      decoration: BoxDecoration(
+        color: active
+            ? context.accent.withValues(alpha: 0.14)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: CupertinoButton(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(38, 38),
+        onPressed: onTap,
+        child: Icon(icon, size: 21),
+      ),
     );
     return tooltip.isEmpty ? button : Tooltip(message: tooltip, child: button);
   }
@@ -264,12 +523,14 @@ class _BarIcon extends StatelessWidget {
 
 class _ToolButton extends StatelessWidget {
   const _ToolButton({
+    required this.width,
     required this.selected,
     required this.onTap,
     required this.child,
     required this.tooltip,
   });
 
+  final double width;
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
@@ -283,22 +544,22 @@ class _ToolButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
-          width: 42,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected
-                ? context.accent.withValues(alpha: 0.14)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: AnimatedSlide(
-            duration: const Duration(milliseconds: 180),
-            offset: Offset(0, selected ? -0.04 : 0.06),
-            child: child,
+        child: SizedBox(
+          width: width,
+          height: 42,
+          child: Center(
+            // Ausgewähltes Werkzeug „hebt sich“ leicht an und wird etwas größer.
+            child: AnimatedScale(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutBack,
+              scale: selected ? 1.12 : 1.0,
+              child: AnimatedSlide(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                offset: Offset(0, selected ? -0.06 : 0.04),
+                child: child,
+              ),
+            ),
           ),
         ),
       ),

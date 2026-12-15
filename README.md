@@ -9,15 +9,29 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 > Die Schritt-für-Schritt-Anleitung steht in
 > [docs/ANLEITUNG-WINDOWS.md](docs/ANLEITUNG-WINDOWS.md).
 
-## Stand: Phase 2
+## Stand: Phase 3
 
 | Phase | Inhalt | Status |
 |---|---|---|
 | 1 | Projekt, GitHub-Build, .ipa-Installation, Bibliothek | ✅ fertig |
 | 2 | Editor: Stifte, Radierer, Undo/Redo, Zoom | ✅ fertig |
-| 3 | Seiten, Vorlagen, PDF-Import/-Export | offen |
+| 3 | Seiten, Vorlagen, PDF-Import/-Export | ✅ fertig |
 | 4 | Lasso, Formen, Text, Bilder | offen |
 | 5 | Handschrift-Suche, Backup, Politur | offen |
+
+**Phase 3 enthält (Seiten & PDF):**
+
+- Tabs: geöffnete Notizbücher als Tabs über dem Editor (wechseln, schließen,
+  „Bibliothek“-Knopf links); Werkzeugleiste mit gleitender Auswahl-Markierung
+- Seitenleiste mit Vorschaubildern: antippen springt (animiert) zur Seite,
+  lange drücken und ziehen sortiert um, „⋯“ öffnet das Seitenmenü
+- Seiten davor/danach einfügen, duplizieren (inkl. Tinte), löschen (mit Widerrufen),
+  Vorlage und Papierfarbe ändern – für eine oder alle Seiten
+- PDF importieren (Bibliothek → Neu → „PDF importieren“ oder im Editor ⋯ → „PDF einfügen“);
+  PDF-Seiten behalten ihr Format und werden je nach Zoom scharf nachgerastert
+- Exportieren & Teilen: ganzes Notizbuch als PDF, aktuelle Seite als PNG
+  (iPad: Teilen-Blatt mit „In Dateien sichern“, Browser: Download)
+- Weiche Animationen: Tabs, Seitenleiste, Ein-/Ausklappen der Leisten, Seitensprünge
 
 **Phase 2 enthält (Editor):**
 
@@ -76,7 +90,10 @@ lib/
       tool_settings.dart     Werkzeuge, Farben, Stärken (gespeichert)
       canvas/                Zeichenfläche: Zoom/Pan, Eingabe, Seiten-Ebenen
       ink/                   Strich-Modell + Binärformat, Rendering, Radierer
-      toolbar/               Werkzeugleiste, Optionsleiste, Farb-/Stärke-Panels
+      toolbar/               Tab-Leiste, Werkzeugleiste, Optionsleiste, Farb-/Stärke-Panels
+      pages/                 Seitenleiste mit Vorschaubildern, Vorlagen-Auswahl
+      open_tabs.dart         Geöffnete Notizbücher (Tabs)
+    pdf/                     PDF importieren, rastern (Web: pdf.js, iPad: nativ), exportieren
     settings/                Einstellungsblatt
   l10n/                      app_de.arb / app_en.arb (+ generierter Code in gen/)
 ios/                         Xcode-Projekt (von Flutter erzeugt, iOS 16+)
@@ -107,8 +124,16 @@ Bilder (Phase 4) und erkannten Handschrift-Text (Phase 5). „Löschen“ setzt 
 | `material_ui`, `cupertino_ui` | Widget-Bibliotheken (seit Flutter 3.47 eigene Pakete) | ✅ |
 | `perfect_freehand` | Druckabhängige, geglättete Striche | ✅ (reines Dart) |
 
-Spätere Phasen (werden dann geprüft): `pdf`,
-`pdfx`/`printing` (PDF), `file_picker`, `share_plus`, `image_picker`,
+| `pdf` | PDF-Export | ✅ (reines Dart) |
+| `printing` | PDF-Seiten rastern auf dem iPad (PDFKit) | ✅ |
+| `file_picker` | PDF aus der Dateien-App wählen | ✅ |
+| `share_plus` | Teilen-Blatt / „In Dateien sichern“ | ✅ |
+| `web` | Zugriff auf pdf.js in der Web-App | ✅ (nur Web) |
+
+Im Ordner `web/pdfjs/` liegt pdf.js (Mozilla, Apache-2.0) für die Web-App, damit
+PDFs auch offline funktionieren.
+
+Spätere Phasen (werden dann geprüft): `image_picker`,
 `google_mlkit_digital_ink_recognition` (Handschrift, nur auf echtem Gerät).
 
 ## Lokal entwickeln (Windows)

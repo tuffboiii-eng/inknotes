@@ -47,6 +47,11 @@ dependencies:
     sdk: flutter
   cupertino_ui: ^1.1.8
   perfect_freehand: ^2.5.2+1
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  share_plus: ^13.3.1
+  file_picker: ^13.6.3
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

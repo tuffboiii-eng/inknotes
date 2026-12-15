@@ -8,39 +8,204 @@ import '../../core/theme.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../models/enums.dart';
+import '../library/widgets/new_notebook_sheet.dart';
 import '../library/widgets/popover_menu.dart';
+import '../pdf/pdf_import.dart';
+import '../pdf/pdf_service.dart';
 import 'canvas/editor_canvas.dart';
 import 'editor_controller.dart';
+import 'open_tabs.dart';
+import 'pages/pages_sidebar.dart';
+import 'pages/template_sheet.dart';
 import 'toolbar/editor_toolbar.dart';
 
 final _notebookProvider = StreamProvider.autoDispose.family<Notebook?, String>(
   (ref, id) => ref.watch(repositoryProvider).watchNotebook(id),
 );
 
-/// Editor eines Notizbuchs: Werkzeugleisten oben, Seiten darunter.
+const _barCurve = Curves.easeOutCubic;
+const _barDuration = Duration(milliseconds: 280);
+
+/// Editor mit Tabs: oben die geöffneten Notizbücher, darunter Werkzeuge,
+/// Seitenleiste und Zeichenfläche des aktiven Notizbuchs.
 class EditorScreen extends ConsumerStatefulWidget {
-  const EditorScreen({super.key, required this.notebookId});
-  final String notebookId;
+  const EditorScreen({super.key});
 
   @override
   ConsumerState<EditorScreen> createState() => _EditorScreenState();
 }
 
-class _EditorScreenState extends ConsumerState<EditorScreen>
+class _EditorScreenState extends ConsumerState<EditorScreen> {
+  bool _collapsed = false;
+  bool _sidebarOpen = false;
+  bool _popping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    // Auf großen Bildschirmen (iPad quer) ist die Seitenleiste anfangs offen.
+    _sidebarOpen = view.physicalSize.width / view.devicePixelRatio >= 1000;
+  }
+
+  void _toLibrary() {
+    if (_popping) return;
+    _popping = true;
+    Haptics.light();
+    Navigator.of(context).pop();
+  }
+
+  void _closeTab(String id) {
+    Haptics.light();
+    final next = ref.read(openTabsProvider.notifier).close(id);
+    if (next == null) _toLibrary();
+  }
+
+  void _toggleCollapsed() {
+    Haptics.light();
+    setState(() => _collapsed = !_collapsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = ref.watch(openTabsProvider);
+    final active = tabs.active;
+    final topPad = MediaQuery.paddingOf(context).top;
+    final tabBg = context.isDark
+        ? const Color(0xFF0C0C0E)
+        : const Color(0xFFE4E5EA);
+
+    if (active == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _toLibrary();
+      });
+    }
+
+    return Scaffold(
+      backgroundColor: context.isDark
+          ? const Color(0xFF111113)
+          : const Color(0xFFE6E7EB),
+      body: Column(
+        children: [
+          AnimatedContainer(
+            duration: _barDuration,
+            height: topPad,
+            color: _collapsed ? Colors.transparent : tabBg,
+          ),
+          _Collapsible(
+            collapsed: _collapsed,
+            child: EditorTabBar(
+              onLibrary: _toLibrary,
+              onSelect: (id) {
+                Haptics.selection();
+                ref.read(openTabsProvider.notifier).activate(id);
+              },
+              onClose: _closeTab,
+            ),
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: SlideTransition(
+                  position: Tween(
+                    begin: const Offset(0, 0.012),
+                    end: Offset.zero,
+                  ).animate(anim),
+                  child: child,
+                ),
+              ),
+              child: active == null
+                  ? const SizedBox.expand()
+                  : _Workspace(
+                      key: ValueKey(active),
+                      notebookId: active,
+                      collapsed: _collapsed,
+                      sidebarOpen: _sidebarOpen,
+                      onToggleSidebar: () {
+                        Haptics.light();
+                        setState(() => _sidebarOpen = !_sidebarOpen);
+                      },
+                      onToggleCollapsed: _toggleCollapsed,
+                      onNotebookGone: () => _closeTab(active),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Klappt eine Leiste weich nach oben weg.
+class _Collapsible extends StatelessWidget {
+  const _Collapsible({required this.collapsed, required this.child});
+  final bool collapsed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: AnimatedAlign(
+        duration: _barDuration,
+        curve: _barCurve,
+        alignment: Alignment.bottomCenter,
+        heightFactor: collapsed ? 0 : 1,
+        child: AnimatedOpacity(
+          duration: _barDuration,
+          opacity: collapsed ? 0 : 1,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+class _Workspace extends ConsumerStatefulWidget {
+  const _Workspace({
+    super.key,
+    required this.notebookId,
+    required this.collapsed,
+    required this.sidebarOpen,
+    required this.onToggleSidebar,
+    required this.onToggleCollapsed,
+    required this.onNotebookGone,
+  });
+
+  final String notebookId;
+  final bool collapsed;
+  final bool sidebarOpen;
+  final VoidCallback onToggleSidebar;
+  final VoidCallback onToggleCollapsed;
+  final VoidCallback onNotebookGone;
+
+  @override
+  ConsumerState<_Workspace> createState() => _WorkspaceState();
+}
+
+class _WorkspaceState extends ConsumerState<_Workspace>
     with WidgetsBindingObserver {
   late final EditorController _controller = EditorController(
     notebookId: widget.notebookId,
     repo: ref.read(repositoryProvider),
   );
   final _canvasKey = GlobalKey<EditorCanvasState>();
-  bool _collapsed = false;
   int _currentPage = 0;
+  bool _goneReported = false;
+  String _title = '';
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_onChanged);
+    ref.read(repositoryProvider).markNotebookOpened(widget.notebookId);
   }
 
   @override
@@ -60,6 +225,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     if (state != AppLifecycleState.resumed) _controller.flush();
   }
 
+  // ----------------------------------------------------------- Aktionen
+
   Future<void> _rename(String current) async {
     final l = AppLocalizations.of(context);
     final name = await showTextInputDialog(
@@ -73,29 +240,191 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     await ref.read(repositoryProvider).renameNotebook(widget.notebookId, name);
   }
 
-  Future<void> _addPage() async {
-    await _controller.addPage();
-    // Warten, bis die neue Seite im Stream angekommen ist.
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) =>
-          _canvasKey.currentState?.scrollToPage(_controller.pages.length - 1),
+  /// Wartet, bis eine neue Seite im Stream angekommen ist, und springt hin.
+  Future<void> _jumpToPageId(String id) async {
+    for (var i = 0; i < 40; i++) {
+      final idx = _controller.pages.indexWhere((p) => p.id == id);
+      if (idx >= 0) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _canvasKey.currentState?.scrollToPage(idx),
+        );
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+  }
+
+  void _selectPage(int index) => _canvasKey.currentState?.scrollToPage(index);
+
+  Future<void> _insertPage(int index) async {
+    Haptics.light();
+    final pages = _controller.pages;
+    final likeId = pages.isEmpty
+        ? null
+        : pages[(index - 1).clamp(0, pages.length - 1)].id;
+    final id = await _controller.insertPage(index, likePageId: likeId);
+    await _jumpToPageId(id);
+  }
+
+  Future<void> _duplicatePage(String pageId) async {
+    Haptics.light();
+    final id = await _controller.duplicatePage(pageId);
+    await _jumpToPageId(id);
+  }
+
+  Future<void> _deletePage(String pageId) async {
+    final l = AppLocalizations.of(context);
+    Haptics.medium();
+    final page = await _controller.deletePage(pageId);
+    if (!mounted) return;
+    if (page == null) {
+      showToast(context, l.lastPageCannotDelete);
+      return;
+    }
+    showToast(
+      context,
+      l.pageDeleted,
+      actionLabel: l.undo,
+      onAction: () => _controller.restorePage(page),
     );
   }
 
-  void _toggleCollapsed() {
+  Future<void> _changeTemplate(String pageId) async {
+    final meta = _controller.pages.firstWhere((p) => p.id == pageId);
+    final choice = await showTemplateSheet(
+      context,
+      template: PaperTemplate
+          .values[meta.template.clamp(0, PaperTemplate.values.length - 1)],
+      paperColor: meta.paperColor,
+      landscape: meta.width > meta.height,
+    );
+    if (choice == null) return;
     Haptics.light();
-    setState(() => _collapsed = !_collapsed);
+    final ids = choice.allPages
+        ? [for (final p in _controller.pages) p.id]
+        : [pageId];
+    await ref
+        .read(repositoryProvider)
+        .setPageStyle(
+          ids,
+          template: choice.template,
+          paperColor: choice.paperColor,
+        );
   }
+
+  Future<void> _sharePagePng(String pageId, BuildContext anchor) async {
+    final l = AppLocalizations.of(context);
+    final labels = plannerLabels(context);
+    final title = _title;
+    try {
+      await _controller.flush();
+      final page = await ref.read(repositoryProvider).getPage(pageId);
+      if (!mounted) return;
+      final index = _controller.pages.indexWhere((p) => p.id == pageId) + 1;
+      final bytes = await withProgress(
+        context,
+        l.exporting,
+        () => exportPagePng(page, _controller.pdfCache, labels),
+      );
+      if (!anchor.mounted) return;
+      await shareFile(
+        anchor,
+        bytes: bytes,
+        fileName: safeFileName('$title – ${l.pageNumber(index)}', 'png'),
+        mimeType: 'image/png',
+      );
+    } catch (_) {
+      if (mounted) showToast(context, l.exportFailed);
+    }
+  }
+
+  Future<void> _sharePdf(BuildContext anchor) async {
+    final l = AppLocalizations.of(context);
+    final labels = plannerLabels(context);
+    final title = _title;
+    try {
+      final bytes = await withProgress(context, l.exporting, () async {
+        final pages = await _controller.pagesForExport();
+        return exportPdf(pages, _controller.pdfCache, labels, title: title);
+      });
+      if (!anchor.mounted) return;
+      await shareFile(
+        anchor,
+        bytes: bytes,
+        fileName: safeFileName(title, 'pdf'),
+        mimeType: 'application/pdf',
+      );
+    } catch (_) {
+      if (mounted) showToast(context, l.exportFailed);
+    }
+  }
+
+  void _shareMenu(BuildContext anchor) {
+    final l = AppLocalizations.of(context);
+    showPopoverMenu(anchor, [
+      MenuAction(
+        label: l.sharePdf,
+        icon: CupertinoIcons.doc_richtext,
+        onSelected: () => _sharePdf(anchor),
+      ),
+      if (_controller.pages.isNotEmpty)
+        MenuAction(
+          label: l.sharePagePng,
+          icon: CupertinoIcons.photo,
+          onSelected: () => _sharePagePng(
+            _controller
+                .pages[_currentPage.clamp(0, _controller.pages.length - 1)]
+                .id,
+            anchor,
+          ),
+        ),
+    ]);
+  }
+
+  Future<void> _insertPdf() async {
+    final at = (_currentPage + 1).clamp(0, _controller.pages.length);
+    final before = _controller.pages.length;
+    final ok = await importPdfInto(
+      context,
+      ref,
+      widget.notebookId,
+      atIndex: at,
+    );
+    if (!ok || !mounted) return;
+    for (var i = 0; i < 40 && _controller.pages.length == before; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _canvasKey.currentState?.scrollToPage(at),
+    );
+  }
+
+  // -------------------------------------------------------------- Build
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final notebook = ref.watch(_notebookProvider(widget.notebookId)).value;
-    final title = notebook?.title ?? '';
-    final topPadding = MediaQuery.paddingOf(context).top;
-    final barHeight = topPadding + kTopBarHeight;
-    final optionsInset = _collapsed ? topPadding + 8 : barHeight + 64;
+    final nb = ref.watch(_notebookProvider(widget.notebookId));
+    final notebook = nb.value;
+    if (nb.hasValue &&
+        (notebook == null || notebook.deletedAt != null) &&
+        !_goneReported) {
+      _goneReported = true;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => widget.onNotebookGone(),
+      );
+    }
+    _title = notebook?.title ?? '';
+    final pageCount = _controller.pages.length;
+
+    final actions = PageActions(
+      select: _selectPage,
+      insert: _insertPage,
+      duplicate: _duplicatePage,
+      delete: _deletePage,
+      changeTemplate: _changeTemplate,
+      sharePng: _sharePagePng,
+    );
 
     return CallbackShortcuts(
       bindings: {
@@ -115,125 +444,153 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
       },
       child: Focus(
         autofocus: true,
-        child: Scaffold(
-          backgroundColor: context.isDark
-              ? const Color(0xFF111113)
-              : const Color(0xFFE6E7EB),
-          body: Stack(
-            children: [
-              Positioned.fill(
-                child: EditorCanvas(
-                  key: _canvasKey,
-                  controller: _controller,
-                  topInset: optionsInset,
-                  onCurrentPage: (i) {
-                    if (mounted && i != _currentPage) {
-                      setState(() => _currentPage = i);
-                    }
-                  },
-                ),
+        child: Column(
+          children: [
+            _Collapsible(
+              collapsed: widget.collapsed,
+              child: EditorToolRow(
+                controller: _controller,
+                title: _title,
+                sidebarOpen: widget.sidebarOpen,
+                onToggleSidebar: widget.onToggleSidebar,
+                onRename: () => _rename(_title),
+                onAddPage: () => _insertPage(pageCount),
+                onInsertPdf: _insertPdf,
+                onFit: () => _canvasKey.currentState?.resetZoom(),
+                onShare: _shareMenu,
+                onCollapse: widget.onToggleCollapsed,
               ),
-              // Obere Leiste (ein-/ausklappbar)
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                left: 0,
-                right: 0,
-                top: _collapsed ? -barHeight - 70 : 0,
-                child: Column(
-                  children: [
-                    EditorTopBar(
-                      controller: _controller,
-                      title: title,
-                      onBack: () => Navigator.of(context).pop(),
-                      onRename: () => _rename(title),
-                      onAddPage: _addPage,
-                      onFit: () => _canvasKey.currentState?.resetZoom(),
-                      onCollapse: _toggleCollapsed,
-                    ),
-                    const SizedBox(height: 8),
-                    const Center(child: ToolOptionsBar()),
-                  ],
-                ),
-              ),
-              // Eingeklappt: kleiner Knopf zum Wiederherstellen
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                right: 12,
-                top: _collapsed ? topPadding + 8 : -60,
-                child: _FloatingPill(
-                  children: [
-                    CupertinoButton(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      minimumSize: const Size(40, 40),
-                      onPressed: _controller.canUndo ? _controller.undo : null,
-                      child: const Icon(
-                        CupertinoIcons.arrow_uturn_left,
-                        size: 20,
-                      ),
-                    ),
-                    CupertinoButton(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      minimumSize: const Size(40, 40),
-                      onPressed: _controller.canRedo ? _controller.redo : null,
-                      child: const Icon(
-                        CupertinoIcons.arrow_uturn_right,
-                        size: 20,
-                      ),
-                    ),
-                    Tooltip(
-                      message: l.showToolbar,
-                      child: CupertinoButton(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        minimumSize: const Size(40, 40),
-                        onPressed: _toggleCollapsed,
-                        child: const Icon(
-                          CupertinoIcons.chevron_down,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Seitenanzeige „1 von 3“
-              if (_controller.pages.isNotEmpty)
-                Positioned(
-                  left: 16,
-                  bottom: MediaQuery.paddingOf(context).bottom + 16,
-                  child: IgnorePointer(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: (context.isDark ? Colors.black : Colors.white)
-                            .withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x22000000), blurRadius: 8),
-                        ],
-                      ),
-                      child: Text(
-                        l.pageOf(
-                          (_currentPage + 1).clamp(1, _controller.pages.length),
-                          _controller.pages.length,
-                        ),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: context.secondaryLabel,
+            ),
+            Expanded(
+              child: Row(
+                children: [
+                  // Seitenleiste gleitet herein
+                  ClipRect(
+                    child: AnimatedContainer(
+                      duration: _barDuration,
+                      curve: _barCurve,
+                      width: widget.sidebarOpen && !widget.collapsed
+                          ? kPagesSidebarWidth
+                          : 0,
+                      child: OverflowBox(
+                        alignment: Alignment.centerRight,
+                        minWidth: kPagesSidebarWidth,
+                        maxWidth: kPagesSidebarWidth,
+                        child: PagesSidebar(
+                          controller: _controller,
+                          currentPage: _currentPage,
+                          actions: actions,
                         ),
                       ),
                     ),
                   ),
+                  Expanded(child: _canvasStack(l, pageCount)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _canvasStack(AppLocalizations l, int pageCount) {
+    final collapsed = widget.collapsed;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: EditorCanvas(
+            key: _canvasKey,
+            controller: _controller,
+            topInset: collapsed ? 12 : 64,
+            onCurrentPage: (i) {
+              if (mounted && i != _currentPage) {
+                setState(() => _currentPage = i);
+              }
+            },
+          ),
+        ),
+        // Optionsleiste (Stiftart, Stärke, Farbe)
+        AnimatedPositioned(
+          duration: _barDuration,
+          curve: _barCurve,
+          left: 0,
+          right: 0,
+          top: collapsed ? -70 : 8,
+          child: AnimatedOpacity(
+            duration: _barDuration,
+            opacity: collapsed ? 0 : 1,
+            child: const Center(child: ToolOptionsBar()),
+          ),
+        ),
+        // Eingeklappt: kleine schwebende Leiste
+        AnimatedPositioned(
+          duration: _barDuration,
+          curve: _barCurve,
+          right: 12,
+          top: collapsed ? 8 : -60,
+          child: _FloatingPill(
+            children: [
+              CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(40, 40),
+                onPressed: _controller.canUndo ? _controller.undo : null,
+                child: const Icon(CupertinoIcons.arrow_uturn_left, size: 20),
+              ),
+              CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(40, 40),
+                onPressed: _controller.canRedo ? _controller.redo : null,
+                child: const Icon(CupertinoIcons.arrow_uturn_right, size: 20),
+              ),
+              Tooltip(
+                message: l.showToolbar,
+                child: CupertinoButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(40, 40),
+                  onPressed: widget.onToggleCollapsed,
+                  child: const Icon(CupertinoIcons.chevron_down, size: 20),
                 ),
+              ),
             ],
           ),
         ),
-      ),
+        // Seitenanzeige „1 von 3“ (antippen öffnet die Seitenleiste)
+        if (pageCount > 0)
+          Positioned(
+            left: 16,
+            bottom: MediaQuery.paddingOf(context).bottom + 16,
+            child: GestureDetector(
+              onTap: widget.onToggleSidebar,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: (context.isDark ? Colors.black : Colors.white)
+                      .withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x22000000), blurRadius: 8),
+                  ],
+                ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: Text(
+                    l.pageOf((_currentPage + 1).clamp(1, pageCount), pageCount),
+                    key: ValueKey('$_currentPage/$pageCount'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: context.secondaryLabel,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

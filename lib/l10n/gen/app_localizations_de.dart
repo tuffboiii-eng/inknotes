@@ -389,4 +389,82 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get gesturesHint =>
       '2 Finger tippen = Widerrufen · 3 Finger = Wiederholen';
+
+  @override
+  String get importingPdf => 'PDF wird importiert …';
+
+  @override
+  String get pdfImportFailed => 'Das PDF konnte nicht geöffnet werden.';
+
+  @override
+  String get pages => 'Seiten';
+
+  @override
+  String get insertPageBefore => 'Seite davor einfügen';
+
+  @override
+  String get insertPageAfter => 'Seite danach einfügen';
+
+  @override
+  String get duplicatePage => 'Seite duplizieren';
+
+  @override
+  String get deletePage => 'Seite löschen';
+
+  @override
+  String get pageDeleted => 'Seite gelöscht';
+
+  @override
+  String get lastPageCannotDelete =>
+      'Die letzte Seite kann nicht gelöscht werden.';
+
+  @override
+  String get changeTemplate => 'Vorlage ändern';
+
+  @override
+  String get applyToAllPages => 'Auf alle Seiten anwenden';
+
+  @override
+  String get thisPage => 'Diese Seite';
+
+  @override
+  String get allPages => 'Alle Seiten';
+
+  @override
+  String get sharePdf => 'Als PDF teilen';
+
+  @override
+  String get sharePagePng => 'Seite als Bild teilen';
+
+  @override
+  String get exporting => 'Wird exportiert …';
+
+  @override
+  String get exportFailed => 'Export fehlgeschlagen.';
+
+  @override
+  String get share => 'Teilen';
+
+  @override
+  String get library => 'Bibliothek';
+
+  @override
+  String get closeTab => 'Tab schließen';
+
+  @override
+  String get insertPdf => 'PDF einfügen';
+
+  @override
+  String pageNumber(int n) {
+    return 'Seite $n';
+  }
+
+  @override
+  String get showPages => 'Seiten anzeigen';
+
+  @override
+  String get pdfPage => 'PDF-Seite';
+
+  @override
+  String get apply => 'Anwenden';
 }

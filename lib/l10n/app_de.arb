@@ -158,5 +158,37 @@
         "type": "int"
       }
     }
+  },
+  "importingPdf": "PDF wird importiert …",
+  "pdfImportFailed": "Das PDF konnte nicht geöffnet werden.",
+  "pages": "Seiten",
+  "insertPageBefore": "Seite davor einfügen",
+  "insertPageAfter": "Seite danach einfügen",
+  "duplicatePage": "Seite duplizieren",
+  "deletePage": "Seite löschen",
+  "pageDeleted": "Seite gelöscht",
+  "lastPageCannotDelete": "Die letzte Seite kann nicht gelöscht werden.",
+  "changeTemplate": "Vorlage ändern",
+  "applyToAllPages": "Auf alle Seiten anwenden",
+  "thisPage": "Diese Seite",
+  "allPages": "Alle Seiten",
+  "sharePdf": "Als PDF teilen",
+  "sharePagePng": "Seite als Bild teilen",
+  "exporting": "Wird exportiert …",
+  "exportFailed": "Export fehlgeschlagen.",
+  "share": "Teilen",
+  "library": "Bibliothek",
+  "closeTab": "Tab schließen",
+  "insertPdf": "PDF einfügen",
+  "pageNumber": "Seite {n}",
+  "showPages": "Seiten anzeigen",
+  "pdfPage": "PDF-Seite",
+  "apply": "Anwenden",
+  "@pageNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

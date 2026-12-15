@@ -385,4 +385,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gesturesHint => '2-finger tap = undo · 3-finger tap = redo';
+
+  @override
+  String get importingPdf => 'Importing PDF …';
+
+  @override
+  String get pdfImportFailed => 'The PDF could not be opened.';
+
+  @override
+  String get pages => 'Pages';
+
+  @override
+  String get insertPageBefore => 'Insert page before';
+
+  @override
+  String get insertPageAfter => 'Insert page after';
+
+  @override
+  String get duplicatePage => 'Duplicate page';
+
+  @override
+  String get deletePage => 'Delete page';
+
+  @override
+  String get pageDeleted => 'Page deleted';
+
+  @override
+  String get lastPageCannotDelete => 'The last page can\'t be deleted.';
+
+  @override
+  String get changeTemplate => 'Change template';
+
+  @override
+  String get applyToAllPages => 'Apply to all pages';
+
+  @override
+  String get thisPage => 'This page';
+
+  @override
+  String get allPages => 'All pages';
+
+  @override
+  String get sharePdf => 'Share as PDF';
+
+  @override
+  String get sharePagePng => 'Share page as image';
+
+  @override
+  String get exporting => 'Exporting …';
+
+  @override
+  String get exportFailed => 'Export failed.';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get library => 'Library';
+
+  @override
+  String get closeTab => 'Close tab';
+
+  @override
+  String get insertPdf => 'Insert PDF';
+
+  @override
+  String pageNumber(int n) {
+    return 'Page $n';
+  }
+
+  @override
+  String get showPages => 'Show pages';
+
+  @override
+  String get pdfPage => 'PDF page';
+
+  @override
+  String get apply => 'Apply';
 }

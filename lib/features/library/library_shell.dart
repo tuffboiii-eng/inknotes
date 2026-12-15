@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../data/providers.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../editor/editor_screen.dart';
+import '../editor/open_tabs.dart';
 import '../settings/settings_sheet.dart';
 import 'favorites_view.dart';
 import 'folder_view.dart';
@@ -61,12 +62,12 @@ class _LibraryShellState extends ConsumerState<LibraryShell> {
 
   void _openNotebook(BuildContext context, String notebookId) {
     Haptics.light();
-    ref.read(repositoryProvider).markNotebookOpened(notebookId);
+    ref.read(openTabsProvider.notifier).open(notebookId);
     Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 340),
         reverseTransitionDuration: const Duration(milliseconds: 260),
-        pageBuilder: (_, _, _) => EditorScreen(notebookId: notebookId),
+        pageBuilder: (_, _, _) => const EditorScreen(),
         transitionsBuilder: (_, anim, _, child) {
           final curved = CurvedAnimation(
             parent: anim,

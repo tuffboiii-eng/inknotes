@@ -47,7 +47,7 @@ class EditorCanvas extends ConsumerStatefulWidget {
 }
 
 class EditorCanvasState extends ConsumerState<EditorCanvas>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   double _scale = 1;
   Offset _offset = Offset.zero;
   Size _view = Size.zero;
@@ -83,6 +83,36 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
 
   EditorController get _c => widget.controller;
 
+  // Animiertes Springen (Seite wählen, Einpassen)
+  late final AnimationController _jump = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  )..addListener(_onJump);
+  double _jumpFromScale = 1, _jumpToScale = 1;
+  Offset _jumpFrom = Offset.zero, _jumpTo = Offset.zero;
+
+  void _onJump() {
+    final t = Curves.easeInOutCubic.transform(_jump.value);
+    _setView(
+      _jumpFromScale + (_jumpToScale - _jumpFromScale) * t,
+      Offset.lerp(_jumpFrom, _jumpTo, t)!,
+    );
+  }
+
+  void _animateTo(double scale, Offset offset) {
+    _ticker.stop();
+    _jumpFromScale = _scale;
+    _jumpFrom = _offset;
+    _jumpToScale = scale;
+    _jumpTo = offset;
+    _jump.forward(from: 0);
+  }
+
+  int get _pdfBucket {
+    final px = _scale * MediaQuery.devicePixelRatioOf(context);
+    return px > 2.6 ? 4 : (px > 1.1 ? 2 : 1);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +122,13 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   @override
   void didUpdateWidget(EditorCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.topInset != widget.topInset && _initialized) {
+      // Leisten ein-/ausgeklappt: Inhalt gleitet mit.
+      final delta = widget.topInset - oldWidget.topInset;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _animateTo(_scale, _offset + Offset(0, delta));
+      });
+    }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onControllerChanged);
       widget.controller.addListener(_onControllerChanged);
@@ -102,6 +139,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   void dispose() {
     _c.removeListener(_onControllerChanged);
     _ticker.dispose();
+    _jump.dispose();
     super.dispose();
   }
 
@@ -196,10 +234,15 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   /// Springt zu einer Seite (z. B. nach „Seite hinzufügen“).
-  void scrollToPage(int index) {
+  void scrollToPage(int index, {bool animate = true}) {
     if (index < 0 || index >= _pageRects.length) return;
     final r = _pageRects[index];
-    _setView(_scale, Offset(_offset.dx, widget.topInset + 4 - r.top * _scale));
+    final target = Offset(_offset.dx, widget.topInset + 4 - r.top * _scale);
+    if (animate) {
+      _animateTo(_scale, target);
+    } else {
+      _setView(_scale, target);
+    }
   }
 
   Offset _toWorld(Offset local) => (local - _offset) / _scale;
@@ -233,6 +276,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
 
   void _onPointerDown(PointerDownEvent e) {
     _ticker.stop();
+    _jump.stop();
     final t = ref.read(toolSettingsProvider);
 
     if (_drawPointer == null && _isDrawingPointer(e, t)) {
@@ -451,7 +495,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     final centerWorld = (_view.center(Offset.zero) - _offset) / _scale;
     final s = _fitScale;
     _userZoomed = false;
-    _setView(s, _view.center(Offset.zero) - centerWorld * s);
+    _animateTo(s, _view.center(Offset.zero) - centerWorld * s);
   }
 
   // ---------------------------------------------------------------- Build
@@ -507,6 +551,8 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
                 meta: meta,
                 ink: _c.ink(meta.id),
                 live: _c.live,
+                pdfCache: _c.pdfCache,
+                pdfBucket: _pdfBucket,
               ),
             ),
           );

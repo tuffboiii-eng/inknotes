@@ -3,13 +3,13 @@ import 'package:inknotes/features/editor/ink/eraser.dart';
 import 'package:inknotes/features/editor/ink/stroke.dart';
 
 Stroke line(double y, {InkTool tool = InkTool.pen}) => Stroke(
-      tool: tool,
-      penType: PenType.fountain,
-      color: 0xFF1F5FD9,
-      width: 2,
-      points: [for (var x = 0.0; x <= 100; x += 5) InkPoint(x, y, 0.5 + x / 400)],
-      hasPressure: true,
-    );
+  tool: tool,
+  penType: PenType.fountain,
+  color: 0xFF1F5FD9,
+  width: 2,
+  points: [for (var x = 0.0; x <= 100; x += 5) InkPoint(x, y, 0.5 + x / 400)],
+  hasPressure: true,
+);
 
 void main() {
   test('Striche werden verlustfrei gespeichert', () {
@@ -27,14 +27,27 @@ void main() {
 
   test('Radierer: ganze Striche', () {
     final strokes = [line(10), line(50)];
-    final r = eraseWholeStrokes(strokes, const Offset(40, 0), const Offset(40, 20), 4);
+    final r = eraseWholeStrokes(
+      strokes,
+      const Offset(40, 0),
+      const Offset(40, 20),
+      4,
+    );
     expect(r, isNotNull);
     expect(r!.length, 1);
-    expect(eraseWholeStrokes(strokes, const Offset(40, 80), const Offset(40, 90), 4), isNull);
+    expect(
+      eraseWholeStrokes(strokes, const Offset(40, 80), const Offset(40, 90), 4),
+      isNull,
+    );
   });
 
   test('Radierer: Bereich teilt den Strich', () {
-    final r = erasePartial([line(10)], const Offset(50, 0), const Offset(50, 20), 6);
+    final r = erasePartial(
+      [line(10)],
+      const Offset(50, 0),
+      const Offset(50, 20),
+      6,
+    );
     expect(r, isNotNull);
     expect(r!.length, 2);
     expect(r.every((s) => s.points.every((p) => (p.x - 50).abs() > 5)), isTrue);

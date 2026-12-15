@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/painting.dart' show Size;
 import 'package:uuid/uuid.dart';
 
 import '../models/enums.dart';
@@ -311,6 +312,7 @@ class LibraryRepository {
   Future<void> deleteNotebookPermanently(String id) async {
     await db.transaction(() async {
       await (db.delete(db.pages)..where((p) => p.notebookId.equals(id))).go();
+      await (db.delete(db.pdfDocs)..where((p) => p.notebookId.equals(id))).go();
       await (db.delete(db.notebooks)..where((n) => n.id.equals(id))).go();
     });
   }
@@ -338,13 +340,30 @@ class LibraryRepository {
               openedAt: const Value(null),
             ),
           );
+      final pdfIds = <String, String>{};
+      final pdfs = await (db.select(
+        db.pdfDocs,
+      )..where((p) => p.notebookId.equals(id))).get();
+      for (final d in pdfs) {
+        final nid = _uuid.v4();
+        pdfIds[d.id] = nid;
+        await db
+            .into(db.pdfDocs)
+            .insert(d.copyWith(id: nid, notebookId: newId));
+      }
       final pages = await (db.select(
         db.pages,
       )..where((p) => p.notebookId.equals(id))).get();
       for (final p in pages) {
         await db
             .into(db.pages)
-            .insert(p.copyWith(id: _uuid.v4(), notebookId: newId));
+            .insert(
+              p.copyWith(
+                id: _uuid.v4(),
+                notebookId: newId,
+                pdfId: Value(p.pdfId == null ? null : pdfIds[p.pdfId]),
+              ),
+            );
       }
     });
     return newId;
@@ -397,66 +416,295 @@ class LibraryRepository {
   Stream<List<PageMeta>> watchPageMeta(String notebookId) {
     final p = db.pages;
     final query = db.selectOnly(p)
-      ..addColumns([p.id, p.sortIndex, p.template, p.width, p.height, p.paperColor, p.pdfPageIndex])
+      ..addColumns([
+        p.id,
+        p.sortIndex,
+        p.template,
+        p.width,
+        p.height,
+        p.paperColor,
+        p.pdfPageIndex,
+        p.pdfId,
+      ])
       ..where(p.notebookId.equals(notebookId))
       ..orderBy([OrderingTerm.asc(p.sortIndex)]);
-    return query.watch().map((rows) => [
-          for (final r in rows)
-            PageMeta(
-              id: r.read(p.id)!,
-              sortIndex: r.read(p.sortIndex)!,
-              template: r.read(p.template)!,
-              width: r.read(p.width)!,
-              height: r.read(p.height)!,
-              paperColor: r.read(p.paperColor)!,
-              pdfPageIndex: r.read(p.pdfPageIndex),
-            ),
-        ]);
+    return query.watch().map(
+      (rows) => [
+        for (final r in rows)
+          PageMeta(
+            id: r.read(p.id)!,
+            sortIndex: r.read(p.sortIndex)!,
+            template: r.read(p.template)!,
+            width: r.read(p.width)!,
+            height: r.read(p.height)!,
+            paperColor: r.read(p.paperColor)!,
+            pdfPageIndex: r.read(p.pdfPageIndex),
+            pdfId: r.read(p.pdfId),
+          ),
+      ],
+    );
   }
 
   Future<Uint8List?> loadPageStrokes(String pageId) async {
     final p = db.pages;
-    final row = await (db.selectOnly(p)
-          ..addColumns([p.strokes])
-          ..where(p.id.equals(pageId)))
-        .getSingleOrNull();
+    final row =
+        await (db.selectOnly(p)
+              ..addColumns([p.strokes])
+              ..where(p.id.equals(pageId)))
+            .getSingleOrNull();
     return row?.read(p.strokes);
   }
 
   Future<void> savePageStrokes(String pageId, Uint8List data) =>
       (db.update(db.pages)..where((p) => p.id.equals(pageId))).write(
-          PagesCompanion(strokes: Value(data), updatedAt: Value(DateTime.now())));
+        PagesCompanion(strokes: Value(data), updatedAt: Value(DateTime.now())),
+      );
 
   Future<void> touchNotebook(String id) =>
       _updateNotebook(id, NotebooksCompanion(updatedAt: Value(DateTime.now())));
 
   /// Hängt eine Seite an (Vorlage, Format und Farbe wie die letzte Seite).
   Future<String> addPage(String notebookId) async {
+    final pages = await _pagesOf(notebookId);
+    return insertPage(notebookId, index: pages.length);
+  }
+
+  Future<void> _updatePageCount(String notebookId) async {
+    final count =
+        await (db.selectOnly(db.pages)
+              ..addColumns([db.pages.id.count()])
+              ..where(db.pages.notebookId.equals(notebookId)))
+            .map((r) => r.read(db.pages.id.count()) ?? 0)
+            .getSingle();
+    await _updateNotebook(
+      notebookId,
+      NotebooksCompanion(
+        pageCount: Value(count),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<List<NotePage>> _pagesOf(String notebookId) =>
+      (db.select(db.pages)
+            ..where((p) => p.notebookId.equals(notebookId))
+            ..orderBy([(p) => OrderingTerm.asc(p.sortIndex)]))
+          .get();
+
+  /// Schreibt die Reihenfolge 0..n-1 neu.
+  Future<void> _renumber(List<String> ids) async {
+    for (var i = 0; i < ids.length; i++) {
+      await (db.update(db.pages)..where((p) => p.id.equals(ids[i]))).write(
+        PagesCompanion(sortIndex: Value(i)),
+      );
+    }
+  }
+
+  /// Fügt eine leere Seite an Position [index] ein (Format/Vorlage wie
+  /// [likePageId] bzw. wie angegeben).
+  Future<String> insertPage(
+    String notebookId, {
+    required int index,
+    String? likePageId,
+    PaperTemplate? template,
+    int? paperColor,
+  }) async {
     final id = _uuid.v4();
     await db.transaction(() async {
-      final pages = await (db.select(db.pages)
-            ..where((p) => p.notebookId.equals(notebookId))
-            ..orderBy([(p) => OrderingTerm.desc(p.sortIndex)])
-            ..limit(1))
-          .get();
-      final last = pages.isEmpty ? null : pages.first;
-      await db.into(db.pages).insert(PagesCompanion.insert(
-            id: id,
-            notebookId: notebookId,
-            sortIndex: (last?.sortIndex ?? -1) + 1,
-            template: Value(last?.template ?? PaperTemplate.lined.index),
-            width: last?.width ?? PaperFormat.a4Portrait.width,
-            height: last?.height ?? PaperFormat.a4Portrait.height,
-            paperColor: Value(last?.paperColor ?? 0xFFFFFFFF),
-            updatedAt: DateTime.now(),
-          ));
-      final count = await (db.selectOnly(db.pages)
-            ..addColumns([db.pages.id.count()])
-            ..where(db.pages.notebookId.equals(notebookId)))
-          .map((r) => r.read(db.pages.id.count()) ?? 0)
-          .getSingle();
-      await _updateNotebook(notebookId,
-          NotebooksCompanion(pageCount: Value(count), updatedAt: Value(DateTime.now())));
+      final pages = await _pagesOf(notebookId);
+      NotePage? like;
+      for (final p in pages) {
+        if (p.id == likePageId) like = p;
+      }
+      like ??= pages.isEmpty
+          ? null
+          : pages[(index - 1).clamp(0, pages.length - 1)];
+      final likeIsPdf = like?.pdfId != null;
+      await db
+          .into(db.pages)
+          .insert(
+            PagesCompanion.insert(
+              id: id,
+              notebookId: notebookId,
+              sortIndex: 0,
+              template: Value(
+                template?.index ??
+                    (likeIsPdf ? PaperTemplate.blank.index : like?.template) ??
+                    PaperTemplate.lined.index,
+              ),
+              width: like?.width ?? PaperFormat.a4Portrait.width,
+              height: like?.height ?? PaperFormat.a4Portrait.height,
+              paperColor: Value(
+                paperColor ??
+                    (likeIsPdf ? null : like?.paperColor) ??
+                    0xFFFFFFFF,
+              ),
+              updatedAt: DateTime.now(),
+            ),
+          );
+      final ids = [for (final p in pages) p.id]
+        ..insert(index.clamp(0, pages.length), id);
+      await _renumber(ids);
+      await _updatePageCount(notebookId);
+    });
+    return id;
+  }
+
+  /// Dupliziert eine Seite inklusive Tinte direkt dahinter.
+  Future<String> duplicatePage(String pageId) async {
+    final id = _uuid.v4();
+    await db.transaction(() async {
+      final page = await (db.select(
+        db.pages,
+      )..where((p) => p.id.equals(pageId))).getSingle();
+      final pages = await _pagesOf(page.notebookId);
+      await db
+          .into(db.pages)
+          .insert(page.copyWith(id: id, updatedAt: DateTime.now()));
+      final ids = [for (final p in pages) p.id];
+      ids.insert(ids.indexOf(pageId) + 1, id);
+      await _renumber(ids);
+      await _updatePageCount(page.notebookId);
+    });
+    return id;
+  }
+
+  /// Löscht eine Seite. Die letzte Seite eines Notizbuchs bleibt erhalten.
+  Future<bool> deletePage(String pageId) async {
+    return db.transaction(() async {
+      final page = await (db.select(
+        db.pages,
+      )..where((p) => p.id.equals(pageId))).getSingle();
+      final pages = await _pagesOf(page.notebookId);
+      if (pages.length <= 1) return false;
+      await (db.delete(db.pages)..where((p) => p.id.equals(pageId))).go();
+      await _renumber([
+        for (final p in pages)
+          if (p.id != pageId) p.id,
+      ]);
+      await _updatePageCount(page.notebookId);
+      return true;
+    });
+  }
+
+  /// Stellt eine gelöschte Seite wieder her (für „Widerrufen“).
+  Future<void> restorePage(NotePage page) async {
+    await db.transaction(() async {
+      final pages = await _pagesOf(page.notebookId);
+      await db.into(db.pages).insert(page);
+      final ids = [for (final p in pages) p.id]
+        ..insert(page.sortIndex.clamp(0, pages.length), page.id);
+      await _renumber(ids);
+      await _updatePageCount(page.notebookId);
+    });
+  }
+
+  Future<NotePage> getPage(String pageId) =>
+      (db.select(db.pages)..where((p) => p.id.equals(pageId))).getSingle();
+
+  Future<List<NotePage>> getPages(String notebookId) => _pagesOf(notebookId);
+
+  Future<void> reorderPages(String notebookId, List<String> orderedIds) =>
+      db.transaction(() async {
+        await _renumber(orderedIds);
+        await _updateNotebook(
+          notebookId,
+          NotebooksCompanion(updatedAt: Value(DateTime.now())),
+        );
+      });
+
+  /// Ändert Vorlage/Papierfarbe (PDF-Seiten bleiben unverändert).
+  Future<void> setPageStyle(
+    List<String> pageIds, {
+    required PaperTemplate template,
+    required int paperColor,
+  }) =>
+      (db.update(
+        db.pages,
+      )..where((p) => p.id.isIn(pageIds) & p.pdfId.isNull())).write(
+        PagesCompanion(
+          template: Value(template.index),
+          paperColor: Value(paperColor),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+  // ------------------------------------------------------------------ PDF
+
+  Future<Uint8List?> loadPdf(String pdfId) async {
+    final row = await (db.select(
+      db.pdfDocs,
+    )..where((p) => p.id.equals(pdfId))).getSingleOrNull();
+    return row?.data;
+  }
+
+  /// Hängt die Seiten eines PDFs an ein Notizbuch an (ab [atIndex], sonst ans Ende).
+  Future<void> addPdfPages(
+    String notebookId, {
+    required String name,
+    required Uint8List data,
+    required List<Size> pageSizes,
+    int? atIndex,
+  }) async {
+    await db.transaction(() async {
+      final pdfId = _uuid.v4();
+      final now = DateTime.now();
+      await db
+          .into(db.pdfDocs)
+          .insert(
+            PdfDocsCompanion.insert(
+              id: pdfId,
+              notebookId: notebookId,
+              name: name,
+              data: data,
+              createdAt: now,
+            ),
+          );
+      final pages = await _pagesOf(notebookId);
+      final ids = [for (final p in pages) p.id];
+      var at = (atIndex ?? ids.length).clamp(0, ids.length);
+      for (var i = 0; i < pageSizes.length; i++) {
+        final id = _uuid.v4();
+        await db
+            .into(db.pages)
+            .insert(
+              PagesCompanion.insert(
+                id: id,
+                notebookId: notebookId,
+                sortIndex: 0,
+                template: Value(PaperTemplate.blank.index),
+                width: pageSizes[i].width,
+                height: pageSizes[i].height,
+                pdfPageIndex: Value(i),
+                pdfId: Value(pdfId),
+                updatedAt: now,
+              ),
+            );
+        ids.insert(at++, id);
+      }
+      await _renumber(ids);
+      await _updatePageCount(notebookId);
+    });
+  }
+
+  /// Neues Notizbuch aus einem PDF.
+  Future<String> createNotebookFromPdf({
+    required String title,
+    String? folderId,
+    required Uint8List data,
+    required List<Size> pageSizes,
+    int? coverColor,
+  }) async {
+    final id = await createNotebook(
+      title: title,
+      folderId: folderId,
+      coverColor: coverColor,
+      template: PaperTemplate.blank,
+    );
+    final first = (await _pagesOf(id)).first;
+    await db.transaction(() async {
+      await (db.delete(db.pages)..where((p) => p.id.equals(first.id))).go();
+      await addPdfPages(id, name: title, data: data, pageSizes: pageSizes);
     });
     return id;
   }
@@ -476,7 +724,10 @@ class PageMeta {
     required this.height,
     required this.paperColor,
     this.pdfPageIndex,
+    this.pdfId,
   });
+
+  bool get isPdf => pdfId != null && pdfPageIndex != null;
 
   final String id;
   final int sortIndex;
@@ -485,4 +736,5 @@ class PageMeta {
   final double height;
   final int paperColor;
   final int? pdfPageIndex;
+  final String? pdfId;
 }

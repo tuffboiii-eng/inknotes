@@ -7,6 +7,7 @@ import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../data/library_repository.dart';
 import '../../data/providers.dart';
+import '../pdf/pdf_import.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../models/enums.dart';
 import 'item_actions.dart';
@@ -90,13 +91,24 @@ class _FolderViewState extends ConsumerState<FolderView> {
       MenuAction(
         label: l.importPdf,
         icon: CupertinoIcons.doc_text,
-        onSelected: () => showToast(context, l.importPdfSoon),
+        onSelected: _importPdf,
       ),
     ]);
   }
 
   Future<void> _newNotebook() async {
     final id = await showNewNotebookSheet(context, folderId: widget.folderId);
+    if (id != null && mounted) {
+      LibraryScope.of(context).openNotebook(context, id);
+    }
+  }
+
+  Future<void> _importPdf() async {
+    final id = await importPdfAsNotebook(
+      context,
+      ref,
+      folderId: widget.folderId,
+    );
     if (id != null && mounted) {
       LibraryScope.of(context).openNotebook(context, id);
     }

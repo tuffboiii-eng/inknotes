@@ -3,7 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/database.dart';
 import '../../data/library_repository.dart';
+import '../pdf/pdf_service.dart';
 import 'ink/eraser.dart';
 import 'ink/stroke.dart';
 import 'ink/stroke_renderer.dart';
@@ -86,9 +88,13 @@ class _Edit {
 
 /// Zustand eines geöffneten Notizbuchs: Seiten, Tinte, Undo/Redo, Speichern.
 class EditorController extends ChangeNotifier {
-  EditorController({required this.notebookId, required this.repo}) {
+  EditorController({required this.notebookId, required this.repo})
+    : pdfCache = PdfPageCache(repo) {
     _sub = repo.watchPageMeta(notebookId).listen(_onPages);
   }
+
+  /// Gerasterte PDF-Seiten (Hintergründe importierter PDFs).
+  final PdfPageCache pdfCache;
 
   final String notebookId;
   final LibraryRepository repo;
@@ -291,6 +297,54 @@ class EditorController extends ChangeNotifier {
   }
 
   Future<void> addPage() => repo.addPage(notebookId);
+
+  // -------------------------------------------------------- Seiten-Aktionen
+
+  Future<String> insertPage(int index, {String? likePageId}) async {
+    await flush();
+    return repo.insertPage(notebookId, index: index, likePageId: likePageId);
+  }
+
+  Future<String> duplicatePage(String pageId) async {
+    await flush();
+    return repo.duplicatePage(pageId);
+  }
+
+  /// Löscht eine Seite; liefert die gelöschte Seite für „Widerrufen“
+  /// (oder null, wenn es die letzte Seite war).
+  Future<NotePage?> deletePage(String pageId) async {
+    await flush();
+    final page = await repo.getPage(pageId);
+    final ok = await repo.deletePage(pageId);
+    if (!ok) return null;
+    _undo.removeWhere((e) => e.pageId == pageId);
+    _redo.removeWhere((e) => e.pageId == pageId);
+    notifyListeners();
+    return page;
+  }
+
+  Future<void> restorePage(NotePage page) async {
+    await repo.restorePage(page);
+    final ink = _inks[page.id];
+    if (ink != null) ink.loaded = false;
+  }
+
+  Future<void> reorder(int from, int to) async {
+    final ids = [for (final p in pages) p.id];
+    final id = ids.removeAt(from);
+    ids.insert(to.clamp(0, ids.length), id);
+    // Sofort lokal umsortieren, damit die Animation nicht springt.
+    final byId = {for (final p in pages) p.id: p};
+    pages = [for (final i in ids) byId[i]!];
+    notifyListeners();
+    await repo.reorderPages(notebookId, ids);
+  }
+
+  /// Alle Seiten mit aktuellem Inhalt (für den Export).
+  Future<List<NotePage>> pagesForExport() async {
+    await flush();
+    return repo.getPages(notebookId);
+  }
 
   @override
   void dispose() {
