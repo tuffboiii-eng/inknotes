@@ -275,5 +275,6 @@
   "fillColor": "Fill",
   "templateSmallGrid": "Small grid",
   "templateLargeGrid": "Large grid",
-  "templateWideRuled": "Wide ruled"
+  "templateWideRuled": "Wide ruled",
+  "outlineThickness": "Outline thickness"
 }

@@ -1750,6 +1750,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Weit liniert'**
   String get templateWideRuled;
+
+  /// No description provided for @outlineThickness.
+  ///
+  /// In de, this message translates to:
+  /// **'Konturstärke'**
+  String get outlineThickness;
 }
 
 class _AppLocalizationsDelegate

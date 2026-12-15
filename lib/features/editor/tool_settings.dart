@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,7 +164,10 @@ class ToolSettings {
     this.shapeFill = 0,
     this.holdToShape = true,
     this.laserColor = 0xFFFF3B30,
-    this.laserSize = 6,
+    this.laserSizes = const [4, 6, 10],
+    this.laserSizeIndex = 1,
+    this.shapeWidths = const [1.2, 2.0, 3.4],
+    this.shapeWidthIndex = 1,
     this.readOnly = false,
     this.hiddenTools = const {},
   });
@@ -221,7 +225,12 @@ class ToolSettings {
   final bool holdToShape;
 
   final int laserColor;
-  final double laserSize;
+  final List<double> laserSizes;
+  final int laserSizeIndex;
+
+  /// Konturstärken des Formen-Werkzeugs (eigene Vorgaben, getrennt vom Stift).
+  final List<double> shapeWidths;
+  final int shapeWidthIndex;
 
   /// Nur lesen: keine Eingaben auf der Seite (Zoomen/Blättern geht weiter).
   final bool readOnly;
@@ -240,6 +249,8 @@ class ToolSettings {
   double get highlighterWidth =>
       highlighterWidths[highlighterWidthIndex.clamp(0, 2)];
   double get eraserRadius => eraserSizes[eraserSizeIndex.clamp(0, 2)];
+  double get laserSize => laserSizes[laserSizeIndex.clamp(0, 2)];
+  double get shapeWidth => shapeWidths[shapeWidthIndex.clamp(0, 2)];
 
   ToolSettings copyWith({
     EditorTool? tool,
@@ -273,7 +284,10 @@ class ToolSettings {
     int? shapeFill,
     bool? holdToShape,
     int? laserColor,
-    double? laserSize,
+    List<double>? laserSizes,
+    int? laserSizeIndex,
+    List<double>? shapeWidths,
+    int? shapeWidthIndex,
     bool? readOnly,
     Set<String>? hiddenTools,
   }) => ToolSettings(
@@ -308,7 +322,10 @@ class ToolSettings {
     shapeFill: shapeFill ?? this.shapeFill,
     holdToShape: holdToShape ?? this.holdToShape,
     laserColor: laserColor ?? this.laserColor,
-    laserSize: laserSize ?? this.laserSize,
+    laserSizes: laserSizes ?? this.laserSizes,
+    laserSizeIndex: laserSizeIndex ?? this.laserSizeIndex,
+    shapeWidths: shapeWidths ?? this.shapeWidths,
+    shapeWidthIndex: shapeWidthIndex ?? this.shapeWidthIndex,
     readOnly: readOnly ?? this.readOnly,
     hiddenTools: hiddenTools ?? this.hiddenTools,
   );
@@ -345,7 +362,10 @@ class ToolSettings {
     'shapeFill': shapeFill,
     'holdToShape': holdToShape,
     'laserColor': laserColor,
-    'laserSize': laserSize,
+    'laserSizes': laserSizes,
+    'laserSizeIndex': laserSizeIndex,
+    'shapeWidths': shapeWidths,
+    'shapeWidthIndex': shapeWidthIndex,
     'readOnly': readOnly,
     'hiddenTools': hiddenTools.toList(),
   };
@@ -404,7 +424,16 @@ class ToolSettings {
       shapeFill: (j['shapeFill'] as num?)?.toInt() ?? 0,
       holdToShape: j['holdToShape'] != false,
       laserColor: (j['laserColor'] as num?)?.toInt() ?? d.laserColor,
-      laserSize: num_(j['laserSize'], 6, 2, 20),
+      // Früher gab es nur eine Lasergröße: als mittlere Vorgabe übernehmen.
+      laserSizes: j['laserSizes'] != null
+          ? doubles(j['laserSizes'], d.laserSizes)
+          : (j['laserSize'] is num
+                ? [4, num_(j['laserSize'], 6, 2, 20), 10]
+                : d.laserSizes),
+      laserSizeIndex: idx(j['laserSizeIndex'], 1, 3),
+      // Formen benutzten früher die Stiftstärken.
+      shapeWidths: doubles(j['shapeWidths'] ?? j['penWidths'], d.shapeWidths),
+      shapeWidthIndex: idx(j['shapeWidthIndex'] ?? j['penWidthIndex'], 1, 3),
       readOnly: j['readOnly'] == true,
       hiddenTools: {
         for (final e in (j['hiddenTools'] as List? ?? const [])) '$e',
@@ -435,6 +464,12 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
 
   @override
   ToolSettings build() {
+    ref.onDispose(() {
+      if (_saveTimer?.isActive ?? false) {
+        _saveTimer!.cancel();
+        _save();
+      }
+    });
     final raw = ref.watch(sharedPrefsProvider).getString(_key);
     if (raw == null) return const ToolSettings();
     try {
@@ -444,10 +479,18 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
     }
   }
 
+  Timer? _saveTimer;
+
+  /// Ändert die Einstellungen sofort; gespeichert wird kurz danach (beim
+  /// Ziehen eines Reglers nicht bei jedem Schritt).
   void update(ToolSettings Function(ToolSettings s) change) {
     state = change(state);
-    ref.read(sharedPrefsProvider).setString(_key, jsonEncode(state.toJson()));
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 250), _save);
   }
+
+  void _save() =>
+      ref.read(sharedPrefsProvider).setString(_key, jsonEncode(state.toJson()));
 
   void selectTool(EditorTool t) => update((s) => s.copyWith(tool: t));
 
@@ -522,6 +565,8 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
     (s) => switch (s.tool) {
       EditorTool.highlighter => s.copyWith(highlighterWidthIndex: i),
       EditorTool.eraser => s.copyWith(eraserSizeIndex: i),
+      EditorTool.shape => s.copyWith(shapeWidthIndex: i),
+      EditorTool.laser => s.copyWith(laserSizeIndex: i),
       _ => s.copyWith(penWidthIndex: i),
     },
   );
@@ -532,6 +577,10 @@ class ToolSettingsNotifier extends Notifier<ToolSettings> {
         return s.copyWith(highlighterWidths: [...s.highlighterWidths]..[i] = v);
       case EditorTool.eraser:
         return s.copyWith(eraserSizes: [...s.eraserSizes]..[i] = v);
+      case EditorTool.shape:
+        return s.copyWith(shapeWidths: [...s.shapeWidths]..[i] = v);
+      case EditorTool.laser:
+        return s.copyWith(laserSizes: [...s.laserSizes]..[i] = v);
       default:
         return s.copyWith(penWidths: [...s.penWidths]..[i] = v);
     }

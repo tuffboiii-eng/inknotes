@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -282,12 +284,21 @@ class EditorToolBar extends ConsumerWidget {
           (t.tool == EditorTool.pen ||
               t.tool == EditorTool.highlighter ||
               t.tool == EditorTool.shape)) {
-        final widths = isHl ? t.highlighterWidths : t.penWidths;
-        final wi = isHl ? t.highlighterWidthIndex : t.penWidthIndex;
-        final min = isHl ? 4.0 : 0.4, max = isHl ? 40.0 : 12.0;
+        final isShape = t.tool == EditorTool.shape;
+        final widths = isHl
+            ? t.highlighterWidths
+            : (isShape ? t.shapeWidths : t.penWidths);
+        final wi = isHl
+            ? t.highlighterWidthIndex
+            : (isShape ? t.shapeWidthIndex : t.penWidthIndex);
+        final min = isHl ? 2.0 : 0.3, max = isHl ? 48.0 : 16.0;
         quick.add(const SizedBox(width: 8));
         for (var i = 0; i < widths.length; i++) {
-          final d = (3 + (widths[i] - min) / (max - min) * 12).clamp(3.0, 15.0);
+          // gleiche (quadratische) Skala wie der Regler im Popover
+          final f = math.sqrt(
+            ((widths[i] - min) / (max - min)).clamp(0.0, 1.0),
+          );
+          final d = 3 + f * 12;
           quick.add(
             GestureDetector(
               onTap: () {

@@ -348,12 +348,16 @@ class DarkSlider extends StatelessWidget {
         Expanded(
           child: SliderTheme(
             data: SliderThemeData(
-              trackHeight: 4,
+              trackHeight: 6,
               activeTrackColor: EditorColors.accent,
-              inactiveTrackColor: Colors.white.withValues(alpha: 0.15),
+              inactiveTrackColor: Colors.white.withValues(alpha: 0.14),
               thumbColor: Colors.white,
-              overlayColor: EditorColors.accent.withValues(alpha: 0.18),
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
+              overlayColor: EditorColors.accent.withValues(alpha: 0.2),
+              thumbShape: const RoundSliderThumbShape(
+                enabledThumbRadius: 11,
+                elevation: 3,
+              ),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
             ),
             child: Slider(
               value: value.clamp(min, max),

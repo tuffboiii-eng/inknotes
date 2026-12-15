@@ -3,7 +3,10 @@ import 'dart:ui';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inknotes/core/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:inknotes/data/database.dart';
 import 'package:inknotes/data/library_repository.dart';
 import 'package:inknotes/features/editor/editor_controller.dart';
@@ -293,5 +296,54 @@ void main() {
     }
     rec.endRecording().dispose();
     expect(kStickers.map((s) => s.id).toSet().length, kStickers.length);
+  });
+
+  group('Größenregler', () {
+    test('jedes Werkzeug merkt sich seine eigene Größe', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final c = ProviderContainer(
+        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      );
+      final n = c.read(toolSettingsProvider.notifier);
+      for (final (tool, v) in [
+        (EditorTool.pen, 3.3),
+        (EditorTool.highlighter, 20.0),
+        (EditorTool.eraser, 25.0),
+        (EditorTool.shape, 5.5),
+        (EditorTool.laser, 12.0),
+      ]) {
+        n.selectTool(tool);
+        n.selectWidthIndex(2);
+        n.setWidthValue(2, v);
+      }
+      final t = c.read(toolSettingsProvider);
+      expect(t.penWidths[2], 3.3);
+      expect(t.highlighterWidths[2], 20);
+      expect(t.eraserSizes[2], 25);
+      expect(t.shapeWidth, 5.5);
+      expect(t.laserSize, 12);
+      // wird (verzögert) gespeichert und wieder geladen
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      c.dispose();
+      final c2 = ProviderContainer(
+        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      );
+      final t2 = c2.read(toolSettingsProvider);
+      expect(t2.shapeWidth, 5.5);
+      expect(t2.laserSize, 12);
+      expect(t2.penWidths[2], 3.3);
+      c2.dispose();
+    });
+
+    test('alte Einstellungen: Lasergröße und Formstärke übernommen', () {
+      final t = ToolSettings.fromJson({
+        'laserSize': 9,
+        'penWidths': [1.0, 2.5, 4.0],
+        'penWidthIndex': 2,
+      });
+      expect(t.laserSize, 9);
+      expect(t.shapeWidth, 4.0);
+    });
   });
 }

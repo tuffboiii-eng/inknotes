@@ -122,78 +122,272 @@ IconData shapeIcon(ShapeTool s) => switch (s) {
 
 // ------------------------------------------------------------ Bausteine
 
-/// Drei Stärke-Vorgaben als Punkte + Regler für die gewählte.
-class _WidthPresets extends ConsumerWidget {
-  const _WidthPresets({
+/// Wie die Größe eines Werkzeugs in der Vorschau gezeigt wird.
+enum SizePreview { pen, highlighter, eraser, laser, shape }
+
+/// Größenregler für alle Werkzeuge (einheitlich): Titel mit aktuellem Wert,
+/// Live-Vorschau, stufenloser Regler und drei Vorgaben. Der Regler ändert die
+/// gerade gewählte Vorgabe – so merkt sich jedes Werkzeug seine Größen.
+///
+/// Der Regler verläuft quadratisch: kleine Werte (feine Stifte) lassen sich
+/// genauso präzise einstellen wie große.
+class SizeControl extends ConsumerWidget {
+  const SizeControl({
+    super.key,
+    required this.title,
     required this.values,
     required this.index,
     required this.min,
     required this.max,
     required this.color,
-    this.square = false,
+    required this.preview,
+    this.opacity = 1,
+    this.diameter = false,
   });
 
+  final String title;
   final List<double> values;
   final int index;
   final double min;
   final double max;
   final Color color;
-  final bool square;
+  final SizePreview preview;
+  final double opacity;
+
+  /// Wert ist ein Radius, angezeigt wird der Durchmesser (Radierer).
+  final bool diameter;
+
+  static String format(double v) =>
+      v < 10 ? v.toStringAsFixed(1) : v.round().toString();
+
+  double _toT(double v) => math.sqrt(((v - min) / (max - min)).clamp(0.0, 1.0));
+  double _fromT(double t) => min + (max - min) * t * t;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final n = ref.read(toolSettingsProvider.notifier);
-    final v = values[index.clamp(0, values.length - 1)];
+    final i = index.clamp(0, values.length - 1);
+    final v = values[i];
+    final shown = diameter ? v * 2 : v;
+
+    // Punktgröße der Vorgaben: relativ zum Bereich, gut unterscheidbar.
+    double dot(double x) => 4 + 16 * _toT(x);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
+        PopoverLabel(
+          title,
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '${diameter ? 'Ø ' : ''}${format(shown)} pt',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: EditorColors.text,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ),
+        // Live-Vorschau
+        Container(
+          height: 56,
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBF8F1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: CustomPaint(
+              painter: _SizePreviewPainter(
+                kind: preview,
+                value: v,
+                color: color,
+                opacity: opacity,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        // Stufenloser Regler (Maus, Finger, Pencil)
+        SliderTheme(
+          data: SliderThemeData(
+            trackHeight: 6,
+            activeTrackColor: EditorColors.accent,
+            inactiveTrackColor: Colors.white.withValues(alpha: 0.14),
+            thumbColor: Colors.white,
+            overlayColor: EditorColors.accent.withValues(alpha: 0.2),
+            thumbShape: const RoundSliderThumbShape(
+              enabledThumbRadius: 11,
+              elevation: 3,
+            ),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
+            trackShape: const RoundedRectSliderTrackShape(),
+          ),
+          child: Slider(
+            value: _toT(v),
+            onChanged: (t) => n.setWidthValue(i, _fromT(t)),
+          ),
+        ),
+        // Vorgaben
         Row(
           children: [
-            for (var i = 0; i < values.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
+            for (var k = 0; k < values.length; k++) ...[
+              if (k > 0) const SizedBox(width: 8),
               Expanded(
                 child: ToggleChip(
-                  selected: i == index,
+                  selected: k == i,
                   width: double.infinity,
-                  onTap: () => n.selectWidthIndex(i),
-                  child: _Dot(
-                    size: (4 + (values[i] - min) / (max - min) * 18).clamp(
-                      3.0,
-                      24.0,
-                    ),
-                    color: i == index ? Colors.white : color,
-                    square: square,
+                  onTap: () => n.selectWidthIndex(k),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _Dot(
+                        size: dot(values[k]),
+                        color: k == i
+                            ? Colors.white
+                            : color.withValues(alpha: 1),
+                        square: preview == SizePreview.highlighter,
+                        ring: preview == SizePreview.eraser,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        format(diameter ? values[k] * 2 : values[k]),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           ],
         ),
-        const SizedBox(height: 4),
-        DarkSlider(
-          value: v,
-          min: min,
-          max: max,
-          label: v < 10 ? v.toStringAsFixed(1) : v.round().toString(),
-          onChanged: (x) => n.setWidthValue(index, x),
-        ),
       ],
     );
   }
 }
 
+class _SizePreviewPainter extends CustomPainter {
+  _SizePreviewPainter({
+    required this.kind,
+    required this.value,
+    required this.color,
+    required this.opacity,
+  });
+
+  final SizePreview kind;
+  final double value;
+  final Color color;
+  final double opacity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    switch (kind) {
+      case SizePreview.pen:
+      case SizePreview.highlighter:
+        final hl = kind == SizePreview.highlighter;
+        final w = value.clamp(0.4, size.height - 10);
+        final path = Path()..moveTo(24, c.dy);
+        for (var x = 24.0; x <= size.width - 24; x += 4) {
+          final y = hl
+              ? c.dy
+              : c.dy +
+                    math.sin((x - 24) / (size.width - 48) * math.pi * 2) * 10;
+          path.lineTo(x, y);
+        }
+        canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = w
+            ..strokeCap = hl ? StrokeCap.square : StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..color = color.withValues(alpha: hl ? opacity : 1),
+        );
+      case SizePreview.shape:
+        final w = value.clamp(0.4, 16.0);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: c, width: size.width * 0.5, height: 34),
+            const Radius.circular(4),
+          ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = w
+            ..color = color,
+        );
+      case SizePreview.eraser:
+        final r = value.clamp(1.0, size.height / 2 - 3);
+        canvas.drawCircle(c, r, Paint()..color = const Color(0x22000000));
+        canvas.drawCircle(
+          c,
+          r,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = const Color(0x99000000),
+        );
+      case SizePreview.laser:
+        final w = value.clamp(1.0, 24.0);
+        final path = Path()..moveTo(size.width * 0.18, c.dy + 8);
+        path.quadraticBezierTo(c.dx, c.dy - 18, size.width * 0.82, c.dy + 4);
+        Paint p(double width, Color col, [MaskFilter? m]) => Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = width
+          ..color = col
+          ..maskFilter = m;
+        canvas.drawPath(
+          path,
+          p(
+            w * 2.4,
+            color.withValues(alpha: 0.28),
+            const MaskFilter.blur(BlurStyle.normal, 4),
+          ),
+        );
+        canvas.drawPath(path, p(w, color));
+        canvas.drawPath(path, p(w * 0.35, Colors.white.withValues(alpha: 0.8)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SizePreviewPainter old) =>
+      old.value != value ||
+      old.color != color ||
+      old.kind != kind ||
+      old.opacity != opacity;
+}
+
 class _Dot extends StatelessWidget {
-  const _Dot({required this.size, required this.color, this.square = false});
+  const _Dot({
+    required this.size,
+    required this.color,
+    this.square = false,
+    this.ring = false,
+  });
   final double size;
   final Color color;
   final bool square;
+  final bool ring;
 
   @override
   Widget build(BuildContext context) => Container(
     width: square ? size * 0.7 : size,
     height: size,
     decoration: BoxDecoration(
-      color: color,
+      color: ring ? null : color,
+      border: ring ? Border.all(color: color, width: 1.5) : null,
       borderRadius: BorderRadius.circular(square ? 2 : size),
     ),
   );
@@ -280,13 +474,14 @@ class _PenPopover extends ConsumerWidget {
           ],
           onChanged: n.setPenType,
         ),
-        PopoverLabel(l.thickness),
-        _WidthPresets(
+        SizeControl(
+          title: l.thickness,
           values: t.penWidths,
           index: t.penWidthIndex,
-          min: 0.4,
-          max: 12,
+          min: 0.3,
+          max: 16,
           color: Color(t.penColor),
+          preview: SizePreview.pen,
         ),
         PopoverLabel(l.penColors),
         _ColorSlots(colors: t.penColors, index: t.penColorIndex),
@@ -324,14 +519,15 @@ class _HighlighterPopover extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        PopoverLabel(l.thickness),
-        _WidthPresets(
+        SizeControl(
+          title: l.thickness,
           values: t.highlighterWidths,
           index: t.highlighterWidthIndex,
-          min: 4,
-          max: 40,
+          min: 2,
+          max: 48,
           color: Color(t.highlighterColor),
-          square: true,
+          opacity: t.highlighterOpacity,
+          preview: SizePreview.highlighter,
         ),
         PopoverLabel(l.opacity),
         DarkSlider(
@@ -390,33 +586,15 @@ class _EraserPopover extends ConsumerWidget {
           ],
           onChanged: n.setEraserMode,
         ),
-        PopoverLabel(l.size),
-        Row(
-          children: [
-            for (var i = 0; i < t.eraserSizes.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: ToggleChip(
-                  selected: i == t.eraserSizeIndex,
-                  width: double.infinity,
-                  onTap: () => n.selectWidthIndex(i),
-                  child: Container(
-                    width: 6.0 + i * 7,
-                    height: 6.0 + i * 7,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: i == t.eraserSizeIndex
-                            ? Colors.white
-                            : EditorColors.icon,
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
+        SizeControl(
+          title: l.size,
+          values: t.eraserSizes,
+          index: t.eraserSizeIndex,
+          min: 2,
+          max: 60,
+          color: EditorColors.icon,
+          preview: SizePreview.eraser,
+          diameter: true,
         ),
         AnimatedSize(
           duration: const Duration(milliseconds: 200),
@@ -620,13 +798,14 @@ class _ShapePopover extends ConsumerWidget {
           t.shapeTool == ShapeTool.auto ? l.shapeAutoHint : l.shapeDragHint,
           style: const TextStyle(fontSize: 12.5, color: EditorColors.textMuted),
         ),
-        PopoverLabel(l.thickness),
-        _WidthPresets(
-          values: t.penWidths,
-          index: t.penWidthIndex,
-          min: 0.4,
-          max: 12,
+        SizeControl(
+          title: l.outlineThickness,
+          values: t.shapeWidths,
+          index: t.shapeWidthIndex,
+          min: 0.3,
+          max: 16,
           color: Color(t.penColor),
+          preview: SizePreview.shape,
         ),
         ColorSection(
           title: l.outline,
@@ -906,13 +1085,14 @@ class _LaserPopover extends ConsumerWidget {
               ),
           ],
         ),
-        PopoverLabel(l.size),
-        DarkSlider(
-          value: t.laserSize,
+        SizeControl(
+          title: l.size,
+          values: t.laserSizes,
+          index: t.laserSizeIndex,
           min: 2,
-          max: 16,
-          label: t.laserSize.round().toString(),
-          onChanged: (v) => n.update((s) => s.copyWith(laserSize: v)),
+          max: 24,
+          color: Color(t.laserColor),
+          preview: SizePreview.laser,
         ),
       ],
     );

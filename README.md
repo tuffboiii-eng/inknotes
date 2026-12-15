@@ -34,6 +34,9 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 - Stift: Füller, Kugelschreiber, Bleistift, Pinsel; Stärken + Feinregler; eigene Farben,
   Palette, Farbfläche mit HEX-Eingabe, zuletzt benutzte Farben, Farb-Favoriten;
   **Halten am Strichende** macht eine saubere Form daraus
+- **Größenregler** bei Stift, Textmarker, Radierer, Laserpointer und Formen: stufenloser
+  Regler (Maus, Finger, Pencil) mit Zahlenwert, Live-Vorschau und drei Vorgaben; der Regler
+  verstellt die gewählte Vorgabe, jedes Werkzeug merkt sich seine Größen
 - Textmarker: Deckkraft, gerade Linien, liegt unter der Schrift
 - Radierer: Bereich, ganze Striche oder Objekte (Bilder, Text, Formen, Sticker);
   wahlweise nur Stift oder nur Textmarker; „Seite leeren“ (widerrufbar)

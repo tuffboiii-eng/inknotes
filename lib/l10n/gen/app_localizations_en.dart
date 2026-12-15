@@ -903,4 +903,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get templateWideRuled => 'Wide ruled';
+
+  @override
+  String get outlineThickness => 'Outline thickness';
 }

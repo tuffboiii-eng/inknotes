@@ -368,5 +368,6 @@
   "fillColor": "Füllung",
   "templateSmallGrid": "Kleine Karos",
   "templateLargeGrid": "Große Karos",
-  "templateWideRuled": "Weit liniert"
+  "templateWideRuled": "Weit liniert",
+  "outlineThickness": "Konturstärke"
 }

@@ -493,7 +493,9 @@ class EditorController extends ChangeNotifier {
       color: highlighter
           ? (t.highlighterColor & 0xFFFFFF) | (hlAlpha << 24)
           : t.penColor,
-      width: highlighter ? t.highlighterWidth : t.penWidth,
+      width: highlighter
+          ? t.highlighterWidth
+          : (shape ? t.shapeWidth : t.penWidth),
       points: _activePoints!,
       hasPressure: hasPressure && !highlighter && !shape,
     );
@@ -629,14 +631,14 @@ class EditorController extends ChangeNotifier {
               a: a,
               b: b,
               color: t.penColor,
-              width: t.penWidth,
+              width: t.shapeWidth,
             )
           : ShapeElement(
               id: 'live',
               rect: Rect.fromPoints(a, b),
               kind: kind,
               strokeColor: t.penColor,
-              strokeWidth: t.penWidth,
+              strokeWidth: t.shapeWidth,
               fill: t.shapeFill,
             )
       ..update();

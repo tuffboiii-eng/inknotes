@@ -909,4 +909,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get templateWideRuled => 'Weit liniert';
+
+  @override
+  String get outlineThickness => 'Konturstärke';
 }
