@@ -1,0 +1,59 @@
+# Baut die Browser-Version von InkNotes und veröffentlicht sie auf GitHub Pages.
+# Auf dem iPad in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
+# Einmalig nötig: Repository → Settings → Pages → Source: „GitHub Actions“.
+
+name: Web-App (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Web-App bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.3"
+          cache: true
+
+      - run: flutter pub get
+
+      # Pfad = Repository-Name, z. B. https://NAME.github.io/inknotes/
+      - name: Web-Release bauen
+        run: >
+          flutter build web --release
+          --base-href "/${{ github.event.repository.name }}/"
+          --no-web-resources-cdn
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    name: Veröffentlichen
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

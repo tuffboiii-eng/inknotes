@@ -216,6 +216,30 @@ Jetzt startet InkNotes. 🎉
 
 ---
 
+## Schnell testen ohne .ipa: InkNotes als Web-App auf dem iPad
+
+Bei jedem Push auf `main` baut der Workflow **„Web-App (GitHub Pages)“** die
+Browser-Version und veröffentlicht sie unter `https://DEIN-NAME.github.io/inknotes/`.
+Sie läuft nie nach 7 Tagen ab und aktualisiert sich bei jedem Push selbst.
+
+**Einmalig einrichten:**
+1. Repository auf GitHub → **Settings** → **Pages**.
+2. Bei **Source** die Option **„GitHub Actions“** wählen.
+3. Im Tab **Actions** den Workflow **„Web-App (GitHub Pages)“** → **Run workflow**.
+   Nach etwa 5 Minuten steht im Lauf die Adresse der Web-App.
+
+**Auf dem iPad:**
+1. Die Adresse in **Safari** öffnen.
+2. **Teilen** (Quadrat mit Pfeil) → **„Zum Home-Bildschirm“** → **Hinzufügen**.
+3. InkNotes über das neue Symbol starten. Es öffnet sich ohne Safari-Leisten wie eine App.
+
+**Unterschiede zur echten App:** Die Notizen liegen im Speicher von Safari bzw. der
+Web-App (nicht in der nativen App, beide sind getrennt). Handschrifterkennung (Phase 5),
+Dateien-App und Teilen funktionieren nur eingeschränkt oder gar nicht. Löschst du das
+Web-App-Symbol oder die Safari-Websitedaten, sind die Web-Notizen weg.
+
+---
+
 ## Wichtig: Die App läuft nur 7 Tage
 
 Mit einer **kostenlosen** Apple-ID ist das Zertifikat nur **7 Tage** gültig. Danach

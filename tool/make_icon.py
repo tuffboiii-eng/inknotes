@@ -78,6 +78,7 @@ def main():
     icon.resize((192, 192), Image.LANCZOS).save(os.path.join(ROOT, "web/icons/Icon-192.png"))
     icon.resize((512, 512), Image.LANCZOS).save(os.path.join(ROOT, "web/icons/Icon-maskable-512.png"))
     icon.resize((192, 192), Image.LANCZOS).save(os.path.join(ROOT, "web/icons/Icon-maskable-192.png"))
+    icon.resize((180, 180), Image.LANCZOS).save(os.path.join(ROOT, "web/icons/apple-touch-icon.png"))
     icon.resize((32, 32), Image.LANCZOS).save(os.path.join(ROOT, "web/favicon.png"))
     icon.resize((256, 256), Image.LANCZOS).save(os.path.join(ROOT, "docs/icon-preview.png"))
 

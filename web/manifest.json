@@ -1,12 +1,12 @@
 {
-    "name": "inknotes",
-    "short_name": "inknotes",
+    "name": "InkNotes",
+    "short_name": "InkNotes",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#F2F2F7",
+    "theme_color": "#3E6FD8",
     "description": "InkNotes – handschriftliche Notizen",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
