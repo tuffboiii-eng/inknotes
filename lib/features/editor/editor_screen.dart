@@ -267,6 +267,9 @@ class _WorkspaceState extends ConsumerState<_Workspace>
 
   /// Zuletzt benutzter Stift der Stiftgruppe (Stift oder Textmarker).
   EditorTool _lastInk = EditorTool.pen;
+
+  /// Unterleiste ausgeblendet (aktives Werkzeug erneut angetippt).
+  bool _subBarHidden = false;
   final _stackKey = GlobalKey();
   final _moreKey = GlobalKey();
   final Map<ToolbarItem, GlobalKey> _toolKeys = {
@@ -588,6 +591,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     } else if (!cmd && toolKeys.containsKey(k)) {
       _closePopover();
       n.selectTool(toolKeys[k]!);
+      setState(() => _subBarHidden = false);
     } else if (!cmd && k == LogicalKeyboardKey.arrowRight) {
       _canvasKey.currentState?.nextPage();
     } else if (!cmd && k == LogicalKeyboardKey.arrowLeft) {
@@ -650,7 +654,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
 
   /// Kopfleiste: Antippen wählt das Werkzeug (die Unterleiste zeigt Arten,
   /// Stärken und Farben); erneutes Antippen des aktiven Werkzeugs blendet
-  /// seine ausführlichen Einstellungen ein bzw. aus.
+  /// die Unterleiste aus bzw. wieder ein.
   void _onToolbarItem(ToolbarItem i) {
     final t = ref.read(toolSettingsProvider);
     final key = _toolKeys[i];
@@ -667,15 +671,14 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     final ink = t.tool == EditorTool.pen || t.tool == EditorTool.highlighter;
     if (i == ToolbarItem.pen) tool = ink ? t.tool : _lastInk;
     if (t.tool == tool) {
-      final pop = popoverFor(tool);
-      if (pop == null) {
-        _closePopover();
-      } else {
-        _openPopover(pop, key);
-      }
+      // Erneut angetippt: Unterleiste aus- bzw. wieder einblenden.
+      _popover = null;
+      _popoverAnchor = null;
+      setState(() => _subBarHidden = !_subBarHidden);
       return;
     }
     _closePopover();
+    setState(() => _subBarHidden = false);
     ref.read(toolSettingsProvider.notifier).selectTool(tool);
   }
 
@@ -1108,7 +1111,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
             ],
             // Schwebende Unterleiste des Werkzeugs (über der Sperrfläche,
             // damit sie bei offenem Popover bedienbar bleibt).
-            if (!widget.collapsed)
+            if (!widget.collapsed && !_subBarHidden)
               AnimatedPositioned(
                 duration: _barDuration,
                 curve: _barCurve,

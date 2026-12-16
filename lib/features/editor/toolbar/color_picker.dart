@@ -79,8 +79,24 @@ class ColorSection extends ConsumerStatefulWidget {
   ConsumerState<ColorSection> createState() => _ColorSectionState();
 }
 
+/// Wenige Hauptfarben einer Palette (eine Reihe); der Rest liegt im Raster.
+List<int> mainColorsOf(List<int> palette) {
+  const ink = [0, 6, 12, 10, 14, 15, 17];
+  const hl = [0, 2, 4, 6, 7, 5];
+  final idx = identical(palette, kInkPalette)
+      ? ink
+      : identical(palette, kHighlighterPalette)
+      ? hl
+      : [for (var i = 0; i < palette.length && i < 8; i++) i];
+  return [
+    for (final i in idx)
+      if (i < palette.length) palette[i],
+  ];
+}
+
 class _ColorSectionState extends ConsumerState<ColorSection> {
   bool _custom = false;
+  bool _grid = false;
 
   void _pick(int c) {
     widget.onPick(c);
@@ -133,15 +149,43 @@ class _ColorSectionState extends ConsumerState<ColorSection> {
             ],
           ),
         ),
-        row(widget.palette),
-        if (t.favoriteColors.isNotEmpty) ...[
-          PopoverLabel(l.favoriteColors),
-          row(t.favoriteColors),
-        ],
-        if (t.recentColors.isNotEmpty) ...[
-          PopoverLabel(l.recentColors),
-          row(t.recentColors.take(9).toList()),
-        ],
+        // Nur ein paar Hauptfarben; alle weiteren im Raster (Symbol oben).
+        Row(
+          children: [
+            Expanded(child: row(mainColorsOf(widget.palette))),
+            _GridButton(
+              open: _grid,
+              tooltip: l.allColors,
+              onTap: () => setState(() => _grid = !_grid),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _grid
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 12),
+                    _ColorGrid(
+                      colors: widget.palette,
+                      current: current,
+                      onPick: _pick,
+                    ),
+                    if (t.favoriteColors.isNotEmpty) ...[
+                      PopoverLabel(l.favoriteColors),
+                      row(t.favoriteColors),
+                    ],
+                    if (t.recentColors.isNotEmpty) ...[
+                      PopoverLabel(l.recentColors),
+                      row(t.recentColors.take(8).toList()),
+                    ],
+                  ],
+                )
+              : const SizedBox(width: double.infinity),
+        ),
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
@@ -154,6 +198,102 @@ class _ColorSectionState extends ConsumerState<ColorSection> {
               : const SizedBox(width: double.infinity),
         ),
       ],
+    );
+  }
+}
+
+/// Knopf „alle Farben“ neben den Hauptfarben.
+class _GridButton extends StatelessWidget {
+  const _GridButton({
+    required this.open,
+    required this.tooltip,
+    required this.onTap,
+  });
+  final bool open;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: GestureDetector(
+      onTap: () {
+        Haptics.selection();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: open ? EditorColors.accentSoft : Colors.transparent,
+          border: Border.all(
+            color: open ? EditorColors.accent : Colors.white24,
+            width: 1.5,
+          ),
+        ),
+        child: Icon(
+          LucideIcons.grid3x3,
+          size: 14,
+          color: open ? EditorColors.accent : EditorColors.icon,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Alle Farben als Raster (Kacheln ohne Abstand, wie ein Farbfeld).
+class _ColorGrid extends StatelessWidget {
+  const _ColorGrid({
+    required this.colors,
+    required this.current,
+    required this.onPick,
+  });
+  final List<int> colors;
+  final int current;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    const cols = 8;
+    final rows = (colors.length / cols).ceil();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Column(
+        children: [
+          for (var r = 0; r < rows; r++)
+            Row(
+              children: [
+                for (var c = 0; c < cols; c++)
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1.25,
+                      child: r * cols + c < colors.length
+                          ? GestureDetector(
+                              onTap: () {
+                                Haptics.selection();
+                                onPick(colors[r * cols + c]);
+                              },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Color(colors[r * cols + c]),
+                                  border: colors[r * cols + c] == current
+                                      ? Border.all(
+                                          color: Colors.white,
+                                          width: 2.5,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            )
+                          : const SizedBox(),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }

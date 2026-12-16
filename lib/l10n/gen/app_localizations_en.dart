@@ -909,4 +909,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get penCategory => 'Pens';
+
+  @override
+  String get allColors => 'All colors';
 }

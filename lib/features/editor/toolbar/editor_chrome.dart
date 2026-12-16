@@ -330,6 +330,9 @@ class MainTools extends ConsumerWidget {
       _ => null,
     };
 
+    // Ausgewählt: türkises Symbol auf hellem Grund, darunter die Farbe.
+    Color tint(ToolbarItem i) => EditorColors.accentDeep;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -349,6 +352,7 @@ class MainTools extends ConsumerWidget {
                   ? l.penCategory
                   : toolbarItemLabel(l, i),
               selected: selected(i),
+              selectedIconColor: tint(i),
               badge: badge(i),
               onTap: () => onItem(i),
             ),
@@ -913,12 +917,12 @@ class _SubTileState extends State<_SubTile> {
     final sel = widget.selected;
     final bg = sel
         ? (widget.accent
-              ? EditorColors.accent.withValues(alpha: 0.9)
+              ? EditorColors.selectedLight
               : Colors.white.withValues(alpha: 0.16))
         : Colors.white.withValues(alpha: _down ? 0.14 : (_hover ? 0.07 : 0));
     final fg = !enabled
         ? EditorColors.iconMuted.withValues(alpha: 0.35)
-        : (sel && widget.accent ? Colors.white : EditorColors.icon);
+        : (sel && widget.accent ? EditorColors.accentDeep : EditorColors.icon);
     return Tooltip(
       message: widget.tooltip,
       waitDuration: const Duration(milliseconds: 600),

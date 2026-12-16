@@ -277,5 +277,6 @@
   "templateLargeGrid": "Large grid",
   "templateWideRuled": "Wide ruled",
   "outlineThickness": "Outline thickness",
-  "penCategory": "Pens"
+  "penCategory": "Pens",
+  "allColors": "All colors"
 }

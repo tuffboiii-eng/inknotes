@@ -35,8 +35,13 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
   Farben). Erneutes Antippen des gewählten Eintrags öffnet die ausführlichen
   Einstellungen, den Größenregler bzw. die Farbauswahl; Tippen daneben schließt sie
   (ohne zu zeichnen), es ist immer höchstens ein Fenster offen
+- Erneutes Antippen des aktiven Werkzeugs oben blendet die Unterleiste aus bzw. ein;
+  das ausgewählte Werkzeug ist hell hinterlegt mit türkisem Symbol
+- Farbauswahl: wenige Hauptfarben in einer Reihe, alle weiteren im Farbraster (Symbol
+  daneben), dazu Favoriten, zuletzt benutzt und eigene Farbe
 - **Glattere Tinte**: die Eingabepunkte werden mit einer Kurve durch alle gemessenen
-  Punkte verdichtet – auch schnelle Striche bleiben rund statt eckig
+  Punkte verdichtet – auch schnelle Striche bleiben rund statt eckig; der Pencil-Druck
+  wird geglättet, damit der Rand ruhig bleibt
 - Stift: Füller, Kugelschreiber, Bleistift, Pinsel; Stärken + Feinregler; eigene Farben,
   Palette, Farbfläche mit HEX-Eingabe, zuletzt benutzte Farben, Farb-Favoriten;
   **Halten am Strichende** macht eine saubere Form daraus

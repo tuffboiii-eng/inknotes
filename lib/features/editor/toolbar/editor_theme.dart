@@ -22,6 +22,12 @@ abstract final class EditorColors {
   static const textMuted = Color(0x99FFFFFF);
   static const danger = Color(0xFFFF6B5E);
 
+  /// Kräftiges Türkis für farbige Symbole auf heller Auswahl.
+  static const accentDeep = Color(0xFF16867D);
+
+  /// Hintergrund eines ausgewählten Werkzeugs (hell, Symbol farbig).
+  static const selectedLight = Color(0xF2FFFFFF);
+
   /// Warmweißes Standardpapier für neue Notizbücher.
   static const paper = 0xFFFBF8F1;
 }
@@ -49,6 +55,7 @@ class BarButton extends StatefulWidget {
     this.iconSize = EditorMetrics.iconSize,
     this.color,
     this.badge,
+    this.selectedIconColor,
   });
 
   final IconData icon;
@@ -67,6 +74,10 @@ class BarButton extends StatefulWidget {
   /// Kleiner Punkt in der Werkzeugfarbe (z. B. aktuelle Stiftfarbe).
   final Color? badge;
 
+  /// Ausgewählt: heller Grund und farbiges Symbol in dieser Farbe (statt
+  /// weißem Symbol auf Türkis).
+  final Color? selectedIconColor;
+
   @override
   State<BarButton> createState() => _BarButtonState();
 }
@@ -81,10 +92,12 @@ class _BarButtonState extends State<BarButton> {
     final fg = !enabled
         ? EditorColors.iconMuted.withValues(alpha: 0.3)
         : widget.selected
-        ? Colors.white
+        ? (widget.selectedIconColor ?? Colors.white)
         : (widget.color ?? EditorColors.icon);
     final bg = widget.selected
-        ? EditorColors.accent.withValues(alpha: 0.9)
+        ? (widget.selectedIconColor != null
+              ? EditorColors.selectedLight
+              : EditorColors.accent.withValues(alpha: 0.9))
         : widget.active
         ? Colors.white.withValues(alpha: 0.14)
         : Colors.white.withValues(alpha: _down ? 0.14 : (_hover ? 0.07 : 0));

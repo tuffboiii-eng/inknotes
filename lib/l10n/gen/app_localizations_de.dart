@@ -915,4 +915,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get penCategory => 'Stifte';
+
+  @override
+  String get allColors => 'Alle Farben';
 }

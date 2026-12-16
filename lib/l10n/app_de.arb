@@ -370,5 +370,6 @@
   "templateLargeGrid": "Große Karos",
   "templateWideRuled": "Weit liniert",
   "outlineThickness": "Konturstärke",
-  "penCategory": "Stifte"
+  "penCategory": "Stifte",
+  "allColors": "Alle Farben"
 }

@@ -99,6 +99,10 @@ Path buildStrokePath(Stroke s, {required bool complete}) {
     points = simulatePressure(points, options.size);
     hasPressure = true;
     options.simulatePressure = false;
+  } else if (hasPressure) {
+    // Gemessener Druck zittert von Punkt zu Punkt – geglättet bleibt der
+    // Rand des Strichs ruhig statt wellig.
+    points = smoothPressure(points);
   }
   final input = densifyPoints(
     points,
@@ -151,6 +155,23 @@ List<InkPoint> simulatePressure(List<InkPoint> points, double size) {
   return [
     for (var i = 0; i < points.length; i++)
       InkPoint(points[i].x, points[i].y, prev = sim(i, prev)),
+  ];
+}
+
+/// Glättet den Druck vorwärts und rückwärts (ohne Versatz entlang des
+/// Strichs); die Position der Punkte bleibt unverändert.
+List<InkPoint> smoothPressure(List<InkPoint> points, {double amount = 0.35}) {
+  if (points.length < 3) return points;
+  final p = [for (final x in points) x.pressure];
+  for (var i = 1; i < p.length; i++) {
+    p[i] = p[i - 1] + (p[i] - p[i - 1]) * amount;
+  }
+  for (var i = p.length - 2; i >= 0; i--) {
+    p[i] = p[i + 1] + (p[i] - p[i + 1]) * amount;
+  }
+  return [
+    for (var i = 0; i < points.length; i++)
+      InkPoint(points[i].x, points[i].y, p[i]),
   ];
 }
 

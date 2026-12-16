@@ -1762,6 +1762,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Stifte'**
   String get penCategory;
+
+  /// No description provided for @allColors.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Farben'**
+  String get allColors;
 }
 
 class _AppLocalizationsDelegate
