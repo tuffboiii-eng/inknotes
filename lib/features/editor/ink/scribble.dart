@@ -26,6 +26,13 @@ bool isScribble(List<Offset> pts) {
   }
   final diag = Offset(maxX - minX, maxY - minY).distance;
   if (diag < 8 || length < diag * 2.6) return false;
+  // Kritzeln ist eine zusammenhängende Bewegung: große Sprünge zwischen zwei
+  // Punkten (z. B. ein verlorenes „Stift abgehoben“) schließen es aus.
+  for (var i = 1; i < pts.length; i++) {
+    if ((pts[i] - pts[i - 1]).distance > math.max(12.0, diag * 0.45)) {
+      return false;
+    }
+  }
 
   // Hauptrichtung (Hauptachse der Punktwolke)
   cx /= pts.length;

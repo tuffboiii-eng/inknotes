@@ -93,6 +93,12 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   /// Letzte Stift-Aktivität: kurz danach (und währenddessen) sind Berührungen
   /// meist der aufliegende Handballen und werden ignoriert.
   DateTime _lastStylus = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Seite, Zeit und Position des letzten Stift-Ereignisses im laufenden
+  /// Strich (um ein verlorenes „Stift abgehoben“ des Browsers zu erkennen).
+  String? _drawPageId;
+  Duration _lastDrawTime = Duration.zero;
+  Offset _lastDrawPos = Offset.zero;
   bool get _stylusRecent =>
       DateTime.now().difference(_lastStylus) <
       const Duration(milliseconds: 900);
@@ -528,6 +534,9 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       } else {
         if (_c.editing != null) _c.endText();
         _mode = _Mode.ink;
+        _drawPageId = page.id;
+        _lastDrawTime = e.timeStamp;
+        _lastDrawPos = e.localPosition;
         final p = _pressureOf(e);
         _c.beginStroke(
           page.id,
@@ -638,6 +647,30 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
           _c.eraseTo(local, t);
         case _Mode.ink:
           final p = _pressureOf(e);
+          // Safari meldet das Abheben des Stifts nicht immer: dann kommt der
+          // nächste Buchstabe als „Bewegung“ des alten Strichs – erkennbar an
+          // einer Pause mit Sprung. Den alten Strich abschließen und einen
+          // neuen beginnen, statt beide zu verbinden.
+          final gap = e.timeStamp - _lastDrawTime;
+          final jump = (e.localPosition - _lastDrawPos).distance;
+          _lastDrawTime = e.timeStamp;
+          _lastDrawPos = e.localPosition;
+          if (!_drawIsTouch &&
+              _drawPageId != null &&
+              gap > const Duration(milliseconds: 90) &&
+              jump > 6) {
+            _holdTimer?.cancel();
+            _c.endStroke(scribbleErase: t.scribbleErase);
+            _c.beginStroke(
+              _drawPageId!,
+              InkPoint(local.dx, local.dy, p ?? 0.5),
+              t,
+              hasPressure: p != null,
+            );
+            _holdPos = e.localPosition;
+            _armHold(t);
+            return;
+          }
           _c.extendStroke(InkPoint(local.dx, local.dy, p ?? 0.5));
           if ((e.localPosition - _holdPos).distance > 4) {
             _holdPos = e.localPosition;
@@ -718,7 +751,9 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         case _Mode.erase:
           _c.endErase();
         case _Mode.ink:
-          if (cancel) {
+          // Abbruch durch den Browser (z. B. Safari beim schnellen Schreiben)
+          // verwirft nur Finger-Striche; Stift-Striche bleiben erhalten.
+          if (cancel && _drawIsTouch) {
             _c.cancelStroke();
           } else {
             final t = ref.read(toolSettingsProvider);
@@ -732,7 +767,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         case _Mode.lasso:
           if (_c.endLasso()) Haptics.light();
         case _Mode.shape:
-          if (!cancel && _c.endShapeDrag()) {
+          if ((!cancel || !_drawIsTouch) && _c.endShapeDrag()) {
             Haptics.light();
           } else if (cancel) {
             _c.live.clear();
