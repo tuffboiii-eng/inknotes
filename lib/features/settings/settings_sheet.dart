@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +8,7 @@ import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../backup/backup_section.dart';
+import '../scanner/scan_settings.dart';
 import '../library/widgets/popover_menu.dart';
 import 'customize_section.dart';
 
@@ -102,6 +104,45 @@ class _SettingsSheet extends ConsumerWidget {
                   },
                 ),
               ]),
+              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                group(l.scannerSettings, [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.scanUseSystem,
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: context.label,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              l.scanUseSystemHint,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: context.secondaryLabel,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      CupertinoSwitch(
+                        value: ref.watch(scanSettingsProvider).systemScanner,
+                        onChanged: (v) {
+                          Haptics.selection();
+                          ref
+                              .read(scanSettingsProvider.notifier)
+                              .setSystemScanner(v);
+                        },
+                      ),
+                    ],
+                  ),
+                ]),
               group(l.searchTitle, const [SearchStatusSection()]),
               group(l.backup, const [BackupSection()]),
               group(l.about, [

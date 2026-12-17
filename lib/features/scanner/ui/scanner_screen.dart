@@ -20,6 +20,7 @@ import '../cv/pipeline.dart' show kMaxCaptureSide;
 import '../cv/quad.dart';
 import '../scan_page.dart';
 import '../scan_settings.dart';
+import '../system_scanner.dart';
 import 'corner_editor.dart';
 import 'scan_review.dart';
 import 'scan_style.dart';
@@ -54,7 +55,7 @@ Future<List<ScanOutput>?> showScanner(BuildContext context) {
   );
 }
 
-enum _Mode { camera, review, corners }
+enum _Mode { waiting, camera, review, corners }
 
 enum _Hint {
   starting,
@@ -82,7 +83,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
   CameraIssue? _error;
   bool _starting = false;
   bool _multiCam = false;
-  _Mode _mode = _Mode.camera;
+  _Mode _mode = _Mode.waiting;
+
+  /// Apples Dokumentenscanner statt der eigenen Kamera (iPad-App).
+  bool _system = false;
   final List<ScanPage> _pages = [];
   int _reviewIndex = 0;
   int? _retakeIndex;
@@ -137,7 +141,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
         if (_mode == _Mode.camera && mounted) _startCamera();
       },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startCamera());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
   }
 
   @override
@@ -154,6 +158,109 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
     }
     super.dispose();
   }
+
+  // ------------------------------------------------------------ Start
+
+  /// In der iPad-App Apples Scanner (beste Qualität), sonst die eigene
+  /// Kamera mit Live-Erkennung.
+  Future<void> _begin() async {
+    final settings = ref.read(scanSettingsProvider);
+    if (settings.systemScanner && await SystemScanner.available()) {
+      if (!mounted) return;
+      _system = true;
+      await _systemScan();
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _mode = _Mode.camera);
+    await _startCamera();
+  }
+
+  /// Öffnet Apples Scanner und übernimmt die Seiten in die Prüfansicht.
+  Future<void> _systemScan({int? retake}) async {
+    final l = AppLocalizations.of(context);
+    setState(() => _mode = _Mode.waiting);
+    List<Uint8List>? shots;
+    var failed = false;
+    try {
+      shots = await SystemScanner.scan();
+    } catch (e) {
+      debugPrint('System scanner failed: $e');
+      failed = true;
+    }
+    if (!mounted) return;
+    final settings = ref.read(scanSettingsProvider);
+    final paper = ref.read(appearanceProvider).paper;
+    final added = <ScanPage>[];
+    for (final bytes in shots ?? const <Uint8List>[]) {
+      try {
+        added.add(
+          await ScanPage.fromScanned(
+            bytes,
+            filter: settings.filter,
+            paper: paper,
+          ),
+        );
+      } catch (e) {
+        debugPrint('Scanned page failed: $e');
+        failed = true;
+      }
+    }
+    if (!mounted) {
+      for (final p in added) {
+        p.dispose();
+      }
+      return;
+    }
+    if (added.isEmpty) {
+      if (failed) _showMessage(l.scanCaptureFailed);
+      if (_pages.isNotEmpty) {
+        setState(() => _mode = _Mode.review);
+      } else if (failed) {
+        // Notfalls die eigene Kamera.
+        _system = false;
+        setState(() => _mode = _Mode.camera);
+        await _startCamera();
+      } else {
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+    int index;
+    if (retake != null && retake < _pages.length) {
+      _pages[retake].dispose();
+      _pages[retake] = added.first;
+      for (final p in added.skip(1)) {
+        p.dispose();
+      }
+      index = retake;
+    } else {
+      index = _pages.length;
+      _pages.addAll(added);
+    }
+    setState(() {
+      _mode = _Mode.review;
+      _reviewIndex = index;
+    });
+  }
+
+  Widget _waitingView(AppLocalizations l) => ColoredBox(
+    key: const ValueKey('waiting'),
+    color: ScanColors.background,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CupertinoActivityIndicator(radius: 14, color: Colors.white),
+          const SizedBox(height: 14),
+          Text(
+            _system ? l.scanProcessing : l.scanStarting,
+            style: const TextStyle(color: Colors.white70, fontSize: 15),
+          ),
+        ],
+      ),
+    ),
+  );
 
   // ------------------------------------------------------------ Kamera
 
@@ -438,6 +545,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
   }
 
   Future<void> _backToCamera({int? retake}) async {
+    if (_system) {
+      await _systemScan(retake: retake);
+      return;
+    }
     setState(() {
       _mode = _Mode.camera;
       _retakeIndex = retake;
@@ -492,6 +603,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final Widget body = switch (_mode) {
+      _Mode.waiting => _waitingView(l),
       _Mode.camera => _cameraView(l),
       _Mode.review => ScanReview(
         key: const ValueKey('review'),

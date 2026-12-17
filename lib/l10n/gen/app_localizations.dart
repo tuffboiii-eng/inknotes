@@ -2122,6 +2122,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Nur Schrift'**
   String get scanFilterInk;
+
+  /// No description provided for @scannerSettings.
+  ///
+  /// In de, this message translates to:
+  /// **'Dokumentenscanner'**
+  String get scannerSettings;
+
+  /// No description provided for @scanUseSystem.
+  ///
+  /// In de, this message translates to:
+  /// **'Apple-Scanner verwenden'**
+  String get scanUseSystem;
+
+  /// No description provided for @scanUseSystemHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Beste Bildqualität mit der vollen Kamera. Aus: eigener Scanner mit blauem Rahmen.'**
+  String get scanUseSystemHint;
 }
 
 class _AppLocalizationsDelegate

@@ -1111,4 +1111,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get scanFilterInk => 'Nur Schrift';
+
+  @override
+  String get scannerSettings => 'Dokumentenscanner';
+
+  @override
+  String get scanUseSystem => 'Apple-Scanner verwenden';
+
+  @override
+  String get scanUseSystemHint =>
+      'Beste Bildqualität mit der vollen Kamera. Aus: eigener Scanner mit blauem Rahmen.';
 }

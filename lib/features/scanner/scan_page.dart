@@ -82,12 +82,38 @@ class ScanPage {
     return page;
   }
 
+  /// Seite aus Apples Dokumentenscanner: schon entzerrt und zugeschnitten,
+  /// die Ecken sind daher das ganze Bild.
+  static Future<ScanPage> fromScanned(
+    Uint8List bytes, {
+    required ScanFilter filter,
+    int paper = 0xFFFFFFFF,
+  }) async {
+    final src = await decodeImage(bytes, maxSide: kMaxScannedSide);
+    final w = src.width.toDouble(), h = src.height.toDouble();
+    final quad = Quad.fromRect(0, 0, w, h);
+    final page = ScanPage(
+      source: bytes,
+      sourceSize: ui.Size(w, h),
+      quad: quad,
+      autoQuad: quad,
+      detected: true,
+      filter: filter,
+      paper: paper,
+    );
+    page.maxDecodeSide = kMaxScannedSide;
+    await page.process(decoded: src);
+    return page;
+  }
+
+  /// Größte Seitenlänge beim Dekodieren der Aufnahme.
+  int maxDecodeSide = kMaxCaptureSide;
+
   /// Berechnet das Ergebnis neu (nach Drehen, Zuschneiden, Filterwechsel).
   Future<void> process({RgbaImage? decoded}) async {
     busy = true;
     try {
-      final src =
-          decoded ?? await decodeImage(source, maxSide: kMaxCaptureSide);
+      final src = decoded ?? await decodeImage(source, maxSide: maxDecodeSide);
       final result = await compute(_render, (src, quad, turns, filter, paper));
       jpeg = await encodeJpeg(
         result,

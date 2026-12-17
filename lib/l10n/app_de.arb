@@ -454,5 +454,8 @@
     }
   },
   "scanHintNext": "Erfasst – nächste Seite hinlegen oder auslösen",
-  "scanFilterInk": "Nur Schrift"
+  "scanFilterInk": "Nur Schrift",
+  "scannerSettings": "Dokumentenscanner",
+  "scanUseSystem": "Apple-Scanner verwenden",
+  "scanUseSystemHint": "Beste Bildqualität mit der vollen Kamera. Aus: eigener Scanner mit blauem Rahmen."
 }

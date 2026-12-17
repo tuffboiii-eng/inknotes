@@ -337,5 +337,8 @@
   "scanSaveCount": "Save ({count})",
   "scanDiscardBody": "{count, plural, =1{The scanned page will be lost.} other{The {count} scanned pages will be lost.}}",
   "scanHintNext": "Captured – place the next page or tap the shutter",
-  "scanFilterInk": "Ink only"
+  "scanFilterInk": "Ink only",
+  "scannerSettings": "Document scanner",
+  "scanUseSystem": "Use Apple scanner",
+  "scanUseSystemHint": "Best image quality using the full camera. Off: built-in scanner with the blue frame."
 }

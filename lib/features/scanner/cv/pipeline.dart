@@ -8,7 +8,11 @@ import 'raster.dart';
 import 'warp.dart';
 
 /// Längste Seite, auf die Aufnahmen begrenzt werden (Speicher, Tempo).
-const kMaxCaptureSide = 2600;
+const kMaxCaptureSide = 3264;
+
+/// Größte Seitenlänge für Seiten aus Apples Dokumentenscanner (schon
+/// entzerrt, oft höher aufgelöst).
+const kMaxScannedSide = 3600;
 
 /// Größe, auf der die Ecken nach der Aufnahme nachgeschärft werden.
 const kRefineSide = 1200;
@@ -63,7 +67,8 @@ RgbaImage renderScan(
   Quad quad, {
   int quarterTurns = 0,
   ScanFilter filter = ScanFilter.auto,
-  double maxLongSide = 3200,
+  // A4 mit 300 dpi.
+  double maxLongSide = 3508,
   int paper = 0xFFFFFFFF,
 }) {
   final size = quad.outputSize(

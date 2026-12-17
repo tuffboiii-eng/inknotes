@@ -90,6 +90,9 @@ dass nur der Stift schreibt (Finger verschieben/zoomen).
 
 **Dokumentenscanner (Arbeitsblätter abfotografieren):**
 
+- In der iPad-App wird standardmäßig Apples eingebauter Dokumentenscanner (VisionKit)
+  verwendet – volle Kameraauflösung und Apples Bildaufbereitung; danach geht es in die
+  eigene Vorschau mit allen Filtern. Abschaltbar in Einstellungen → Dokumentenscanner
 - Starten über den Scan-Knopf in der Kopfleiste, das Bild-Werkzeug („Dokument scannen“),
   das Seitenmenü oder das Menü der Seitenleiste
 - Live-Erkennung der vier Blattecken mit blauem Rahmen; hält man still und ist das Bild
