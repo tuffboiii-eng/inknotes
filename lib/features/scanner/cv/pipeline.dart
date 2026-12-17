@@ -64,6 +64,7 @@ RgbaImage renderScan(
   int quarterTurns = 0,
   ScanFilter filter = ScanFilter.auto,
   double maxLongSide = 3200,
+  int paper = 0xFFFFFFFF,
 }) {
   final size = quad.outputSize(
     maxLongSide: maxLongSide,
@@ -76,5 +77,5 @@ RgbaImage renderScan(
     size.height.round(),
   );
   final turned = rotateQuarter(flat, quarterTurns);
-  return enhanceScan(turned, filter);
+  return enhanceScan(turned, filter, paper: paper);
 }

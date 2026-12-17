@@ -2116,6 +2116,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Erfasst – nächste Seite hinlegen oder auslösen'**
   String get scanHintNext;
+
+  /// No description provided for @scanFilterInk.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur Schrift'**
+  String get scanFilterInk;
 }
 
 class _AppLocalizationsDelegate

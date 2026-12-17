@@ -19,14 +19,34 @@ enum ScanFilter {
 
   /// Nur entzerrt, sonst unverändert.
   original,
+
+  /// Nur die Schrift: Papier, Schatten und Grauschleier werden entfernt,
+  /// die Striche (in ihrer Farbe) liegen auf einem sauberen leeren Blatt.
+  inkOnly,
 }
+
+/// Reihenfolge der Filter in der Auswahl.
+const kScanFilterOrder = [
+  ScanFilter.inkOnly,
+  ScanFilter.auto,
+  ScanFilter.color,
+  ScanFilter.grayscale,
+  ScanFilter.blackWhite,
+  ScanFilter.original,
+];
 
 /// Wendet [filter] auf das entzerrte Blatt an. Inhalte (Handschrift, Druck,
 /// Formeln, Zeichnungen) bleiben erhalten – es wird nur die Beleuchtung
 /// ausgeglichen und der Kontrast verbessert.
-RgbaImage enhanceScan(RgbaImage src, ScanFilter filter) {
+/// [paper] (ARGB) ist die Blattfarbe für [ScanFilter.inkOnly].
+RgbaImage enhanceScan(
+  RgbaImage src,
+  ScanFilter filter, {
+  int paper = 0xFFFFFFFF,
+}) {
   if (filter == ScanFilter.original) return src;
   final norm = _normalizeIllumination(src);
+  if (filter == ScanFilter.inkOnly) return _inkOnly(norm, paper);
   final f = filter == ScanFilter.auto ? autoFilterFor(norm) : filter;
   return switch (f) {
     ScanFilter.color => _color(norm),
@@ -261,4 +281,74 @@ RgbaImage _blackWhite(RgbaImage norm) {
     out[j + 3] = 255;
   }
   return RgbaImage(w, h, out);
+}
+
+/// Löst die Schrift vom Papier: jede Stelle bekommt eine Deckkraft aus
+/// Dunkelheit und Farbsättigung, einzelne Störpixel fallen weg, dünne
+/// Striche werden leicht verstärkt; die Tinte (kräftiger, in ihrer Farbe)
+/// wird dann auf ein leeres Blatt in [paper] gesetzt.
+RgbaImage _inkOnly(RgbaImage norm, int paper) {
+  final w = norm.width, h = norm.height, s = norm.data;
+  final n = w * h;
+  final a = Float32List(n);
+  for (var i = 0, j = 0; i < n; i++, j += 4) {
+    final r = s[j], g = s[j + 1], b = s[j + 2];
+    final d = 255 - luma(r, g, b);
+    final sat = math.max(r, math.max(g, b)) - math.min(r, math.min(g, b));
+    final v = math.max(d, sat * 0.9);
+    final t = ((v - 12) / (70 - 12)).clamp(0.0, 1.0);
+    a[i] = t * t * (3 - 2 * t);
+  }
+  // Rand des Blatts (Papierkante, Tischreste) ausblenden.
+  final m = math.max(2, (math.max(w, h) * 0.008).round());
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      if (x < m || y < m || x >= w - m || y >= h - m) a[y * w + x] = 0;
+    }
+  }
+  // Störpixel entfernen und dünne Striche leicht verstärken.
+  final out = Float32List(n);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final i = y * w + x;
+      var neighbors = 0;
+      var maxA = 0.0;
+      for (var dy = -1; dy <= 1; dy++) {
+        final yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (var dx = -1; dx <= 1; dx++) {
+          final xx = x + dx;
+          if ((dx == 0 && dy == 0) || xx < 0 || xx >= w) continue;
+          final v = a[yy * w + xx];
+          if (v > 0.12) neighbors++;
+          if (v > maxA) maxA = v;
+        }
+      }
+      var v = a[i];
+      if (neighbors == 0 || (neighbors < 2 && v < 0.4)) {
+        v = 0;
+      } else {
+        v = math.max(v, 0.5 * maxA);
+      }
+      out[i] = v;
+    }
+  }
+  final pr = (paper >> 16) & 0xFF, pg = (paper >> 8) & 0xFF, pb = paper & 0xFF;
+  final res = Uint8List(n * 4);
+  for (var i = 0, j = 0; i < n; i++, j += 4) {
+    final t = out[i];
+    if (t <= 0) {
+      res[j] = pr;
+      res[j + 1] = pg;
+      res[j + 2] = pb;
+    } else {
+      // Tinte kräftiger machen, Farbton bleibt.
+      double ink(int c) => (255 - (255 - c) * 1.6).clamp(0, 255).toDouble();
+      res[j] = (t * ink(s[j]) + (1 - t) * pr).round();
+      res[j + 1] = (t * ink(s[j + 1]) + (1 - t) * pg).round();
+      res[j + 2] = (t * ink(s[j + 2]) + (1 - t) * pb).round();
+    }
+    res[j + 3] = 255;
+  }
+  return RgbaImage(w, h, res);
 }

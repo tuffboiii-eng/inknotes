@@ -1101,4 +1101,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanHintNext =>
       'Captured – place the next page or tap the shutter';
+
+  @override
+  String get scanFilterInk => 'Ink only';
 }

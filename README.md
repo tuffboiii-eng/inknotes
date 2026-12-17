@@ -95,7 +95,9 @@ dass nur der Stift schreibt (Finger verschieben/zoomen).
 - Live-Erkennung der vier Blattecken mit blauem Rahmen; hält man still und ist das Bild
   scharf und hell genug, löst die Kamera automatisch aus (abschaltbar: „Auto/Manuell“)
 - Entzerrung mit geschätztem echten Seitenverhältnis (auch schräg fotografiert → A4),
-  Filter Auto / Farbe / Graustufen / Schwarzweiß / Original mit Schatten-Ausgleich
+  Filter „Nur Schrift“ (Standard: nur die Striche in ihrer Farbe auf einem sauberen,
+  leeren Blatt in der eingestellten Papierfarbe), Auto / Farbe / Graustufen /
+  Schwarzweiß / Original, jeweils mit Schatten-Ausgleich
 - Vorschau: drehen, Ecken anpassen, neu aufnehmen, löschen, Reihenfolge per Ziehen,
   Original durch langes Drücken vergleichen; mehrere Seiten auf einmal
 - Jede Seite wird als eigene Seite hinter der aktuellen eingefügt (wie ein PDF-Hintergrund)

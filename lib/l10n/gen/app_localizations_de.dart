@@ -1108,4 +1108,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get scanHintNext => 'Erfasst – nächste Seite hinlegen oder auslösen';
+
+  @override
+  String get scanFilterInk => 'Nur Schrift';
 }

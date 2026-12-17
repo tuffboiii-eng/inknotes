@@ -14,6 +14,7 @@ String scanFilterLabel(AppLocalizations l, ScanFilter f) => switch (f) {
   ScanFilter.grayscale => l.scanFilterGray,
   ScanFilter.blackWhite => l.scanFilterBW,
   ScanFilter.original => l.scanFilterOriginal,
+  ScanFilter.inkOnly => l.scanFilterInk,
 };
 
 /// Prüfansicht: Seiten ansehen, verbessern, drehen, zuschneiden, neu
@@ -247,7 +248,7 @@ class _ScanReviewState extends State<ScanReview> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              for (final f in ScanFilter.values)
+              for (final f in kScanFilterOrder)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: GestureDetector(

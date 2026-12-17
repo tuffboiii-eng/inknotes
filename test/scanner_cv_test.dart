@@ -294,6 +294,38 @@ void main() {
       expect(out.data[o] - out.data[o + 1], greaterThan(60));
     });
 
+    test(
+      'Nur Schrift: leeres Blatt in Papierfarbe, Schrift und Rot bleiben',
+      () {
+        final src = shadowed();
+        const paper = 0xFFFBF6EA;
+        final out = enhanceScan(src, ScanFilter.inkOnly, paper: paper);
+        // Papier überall exakt in Blattfarbe – auch im Schatten.
+        for (final (x, y) in const [(10, 400), (290, 10), (150, 5), (5, 210)]) {
+          final o = (y * 300 + x) * 4;
+          expect(
+            [out.data[o], out.data[o + 1], out.data[o + 2]],
+            [0xFB, 0xF6, 0xEA],
+            reason: '($x, $y)',
+          );
+        }
+        final text = stat(out, (x, y) {
+          final py = y / 420, px = x / 300;
+          final line = (py * 30) % 1;
+          return py > 0.1 &&
+              py < 0.9 &&
+              px > 0.12 &&
+              px < 0.88 &&
+              line > 0.5 &&
+              line < 0.57 &&
+              (px * 14).floor() % 3 != 0;
+        });
+        expect(text, lessThan(110));
+        final o = ((0.315 * 420).round() * 300 + (0.27 * 300).round()) * 4;
+        expect(out.data[o] - out.data[o + 1], greaterThan(60));
+      },
+    );
+
     test('Original bleibt unverändert', () {
       final src = shadowed();
       expect(identical(enhanceScan(src, ScanFilter.original), src), isTrue);

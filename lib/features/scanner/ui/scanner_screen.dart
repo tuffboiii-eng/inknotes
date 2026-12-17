@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/appearance.dart';
 import '../../../core/haptics.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../pdf/pdf_service.dart' show pickImage;
@@ -341,6 +342,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
         liveQuad: liveQuad,
         liveAspect: aspect,
         filter: settings.filter,
+        paper: ref.read(appearanceProvider).paper,
       );
       if (!mounted) {
         page.dispose();
@@ -387,7 +389,11 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
       _hint = _Hint.processing;
     });
     try {
-      final page = await ScanPage.fromCapture(bytes, filter: settings.filter);
+      final page = await ScanPage.fromCapture(
+        bytes,
+        filter: settings.filter,
+        paper: ref.read(appearanceProvider).paper,
+      );
       if (!mounted) return;
       final retake = _retakeIndex;
       int index;

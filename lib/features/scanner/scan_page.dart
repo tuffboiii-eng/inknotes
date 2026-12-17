@@ -21,7 +21,11 @@ class ScanPage {
     required this.autoQuad,
     required this.detected,
     required this.filter,
+    this.paper = 0xFFFFFFFF,
   });
+
+  /// Blattfarbe für „Nur Schrift“.
+  final int paper;
 
   static int _ids = 0;
   final int id = _ids++;
@@ -53,6 +57,7 @@ class ScanPage {
     Quad? liveQuad,
     double? liveAspect,
     required ScanFilter filter,
+    int paper = 0xFFFFFFFF,
   }) async {
     final src = await decodeImage(bytes, maxSide: kMaxCaptureSide);
     // Nur übernehmen, wenn Aufnahme und Live-Bild denselben Ausschnitt zeigen.
@@ -71,6 +76,7 @@ class ScanPage {
       autoQuad: quad,
       detected: detected,
       filter: filter,
+      paper: paper,
     );
     await page.process(decoded: src);
     return page;
@@ -82,10 +88,12 @@ class ScanPage {
     try {
       final src =
           decoded ?? await decodeImage(source, maxSide: kMaxCaptureSide);
-      final result = await compute(_render, (src, quad, turns, filter));
+      final result = await compute(_render, (src, quad, turns, filter, paper));
       jpeg = await encodeJpeg(
         result,
-        quality: filter == ScanFilter.blackWhite ? 92 : 88,
+        quality: filter == ScanFilter.blackWhite || filter == ScanFilter.inkOnly
+            ? 92
+            : 88,
       );
       resultSize = ui.Size(result.width.toDouble(), result.height.toDouble());
       final old = preview;
@@ -117,5 +125,5 @@ class ScanPage {
 (Quad, bool) _locate((RgbaImage, Quad?) a) =>
     locateDocument(a.$1, liveNormalized: a.$2);
 
-RgbaImage _render((RgbaImage, Quad, int, ScanFilter) a) =>
-    renderScan(a.$1, a.$2, quarterTurns: a.$3, filter: a.$4);
+RgbaImage _render((RgbaImage, Quad, int, ScanFilter, int) a) =>
+    renderScan(a.$1, a.$2, quarterTurns: a.$3, filter: a.$4, paper: a.$5);

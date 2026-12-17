@@ -5,7 +5,10 @@ import 'cv/enhance.dart';
 
 /// Einstellungen des Scanners (lokal gespeichert).
 class ScanSettings {
-  const ScanSettings({this.autoCapture = true, this.filter = ScanFilter.auto});
+  const ScanSettings({
+    this.autoCapture = true,
+    this.filter = ScanFilter.inkOnly,
+  });
 
   /// Automatisch auslösen, sobald ein Blatt ruhig erkannt ist.
   final bool autoCapture;
@@ -18,7 +21,7 @@ class ScanSettingsNotifier extends Notifier<ScanSettings> {
   @override
   ScanSettings build() {
     final p = ref.watch(sharedPrefsProvider);
-    final f = p.getInt('scanner.filter') ?? 0;
+    final f = p.getInt('scanner.filter') ?? ScanFilter.inkOnly.index;
     return ScanSettings(
       autoCapture: p.getBool('scanner.autoCapture') ?? true,
       filter: ScanFilter.values[f.clamp(0, ScanFilter.values.length - 1)],

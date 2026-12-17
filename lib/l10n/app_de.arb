@@ -453,5 +453,6 @@
       }
     }
   },
-  "scanHintNext": "Erfasst – nächste Seite hinlegen oder auslösen"
+  "scanHintNext": "Erfasst – nächste Seite hinlegen oder auslösen",
+  "scanFilterInk": "Nur Schrift"
 }
