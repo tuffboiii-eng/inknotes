@@ -353,7 +353,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   double get _minScale => _fitScale;
-  double get _maxScale => _fitScale * 8;
+  double get _maxScale => _fitScale * 20;
 
   void _resetView() {
     _initialized = true;
