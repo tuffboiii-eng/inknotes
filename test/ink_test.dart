@@ -52,4 +52,26 @@ void main() {
     expect(r!.length, 2);
     expect(r.every((s) => s.points.every((p) => (p.x - 50).abs() > 5)), isTrue);
   });
+
+  test('Radierer: Bereich entfernt nur die berührte Stelle', () {
+    // Lange gerade Linie mit nur zwei Punkten.
+    final s = Stroke(
+      tool: InkTool.pen,
+      penType: PenType.fountain,
+      color: 0xFF000000,
+      width: 2,
+      points: const [InkPoint(0, 10, 0.5), InkPoint(200, 10, 0.5)],
+      hasPressure: false,
+    );
+    final r = erasePartial([s], const Offset(100, 0), const Offset(100, 20), 4);
+    expect(r, isNotNull);
+    expect(r!.length, 2);
+    final left = r.first.points.last.x, right = r.last.points.first.x;
+    // Lücke ≈ Radierer + Strichbreite, nicht mehr.
+    expect(left, greaterThan(100 - 4 - 1 - 2));
+    expect(right, lessThan(100 + 4 + 1 + 2));
+    // Keine aufgeblähten Punktlisten: Original- plus Schnittpunkte.
+    expect(r.first.points.length, lessThanOrEqualTo(2));
+    expect(r.last.points.length, lessThanOrEqualTo(2));
+  });
 }

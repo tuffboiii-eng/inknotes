@@ -327,7 +327,7 @@ class _LivePainter extends CustomPainter {
         path.lineTo(p.dx, p.dy);
       }
       if (t.points.length == 1) {
-        path.lineTo(t.points.first.dx + 0.1, t.points.first.dy);
+        path.lineTo(t.points.first.dx + 0.1 / t.scale, t.points.first.dy);
       }
       final c = Color(t.color);
       // Leuchtender Rand + heller Kern
@@ -339,7 +339,7 @@ class _LivePainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = t.size * 2.4
           ..color = c.withValues(alpha: 0.28 * o)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 / t.scale),
       );
       canvas.drawPath(
         path,

@@ -145,7 +145,7 @@ class ToolSettings {
     this.highlighterWidthIndex = 1,
     this.highlighterOpacity = 0.4,
     this.highlighterStraight = false,
-    this.eraserMode = EraserMode.stroke,
+    this.eraserMode = EraserMode.area,
     this.eraserSizes = const [6, 14, 30],
     this.eraserSizeIndex = 1,
     this.erasePen = true,
@@ -350,6 +350,7 @@ class ToolSettings {
     'hlOpacity': highlighterOpacity,
     'hlStraight': highlighterStraight,
     'eraserMode': eraserMode.index,
+    'eraserV2': true,
     'eraserSizes': eraserSizes,
     'eraserSizeIndex': eraserSizeIndex,
     'erasePen': erasePen,
@@ -406,8 +407,15 @@ class ToolSettings {
       highlighterWidthIndex: idx(j['hlWidthIndex'], 1, 3),
       highlighterOpacity: num_(j['hlOpacity'], 0.4, 0.15, 0.8),
       highlighterStraight: j['hlStraight'] == true,
-      eraserMode:
-          EraserMode.values[idx(j['eraserMode'], 0, EraserMode.values.length)],
+      // Früher war „ganze Striche“ voreingestellt – einmalig auf den
+      // Bereichs-Radierer umstellen, danach gilt die eigene Wahl.
+      eraserMode: j['eraserV2'] == true
+          ? EraserMode.values[idx(
+              j['eraserMode'],
+              EraserMode.area.index,
+              EraserMode.values.length,
+            )]
+          : EraserMode.area,
       eraserSizes: doubles(j['eraserSizes'], d.eraserSizes),
       eraserSizeIndex: idx(j['eraserSizeIndex'], 1, 3),
       erasePen: j['erasePen'] != false,

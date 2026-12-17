@@ -631,7 +631,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       _modeTravel = 0;
       if (t.tool == EditorTool.laser) {
         _mode = _Mode.laser;
-        _c.beginLaser(page.id, local, t);
+        _c.beginLaser(page.id, local, t, scale: _scale / _fitScale);
       } else if (e.kind == PointerDeviceKind.invertedStylus ||
           t.tool == EditorTool.eraser) {
         _mode = _Mode.erase;

@@ -253,6 +253,25 @@ void main() {
       expect(c.canUndo, isFalse);
     });
 
+    test('Laserpointer bleibt beim Zoomen gleich groß', () {
+      final t = const ToolSettings().copyWith(tool: EditorTool.laser);
+      c.beginLaser(pageId, const Offset(10, 10), t, scale: 4);
+      c.endLaser();
+      final trail = c.live.laser.last;
+      // Auf der Seite ein Viertel so breit → auf dem Bildschirm gleich groß.
+      expect(trail.size * 4, closeTo(t.laserSize, 1e-9));
+    });
+
+    test('Radierer: früher gespeichertes „ganze Striche“ wird Bereich', () {
+      final old = ToolSettings.fromJson({'eraserMode': 0});
+      expect(old.eraserMode, EraserMode.area);
+      final mine = ToolSettings.fromJson(
+        const ToolSettings().copyWith(eraserMode: EraserMode.stroke).toJson(),
+      );
+      expect(mine.eraserMode, EraserMode.stroke);
+      expect(const ToolSettings().eraserMode, EraserMode.area);
+    });
+
     test('Seite drehen und Lesezeichen', () async {
       final before = c.pages.first;
       await repo.rotatePage(pageId);

@@ -79,26 +79,39 @@ List<Stroke>? erasePartial(
       result.add(s);
       continue;
     }
-    final r = radius + s.width * 0.35;
+    // Nur was der Radierer wirklich berührt: Kreis plus halbe Strichbreite.
+    final r = radius + s.width * 0.5;
     final r2 = r * r;
     bool inside(InkPoint p) =>
         centers.any((c) => (p.offset - c).distanceSquared <= r2);
 
     // Punkte verdichten, damit auch lange gerade Segmente sauber getrennt werden.
-    final dense = _densify(s.points, radius * 0.5);
+    // Feine Abstände, damit die Lücke nicht größer wird als der Radierer.
+    final dense = _densify(s.points, (radius * 0.2).clamp(0.4, 1.5));
+    final orig = Set<InkPoint>.identity()..addAll(s.points);
     final pieces = <List<InkPoint>>[];
     var current = <InkPoint>[];
     var removedAny = false;
+    // Nur Originalpunkte und die neuen Schnittkanten behalten.
+    void flush() {
+      if (current.isEmpty) return;
+      pieces.add([
+        for (var i = 0; i < current.length; i++)
+          if (i == 0 || i == current.length - 1 || orig.contains(current[i]))
+            current[i],
+      ]);
+      current = <InkPoint>[];
+    }
+
     for (final p in dense) {
       if (inside(p)) {
         removedAny = true;
-        if (current.length > 1) pieces.add(current);
-        current = <InkPoint>[];
+        flush();
       } else {
         current.add(p);
       }
     }
-    if (current.length > 1) pieces.add(current);
+    flush();
     if (!removedAny) {
       result.add(s);
       continue;

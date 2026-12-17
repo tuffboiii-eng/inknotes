@@ -183,10 +183,17 @@ class LiveInk extends ChangeNotifier {
 
 /// Eine Spur des Laserpointers (nur Anzeige, wird nie gespeichert).
 class LaserTrail {
-  LaserTrail(this.pageId, this.color, this.size);
+  LaserTrail(this.pageId, this.color, double screenSize, {this.scale = 1})
+    : size = screenSize / scale;
   final String pageId;
   final int color;
+
+  /// Strichbreite in Seitenkoordinaten (auf dem Bildschirm immer gleich
+  /// groß, egal wie weit hineingezoomt ist).
   final double size;
+
+  /// Zoomfaktor beim Start der Spur.
+  final double scale;
   final List<Offset> points = [];
   DateTime? ended;
 
@@ -708,8 +715,11 @@ class EditorController extends ChangeNotifier {
 
   LaserTrail? _laser;
 
-  void beginLaser(String pageId, Offset p, ToolSettings t) {
-    final trail = LaserTrail(pageId, t.laserColor, t.laserSize)..points.add(p);
+  /// [scale] ist der aktuelle Zoom: der Laser bleibt auf dem Bildschirm
+  /// gleich groß.
+  void beginLaser(String pageId, Offset p, ToolSettings t, {double scale = 1}) {
+    final trail = LaserTrail(pageId, t.laserColor, t.laserSize, scale: scale)
+      ..points.add(p);
     _laser = trail;
     live.laser.add(trail);
     live.update();
@@ -718,7 +728,7 @@ class EditorController extends ChangeNotifier {
   void extendLaser(Offset p) {
     final t = _laser;
     if (t == null) return;
-    if ((t.points.last - p).distance < 0.8) return;
+    if ((t.points.last - p).distance < 0.8 / t.scale) return;
     t.points.add(p);
     live.update();
   }
