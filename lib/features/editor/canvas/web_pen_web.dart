@@ -20,6 +20,7 @@ abstract final class WebPen {
   static final _listeners = <PenListener>[];
   static bool _installed = false;
   static bool _down = false;
+  static DateTime _upAt = DateTime.fromMillisecondsSinceEpoch(0);
   static Offset _last = Offset.zero;
   static double _lastPressure = 0.5;
   static Duration _lastTime = Duration.zero;
@@ -53,8 +54,22 @@ abstract final class WebPen {
       _emitEvent(PenPhase.down, e);
     });
     on('pointermove', (e) {
-      if (!_down) return;
-      final list = e.getCoalescedEvents().toDart;
+      if (!_down) {
+        // Aufsetzen verpasst, der Stift drückt aber schon (Druck > 0):
+        // Strich trotzdem beginnen. Kurz nach dem Abheben nachgereichte
+        // Bewegungen zählen nicht, sonst entstünden Punkte.
+        final sinceUp = DateTime.now().difference(_upAt);
+        if (e.pressure <= 0 || sinceUp < const Duration(milliseconds: 80)) {
+          return;
+        }
+        _down = true;
+        _host = null;
+        _emitEvent(PenPhase.down, e);
+        return;
+      }
+      final list = (e as JSObject).has('getCoalescedEvents')
+          ? e.getCoalescedEvents().toDart
+          : const <web.PointerEvent>[];
       if (list.isEmpty) {
         _emitEvent(PenPhase.move, e);
       } else {
@@ -64,34 +79,18 @@ abstract final class WebPen {
       }
     });
     on('pointerup', (e) {
+      _upAt = DateTime.now();
       if (!_down) return;
       _down = false;
       _emitEvent(PenPhase.up, e);
     });
     on('pointercancel', (e) {
+      _upAt = DateTime.now();
       if (!_down) return;
       _down = false;
       // Safari bricht Stift-Striche manchmal ab; der Strich bleibt erhalten.
       _emit(PenPhase.up, _last, _lastPressure, _lastTime);
     });
-    // Sicherheitsnetz: Safari meldet den Pencil zusätzlich als Touch.
-    void touchEnd(web.Event e) {
-      if (!_down) return;
-      final touches = (e as web.TouchEvent).changedTouches;
-      for (var i = 0; i < touches.length; i++) {
-        final t = touches.item(i);
-        if (t == null) continue;
-        final type = (t as JSObject).getProperty<JSAny?>('touchType'.toJS);
-        if (type.dartify() == 'stylus') {
-          _down = false;
-          _emit(PenPhase.up, _last, _lastPressure, _lastTime);
-          return;
-        }
-      }
-    }
-
-    web.window.addEventListener('touchend', touchEnd.toJS, opts);
-    web.window.addEventListener('touchcancel', touchEnd.toJS, opts);
   }
 
   static void _emitEvent(
