@@ -758,7 +758,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
           final jump = (e.localPosition - _lastDrawPos).distance;
           _lastDrawTime = e.timeStamp;
           _lastDrawPos = e.localPosition;
+          // (Im Browser liest [WebPen] Aufsetzen und Abheben direkt – wie
+          // beim Finger ist diese Schätzung dort nicht nötig.)
           if (!_drawIsTouch &&
+              !WebPen.supported &&
               _drawPageId != null &&
               gap > const Duration(milliseconds: 90) &&
               jump > 6) {
