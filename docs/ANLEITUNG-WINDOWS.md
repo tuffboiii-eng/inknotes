@@ -110,10 +110,11 @@ Beim ersten `git push` öffnet sich ein Browserfenster zur GitHub-Anmeldung.
 > git push -u origin main
 > ```
 
-### B2. Der Build startet automatisch
+### B2. Den Build starten
 
-Bei **jedem Push** startet der Workflow **„Build iOS (.ipa)“**
-(Datei `.github/workflows/build-ios.yml`). Du kannst ihn auch von Hand starten:
+Der Workflow **„Build iOS (.ipa)“** (Datei `.github/workflows/build-ios.yml`) läuft
+**nur, wenn du ihn startest** – Änderungen testest du vorher in der Web-App. So startest
+du ihn (oder lässt ihn von Claude starten):
 
 1. Auf GitHub im Repository oben auf den Tab **Actions** klicken.
 2. Links **„Build iOS (.ipa)“** auswählen.
@@ -145,6 +146,12 @@ Runner“ abgebrochen. Dann hilft Codemagic (kostenlos, 500 Mac-Minuten pro Mona
 Wenn du ein Zahlungsmittel angeben sollst: Für den kostenlosen Tarif ist das nicht nötig.
 
 ### B3. Die .ipa herunterladen
+
+Jeder erfolgreiche Build erscheint als **Release** (rechts auf der Startseite des
+Repositorys unter **Releases**, Name „InkNotes ipa-…“). Dort liegt **InkNotes.ipa**
+direkt zum Download, ohne ZIP.
+
+Alternativ über Actions:
 
 1. Tab **Actions**, den neuesten erfolgreichen Lauf (grüner Haken) anklicken.
 2. Ganz unten unter **Artifacts** auf **InkNotes-ipa** klicken. Es wird eine ZIP-Datei

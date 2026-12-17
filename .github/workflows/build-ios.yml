@@ -4,15 +4,19 @@
 
 name: Build iOS (.ipa)
 
+# Nur auf Wunsch (Actions-Tab → „Run workflow“ oder per API) – getestet
+# wird vorher in der Web-App.
 on:
-  push:            # bei jedem Push auf jeden Branch
-  workflow_dispatch: # manuell über „Run workflow“ im Actions-Tab
+  workflow_dispatch:
     inputs:
       runner:
         description: "macOS-Runner (bei langen Wartezeiten einen anderen wählen)"
         type: choice
         default: macos-15-intel
         options: [macos-15-intel, macos-latest, macos-15, macos-26]
+
+permissions:
+  contents: write # für das GitHub-Release mit der .ipa
 
 concurrency:
   group: build-ios-${{ github.ref }}
@@ -80,3 +84,14 @@ jobs:
           path: InkNotes.ipa
           retention-days: 30
           if-no-files-found: error
+
+      - name: Als GitHub-Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="ipa-${{ github.run_number }}"
+          gh release create "$tag" InkNotes.ipa \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "InkNotes ${tag} ($(date -u +%Y-%m-%d))" \
+            --notes "Unsignierte .ipa, gebaut aus ${GITHUB_SHA::7}. Mit Sideloadly signieren und installieren."
