@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/haptics.dart';
 import '../editor_controller.dart';
 import '../ink/stroke.dart';
+import '../ink/stroke_renderer.dart' show pencilPressureCurve;
 import '../tool_settings.dart';
 import 'page_view.dart';
 import 'selection_menu.dart';
@@ -558,7 +559,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     final max = e.pressureMax;
     final min = e.pressureMin;
     if (max <= min) return null;
-    return ((e.pressure - min) / (max - min)).clamp(0.05, 1.0);
+    return pencilPressureCurve((e.pressure - min) / (max - min));
   }
 
   void _onPointerDown(PointerDownEvent e) {

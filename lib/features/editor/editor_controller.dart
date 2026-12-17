@@ -491,6 +491,7 @@ class EditorController extends ChangeNotifier {
     final shape = t.tool == EditorTool.shape;
     _straight = highlighter && t.highlighterStraight;
     _snapped = false;
+    _lineSnap = false;
     _activePoints = [p];
     final hlAlpha = (t.highlighterOpacity * 255).round().clamp(26, 230);
     _active = Stroke(
@@ -516,13 +517,24 @@ class EditorController extends ChangeNotifier {
   bool _straight = false;
   bool _snapped = false;
 
+  /// Nach dem Einrasten zur Linie folgt das Ende dem Stift (Gummiband).
+  bool _lineSnap = false;
+
   void extendStroke(InkPoint p) {
     final pts = _activePoints;
     if (pts == null || _snapped) return;
     if (_straight) {
       // Gerader Textmarker: Anfang → aktueller Punkt (fein unterteilt).
       final a = pts.first;
-      final d = Offset(p.x - a.x, p.y - a.y);
+      var d = Offset(p.x - a.x, p.y - a.y);
+      if (_lineSnap && d.distance > 0) {
+        // Fast waagerecht/senkrecht/diagonal → exakt einrasten.
+        final ang = math.atan2(d.dy, d.dx);
+        final snap = (ang / (math.pi / 4)).round() * (math.pi / 4);
+        if ((ang - snap).abs() < 0.07) {
+          d = Offset(math.cos(snap), math.sin(snap)) * d.distance;
+        }
+      }
       final n = (d.distance / 4).ceil().clamp(1, 400);
       pts
         ..clear()
@@ -597,7 +609,9 @@ class EditorController extends ChangeNotifier {
   ShapeKind? snapActiveStroke() {
     final s = _active;
     final pts = _activePoints;
-    if (s == null || pts == null || _snapped || pts.length < 6) return null;
+    if (s == null || pts == null || _snapped || _lineSnap || pts.length < 6) {
+      return null;
+    }
     if (s.tool == InkTool.highlighter) return null;
     // Kleine Striche (Buchstaben beim Schreiben) nie in Formen umwandeln.
     final b = Rect.fromPoints(pts.first.offset, pts.first.offset);
@@ -606,9 +620,25 @@ class EditorController extends ChangeNotifier {
       box = box.expandToInclude(Rect.fromCircle(center: p.offset, radius: 0));
     }
     if (box.longestSide < 28) return null;
-    final shape = recognizeShape([for (final p in pts) p.offset]);
-    if (shape == null) return null;
-    _snapped = true;
+    var shape = recognizeShape([for (final p in pts) p.offset]);
+    // Keine Form erkannt, aber ein offener Strich: wird zur geraden Linie.
+    if (shape == null) {
+      final a = pts.first.offset, b = pts.last.offset;
+      var len = 0.0;
+      for (var i = 1; i < pts.length; i++) {
+        len += (pts[i].offset - pts[i - 1].offset).distance;
+      }
+      if ((b - a).distance < math.max(24, len * 0.3)) return null;
+      shape = RecognizedShape(ShapeKind.line, [a, b]);
+    }
+    final line = shape.kind == ShapeKind.line;
+    if (line) {
+      // Gerade Linie; das Ende folgt beim Weiterziehen dem Stift.
+      _lineSnap = true;
+      _straight = true;
+    } else {
+      _snapped = true;
+    }
     final points = [for (final o in shape.points) InkPoint(o.dx, o.dy, 0.5)];
     _activePoints = points;
     _active = Stroke(
@@ -773,33 +803,16 @@ class EditorController extends ChangeNotifier {
     final ink = _inks[pageId]!;
     final from = _eraseLast ?? p;
     final r = t.eraserRadius;
-    if (t.eraserMode == EraserMode.object) {
-      // Objekt-Radierer: Bilder, Textfelder, Formen, Sticker.
-      final hit = Rect.fromPoints(from, p).inflate(r);
-      final keep = [
-        for (final e in ink.elements)
-          if (!_elementHit(e, hit)) e,
-      ];
-      if (keep.length != ink.elements.length) ink.setElements(keep);
-    } else {
-      bool erasable(Stroke s) =>
-          s.tool == InkTool.highlighter ? t.eraseHighlighter : t.erasePen;
-      final all = ink.strokes;
-      final target = [
-        for (final s in all)
-          if (erasable(s)) s,
-      ];
-      final result = t.eraserMode == EraserMode.stroke
-          ? eraseWholeStrokes(target, from, p, r)
-          : erasePartial(target, from, p, r);
-      if (result != null) {
-        ink.setStrokes([
-          for (final s in all)
-            if (!erasable(s)) s,
-          ...result,
-        ]);
-      }
-    }
+    // Ein Radierer für alles: Striche und Textmarker nur an der berührten
+    // Stelle, Objekte (Bilder, Textfelder, Formen, Sticker) bei Berührung.
+    final hit = Rect.fromPoints(from, p).inflate(r);
+    final keep = [
+      for (final e in ink.elements)
+        if (!_elementHit(e, hit)) e,
+    ];
+    if (keep.length != ink.elements.length) ink.setElements(keep);
+    final result = erasePartial(ink.strokes, from, p, r);
+    if (result != null) ink.setStrokes(result);
     _eraseLast = p;
     live
       ..eraserCenter = p

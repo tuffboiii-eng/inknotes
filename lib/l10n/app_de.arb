@@ -457,5 +457,6 @@
   "scanFilterInk": "Nur Schrift",
   "scannerSettings": "Dokumentenscanner",
   "scanUseSystem": "Apple-Scanner verwenden",
-  "scanUseSystemHint": "Beste Bildqualität mit der vollen Kamera. Aus: eigener Scanner mit blauem Rahmen."
+  "scanUseSystemHint": "Beste Bildqualität mit der vollen Kamera. Aus: eigener Scanner mit blauem Rahmen.",
+  "eraserAllHint": "Radiert alles, was er berührt: Striche nur an der berührten Stelle, Textmarker, Formen, Texte, Bilder und Sticker."
 }

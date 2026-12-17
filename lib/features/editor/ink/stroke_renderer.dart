@@ -9,6 +9,13 @@ import 'stroke.dart';
 /// „smoothing“): klein = sehr feiner Umriss ohne sichtbare Kanten.
 const _outlineDetail = 0.12;
 
+/// Kennlinie für den Stiftdruck (0…1). Normales Schreiben mit dem Apple
+/// Pencil liegt nur bei etwa 0,2–0,3 des Maximums; die Wurzel hebt das auf
+/// eine mittlere Strichbreite, festes Aufdrücken macht den Strich deutlich
+/// dicker, ganz leichtes Schreiben dünner.
+double pencilPressureCurve(double raw) =>
+    math.sqrt(raw.clamp(0.0, 1.0)).clamp(0.05, 1.0);
+
 /// Glättungs- und Druckparameter je Stiftart (ähnlich echten Stiften).
 StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
   final simulate = !s.hasPressure;
@@ -35,7 +42,7 @@ StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
       return switch (s.penType) {
         PenType.ballpoint => StrokeOptions(
           size: s.width,
-          thinning: 0.18,
+          thinning: 0.3,
           smoothing: _outlineDetail,
           streamline: 0.45,
           simulatePressure: simulate,
@@ -60,7 +67,7 @@ StrokeOptions strokeOptions(Stroke s, {required bool complete}) {
         ),
         PenType.pencil => StrokeOptions(
           size: s.width,
-          thinning: 0.4,
+          thinning: 0.5,
           smoothing: _outlineDetail,
           streamline: 0.35,
           simulatePressure: simulate,

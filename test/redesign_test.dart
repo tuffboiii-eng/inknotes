@@ -15,6 +15,7 @@ import 'package:inknotes/features/editor/editor_controller.dart';
 import 'package:inknotes/features/editor/elements/page_element.dart';
 import 'package:inknotes/features/editor/elements/stickers.dart';
 import 'package:inknotes/features/editor/ink/scribble.dart';
+import 'package:inknotes/features/editor/ink/shape_recognizer.dart';
 import 'package:inknotes/features/editor/ink/stroke.dart';
 import 'package:inknotes/features/editor/ink/stroke_renderer.dart';
 import 'package:inknotes/features/editor/tool_settings.dart';
@@ -158,6 +159,26 @@ void main() {
       expect(c.ink(pageId).strokes.single.tool, InkTool.shape);
     });
 
+    test('Halten macht eine wackelige Linie gerade, Ende folgt dem Stift', () {
+      // Leicht gebogener, offener Strich (keine erkennbare Form).
+      final pts = [
+        for (var i = 0; i <= 40; i++)
+          Offset(20 + i * 6.0, 100 + math.sin(i / 40 * math.pi) * 30),
+      ];
+      draw(pts, end: false);
+      expect(c.snapActiveStroke(), ShapeKind.line);
+      // Weiterziehen: das Ende folgt, die Linie bleibt gerade (waagerecht
+      // eingerastet).
+      c.extendStroke(const InkPoint(320, 102, 0.5));
+      c.endStroke();
+      final s = c.ink(pageId).strokes.single;
+      expect(s.points.first.x, closeTo(20, 0.01));
+      expect(s.points.last.x, closeTo(320, 1));
+      for (final q in s.points) {
+        expect(q.y, closeTo(100, 0.5));
+      }
+    });
+
     test('Textmarker: Deckkraft im Alphakanal, gerade Linie', () {
       final t = const ToolSettings().copyWith(
         tool: EditorTool.highlighter,
@@ -180,33 +201,29 @@ void main() {
       }
     });
 
-    test('Radierer-Filter schont Stift bzw. Textmarker', () {
+    test('Ein Radierer für alles: nur die berührte Stelle', () {
       draw(line(const Offset(10, 100), const Offset(300, 100)));
       draw(
         line(const Offset(10, 200), const Offset(300, 200)),
         t: const ToolSettings().copyWith(tool: EditorTool.highlighter),
       );
-      final t = const ToolSettings().copyWith(
-        tool: EditorTool.eraser,
-        eraserMode: EraserMode.stroke,
-        erasePen: false,
-      );
+      final t = const ToolSettings().copyWith(tool: EditorTool.eraser);
       c.beginErase(pageId, const Offset(150, 50), t);
       c.eraseTo(const Offset(150, 250), t);
       c.endErase();
       final left = c.ink(pageId).strokes;
-      expect(left.length, 1);
-      expect(left.single.tool, InkTool.pen);
+      // Beide Linien in zwei Teile geteilt, nichts komplett gelöscht.
+      expect(left.where((s) => s.tool == InkTool.pen), hasLength(2));
+      expect(left.where((s) => s.tool == InkTool.highlighter), hasLength(2));
+      c.undo();
+      expect(c.ink(pageId).strokes, hasLength(2));
     });
 
     test('Objekt-Radierer entfernt Sticker, Widerrufen holt ihn zurück', () {
       c.insertSticker(pageId, 'star');
       c.clearSelection();
       final el = c.ink(pageId).elements.single;
-      final t = const ToolSettings().copyWith(
-        tool: EditorTool.eraser,
-        eraserMode: EraserMode.object,
-      );
+      final t = const ToolSettings().copyWith(tool: EditorTool.eraser);
       c.beginErase(pageId, el.rect.center, t);
       c.eraseTo(el.rect.center + const Offset(5, 5), t);
       c.endErase();

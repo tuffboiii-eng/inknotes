@@ -2140,6 +2140,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Beste Bildqualität mit der vollen Kamera. Aus: eigener Scanner mit blauem Rahmen.'**
   String get scanUseSystemHint;
+
+  /// No description provided for @eraserAllHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Radiert alles, was er berührt: Striche nur an der berührten Stelle, Textmarker, Formen, Texte, Bilder und Sticker.'**
+  String get eraserAllHint;
 }
 
 class _AppLocalizationsDelegate

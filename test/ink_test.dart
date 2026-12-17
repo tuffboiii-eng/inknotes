@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inknotes/features/editor/ink/eraser.dart';
 import 'package:inknotes/features/editor/ink/stroke.dart';
+import 'package:inknotes/features/editor/ink/stroke_renderer.dart';
 
 Stroke line(double y, {InkTool tool = InkTool.pen}) => Stroke(
   tool: tool,
@@ -74,4 +75,37 @@ void main() {
     expect(r.first.points.length, lessThanOrEqualTo(2));
     expect(r.last.points.length, lessThanOrEqualTo(2));
   });
+
+  test('Aufdrücken: mehr Druck gibt einen dickeren Strich', () {
+    double thickness(double pressure) {
+      final s = Stroke(
+        tool: InkTool.pen,
+        penType: PenType.fountain,
+        color: 0xFF000000,
+        width: 3,
+        points: [
+          for (var x = 0.0; x <= 200; x += 4)
+            InkPoint(x, 50, pencilPressureCurve(pressure)),
+        ],
+        hasPressure: true,
+      );
+      // Breite in der Mitte des Strichs.
+      final path = buildStrokePath(s, complete: true);
+      var top = 50.0;
+      for (var y = 50.0; y > 30; y -= 0.05) {
+        if (!path.contains(Offset(100, y))) break;
+        top = y;
+      }
+      return (50 - top) * 2;
+    }
+
+    final light = thickness(0.08), normal = thickness(0.25);
+    final hard = thickness(0.9);
+    expect(normal, greaterThan(light * 1.2));
+    expect(hard, greaterThan(normal * 1.2));
+    // Normaler Schreibdruck landet in der Mitte der Kennlinie.
+    expect(pencilPressureCurve(0.25), closeTo(0.5, 0.01));
+  });
+
+
 }

@@ -711,28 +711,17 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
 
   List<Widget> _eraser(ToolSettings t) {
     final l = AppLocalizations.of(context);
-    final modes = [
-      (EraserMode.area, LucideIcons.eraser, l.eraserArea),
-      (EraserMode.stroke, LucideIcons.spline, l.eraserStroke),
-      (EraserMode.object, LucideIcons.shapes, l.eraserObject),
-    ];
     return [
-      for (final (m, icon, label) in modes)
-        _SubTile(
-          key: _k('mode${m.name}'),
-          tooltip: label,
-          selected: t.eraserMode == m,
-          accent: true,
-          onTap: () {
-            if (t.eraserMode == m) {
-              _open(EditorPopover.eraser, 'mode${m.name}');
-            } else {
-              widget.onClose();
-              _n.setEraserMode(m);
-            }
-          },
-          child: Icon(icon),
-        ),
+      // Ein Radierer für alles: Striche (nur die berührte Stelle),
+      // Textmarker und Objekte.
+      _SubTile(
+        key: _k('eraser'),
+        tooltip: l.toolEraser,
+        selected: true,
+        accent: true,
+        onTap: () => _open(EditorPopover.eraser, 'eraser'),
+        child: const Icon(LucideIcons.eraser),
+      ),
       const _SubSep(),
       ..._widths(
         values: t.eraserSizes,

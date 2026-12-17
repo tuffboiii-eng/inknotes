@@ -1121,4 +1121,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get scanUseSystemHint =>
       'Beste Bildqualität mit der vollen Kamera. Aus: eigener Scanner mit blauem Rahmen.';
+
+  @override
+  String get eraserAllHint =>
+      'Radiert alles, was er berührt: Striche nur an der berührten Stelle, Textmarker, Formen, Texte, Bilder und Sticker.';
 }

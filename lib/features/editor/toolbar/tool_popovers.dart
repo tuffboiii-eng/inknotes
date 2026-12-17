@@ -694,21 +694,10 @@ class _EraserPopover extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = ref.watch(toolSettingsProvider);
-    final n = ref.read(toolSettingsProvider.notifier);
-    final inkMode = t.eraserMode != EraserMode.object;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        DarkSegmented<EraserMode>(
-          value: t.eraserMode,
-          items: [
-            (EraserMode.area, LucideIcons.eraser, l.eraserArea),
-            (EraserMode.stroke, LucideIcons.spline, l.eraserStroke),
-            (EraserMode.object, LucideIcons.shapes, l.eraserObject),
-          ],
-          onChanged: n.setEraserMode,
-        ),
         SizeControl(
           title: l.size,
           values: t.eraserSizes,
@@ -719,48 +708,12 @@ class _EraserPopover extends ConsumerWidget {
           preview: SizePreview.eraser,
           diameter: true,
         ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          child: inkMode
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PopoverLabel(l.erases),
-                    DarkSwitchRow(
-                      icon: LucideIcons.pen,
-                      label: l.erasePen,
-                      value: t.erasePen,
-                      onChanged: (v) => n.update(
-                        (s) => s.copyWith(
-                          erasePen: v,
-                          eraseHighlighter: v ? s.eraseHighlighter : true,
-                        ),
-                      ),
-                    ),
-                    DarkSwitchRow(
-                      icon: LucideIcons.highlighter,
-                      label: l.toolHighlighter,
-                      value: t.eraseHighlighter,
-                      onChanged: (v) => n.update(
-                        (s) => s.copyWith(
-                          eraseHighlighter: v,
-                          erasePen: v ? s.erasePen : true,
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    l.eraserObjectHint,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: EditorColors.textMuted,
-                    ),
-                  ),
-                ),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            l.eraserAllHint,
+            style: const TextStyle(fontSize: 13, color: EditorColors.textMuted),
+          ),
         ),
         _gap(12),
         _ActionRow(
