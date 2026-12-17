@@ -14,6 +14,7 @@ import '../tool_settings.dart';
 import 'page_view.dart';
 import 'selection_menu.dart';
 import 'text_editor_box.dart';
+import 'web_pen.dart';
 
 enum _Mode { ink, erase, lasso, move, resize, rotate, text, shape, laser }
 
@@ -168,6 +169,99 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   void initState() {
     super.initState();
     _c.addListener(_onControllerChanged);
+    if (WebPen.supported) WebPen.add(_onWebPen);
+  }
+
+  // ---- Stift im Browser ---------------------------------------------------
+  // Im Browser kommt der Pencil direkt aus den DOM-Ereignissen (siehe
+  // [WebPen]); Flutters eigene Stift-Ereignisse ignoriert die Leinwand dann.
+  final _listenerKey = GlobalKey();
+  static int _webPenSeq = 0x40000000;
+  int? _webPen;
+  Offset _webPenLast = Offset.zero;
+
+  bool _fromFlutterStylus(PointerEvent e) => WebPen.supported && _isStylus(e);
+
+  void _onWebPen(PenSample s) {
+    if (!mounted) return;
+    final box = _listenerKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return;
+    final local = box.globalToLocal(s.position);
+    final pointer = _webPen;
+    switch (s.phase) {
+      case PenPhase.down:
+        if (pointer != null) {
+          _handleUp(
+            PointerUpEvent(
+              pointer: pointer,
+              kind: PointerDeviceKind.stylus,
+              timeStamp: s.timeStamp,
+              position: _webPenLast,
+            ),
+          );
+          _webPen = null;
+        }
+        // Nur wenn der Stift wirklich auf der Leinwand aufsetzt (nicht auf
+        // Leisten oder geöffneten Menüs darüber).
+        final result = HitTestResult();
+        WidgetsBinding.instance.hitTestInView(
+          result,
+          s.position,
+          View.of(context).viewId,
+        );
+        if (!result.path.any((entry) => entry.target == box)) return;
+        final id = _webPenSeq++;
+        _webPen = id;
+        _webPenLast = local;
+        _handleDown(
+          PointerDownEvent(
+            pointer: id,
+            kind: PointerDeviceKind.stylus,
+            timeStamp: s.timeStamp,
+            position: local,
+            buttons: kPrimaryButton,
+            pressure: s.pressure,
+            pressureMin: 0,
+            pressureMax: 1,
+          ),
+        );
+      case PenPhase.move:
+        if (pointer == null) return;
+        final delta = local - _webPenLast;
+        _webPenLast = local;
+        _handleMove(
+          PointerMoveEvent(
+            pointer: pointer,
+            kind: PointerDeviceKind.stylus,
+            timeStamp: s.timeStamp,
+            position: local,
+            delta: delta,
+            buttons: kPrimaryButton,
+            pressure: s.pressure,
+            pressureMin: 0,
+            pressureMax: 1,
+          ),
+        );
+      case PenPhase.up:
+      case PenPhase.cancel:
+        if (pointer == null) return;
+        _webPen = null;
+        _handleUp(
+          s.phase == PenPhase.up
+              ? PointerUpEvent(
+                  pointer: pointer,
+                  kind: PointerDeviceKind.stylus,
+                  timeStamp: s.timeStamp,
+                  position: local,
+                )
+              : PointerCancelEvent(
+                  pointer: pointer,
+                  kind: PointerDeviceKind.stylus,
+                  timeStamp: s.timeStamp,
+                  position: local,
+                ),
+        );
+    }
   }
 
   @override
@@ -188,6 +282,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
 
   @override
   void dispose() {
+    if (WebPen.supported) WebPen.remove(_onWebPen);
     _c.removeListener(_onControllerChanged);
     _holdTimer?.cancel();
     _ticker.dispose();
@@ -457,6 +552,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _onPointerDown(PointerDownEvent e) {
+    if (!_fromFlutterStylus(e)) _handleDown(e);
+  }
+
+  void _handleDown(PointerDownEvent e) {
     _ticker.stop();
     _jump.stop();
     final t = ref.read(toolSettingsProvider);
@@ -636,6 +735,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _onPointerMove(PointerMoveEvent e) {
+    if (!_fromFlutterStylus(e)) _handleMove(e);
+  }
+
+  void _handleMove(PointerMoveEvent e) {
     if (_isStylus(e)) _lastStylus = DateTime.now();
     if (e.pointer == _drawPointer) {
       final world = _toWorld(e.localPosition);
@@ -735,6 +838,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _onPointerUp(PointerEvent e) {
+    if (!_fromFlutterStylus(e)) _handleUp(e);
+  }
+
+  void _handleUp(PointerEvent e) {
     if (_isStylus(e)) _lastStylus = DateTime.now();
     if (e.pointer == _drawPointer) {
       _finishDrawing(cancel: e is PointerCancelEvent, at: e.localPosition);
@@ -1056,6 +1163,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         );
 
         return Listener(
+          key: _listenerKey,
           behavior: HitTestBehavior.opaque,
           onPointerDown: _onPointerDown,
           onPointerMove: _onPointerMove,
