@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -141,7 +140,7 @@ class _ColorSectionState extends ConsumerState<ColorSection> {
               ),
               const SizedBox(width: 4),
               _MiniIcon(
-                icon: LucideIcons.pipette,
+                icon: LucideIcons.rainbow,
                 tooltip: l.customColor,
                 color: _custom ? EditorColors.accent : null,
                 onTap: () => setState(() => _custom = !_custom),
@@ -327,7 +326,9 @@ class _MiniIcon extends StatelessWidget {
   );
 }
 
-/// Eigene Farbe: Sättigung/Helligkeit-Fläche, Farbton-Leiste, HEX-Feld.
+/// Eigene Farbe: ein Regenbogenfeld (links nach rechts die Farbtöne, oben
+/// hell, unten dunkel) und daneben eine Graustufen-Leiste. Antippen oder
+/// Ziehen wählt die Farbe – ohne Zahlenwerte.
 class CustomColorPicker extends StatefulWidget {
   const CustomColorPicker({
     super.key,
@@ -343,236 +344,179 @@ class CustomColorPicker extends StatefulWidget {
 }
 
 class _CustomColorPickerState extends State<CustomColorPicker> {
-  late HSVColor _hsv = HSVColor.fromColor(Color(widget.color));
-  late final _hex = TextEditingController(text: _hexOf(widget.color));
+  static const _height = 168.0;
+  static const _greyWidth = 26.0;
+  static const _gap = 8.0;
 
-  static String _hexOf(int c) =>
-      (c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+  late int _color = widget.color | 0xFF000000;
+
+  /// Gewählte Stelle (relativ 0…1) und ob sie in der Grau-Leiste liegt.
+  late Offset _pos;
+  late bool _grey;
+
+  @override
+  void initState() {
+    super.initState();
+    _locate(_color);
+  }
+
+  void _locate(int color) {
+    final hsl = HSLColor.fromColor(Color(color));
+    _grey = hsl.saturation < 0.15;
+    _pos = Offset(_grey ? 0.5 : hsl.hue / 360, 1 - hsl.lightness);
+  }
 
   @override
   void didUpdateWidget(CustomColorPicker old) {
     super.didUpdateWidget(old);
-    if (old.color != widget.color &&
-        _hsv.toColor().toARGB32() != widget.color) {
-      _hsv = HSVColor.fromColor(Color(widget.color));
-      _hex.text = _hexOf(widget.color);
+    if (old.color != widget.color && (widget.color | 0xFF000000) != _color) {
+      _color = widget.color | 0xFF000000;
+      _locate(_color);
     }
   }
 
-  @override
-  void dispose() {
-    _hex.dispose();
-    super.dispose();
+  static int _rainbow(double x, double y) => HSLColor.fromAHSL(
+    1,
+    (x * 360).clamp(0, 359.9),
+    1,
+    (1 - y).clamp(0.0, 1.0),
+  ).toColor().toARGB32();
+
+  static int _greyAt(double y) {
+    final v = ((1 - y).clamp(0.0, 1.0) * 255).round();
+    return 0xFF000000 | (v << 16) | (v << 8) | v;
   }
 
-  void _set(HSVColor hsv, {bool commit = false}) {
-    setState(() => _hsv = hsv);
-    final c = hsv.toColor().toARGB32() | 0xFF000000;
-    _hex.text = _hexOf(c);
+  void _at(Offset p, double width, {bool commit = false}) {
+    final rainbowW = width - _greyWidth - _gap;
+    final y = (p.dy / _height).clamp(0.0, 1.0);
+    final int c;
+    if (p.dx > rainbowW + _gap / 2) {
+      _grey = true;
+      _pos = Offset(0.5, y);
+      c = _greyAt(y);
+    } else {
+      _grey = false;
+      final x = (p.dx / rainbowW).clamp(0.0, 1.0);
+      _pos = Offset(x, y);
+      c = _rainbow(x, y);
+    }
+    setState(() => _color = c);
     if (commit) widget.onChanged(c);
-  }
-
-  void _svAt(Offset p, Size size, {bool commit = false}) {
-    final s = (p.dx / size.width).clamp(0.0, 1.0);
-    final v = 1 - (p.dy / size.height).clamp(0.0, 1.0);
-    _set(_hsv.withSaturation(s).withValue(v), commit: commit);
-  }
-
-  void _hueAt(Offset p, double width, {bool commit = false}) {
-    _set(_hsv.withHue((p.dx / width).clamp(0.0, 1.0) * 359.9), commit: commit);
-  }
-
-  void _submitHex(String v) {
-    final cleaned = v.replaceAll('#', '').trim();
-    if (cleaned.length != 6) return;
-    final parsed = int.tryParse(cleaned, radix: 16);
-    if (parsed == null) return;
-    final c = 0xFF000000 | parsed;
-    setState(() => _hsv = HSVColor.fromColor(Color(c)));
-    widget.onChanged(c);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, c) {
-            final size = Size(c.maxWidth, 140);
-            return GestureDetector(
-              onPanDown: (d) => _svAt(d.localPosition, size),
-              onPanUpdate: (d) => _svAt(d.localPosition, size),
-              onPanEnd: (_) => _set(_hsv, commit: true),
-              onTapUp: (d) => _svAt(d.localPosition, size, commit: true),
-              child: CustomPaint(size: size, painter: _SvPainter(_hsv)),
-            );
-          },
-        ),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, c) => GestureDetector(
-            onPanDown: (d) => _hueAt(d.localPosition, c.maxWidth),
-            onPanUpdate: (d) => _hueAt(d.localPosition, c.maxWidth),
-            onPanEnd: (_) => _set(_hsv, commit: true),
-            onTapUp: (d) => _hueAt(d.localPosition, c.maxWidth, commit: true),
-            child: CustomPaint(
-              size: Size(c.maxWidth, 22),
-              painter: _HuePainter(_hsv.hue),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        return GestureDetector(
+          onPanDown: (d) => _at(d.localPosition, w),
+          onPanUpdate: (d) => _at(d.localPosition, w),
+          onPanEnd: (_) => widget.onChanged(_color),
+          onTapUp: (d) => _at(d.localPosition, w, commit: true),
+          child: CustomPaint(
+            size: Size(w, _height),
+            painter: _RainbowPainter(
+              pos: _pos,
+              grey: _grey,
+              color: Color(_color),
+              greyWidth: _greyWidth,
+              gap: _gap,
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: _hsv.toColor(),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: Colors.white24),
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              '#',
-              style: TextStyle(color: EditorColors.textMuted, fontSize: 16),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: TextField(
-                controller: _hex,
-                style: const TextStyle(
-                  color: EditorColors.text,
-                  fontSize: 15,
-                  letterSpacing: 1,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F#]')),
-                  LengthLimitingTextInputFormatter(7),
-                ],
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: true,
-                  fillColor: Colors.black.withValues(alpha: 0.25),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 9,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(9),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                onChanged: (v) {
-                  if (v.replaceAll('#', '').length == 6) _submitHex(v);
-                },
-                onSubmitted: _submitHex,
-              ),
-            ),
-          ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
-class _SvPainter extends CustomPainter {
-  _SvPainter(this.hsv);
-  final HSVColor hsv;
+class _RainbowPainter extends CustomPainter {
+  _RainbowPainter({
+    required this.pos,
+    required this.grey,
+    required this.color,
+    required this.greyWidth,
+    required this.gap,
+  });
+  final Offset pos;
+  final bool grey;
+  final Color color;
+  final double greyWidth;
+  final double gap;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(10),
+    final rainbow = Rect.fromLTWH(
+      0,
+      0,
+      size.width - greyWidth - gap,
+      size.height,
     );
+    final greyRect = Rect.fromLTWH(
+      rainbow.right + gap,
+      0,
+      greyWidth,
+      size.height,
+    );
+    // Regenbogen: Farbtöne waagrecht, oben weiß, Mitte rein, unten schwarz.
     canvas.save();
-    canvas.clipRRect(r);
-    final hue = HSVColor.fromAHSV(1, hsv.hue, 1, 1).toColor();
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = LinearGradient(colors: [Colors.white, hue])
-            .createShader(Offset.zero & size),
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(rainbow, const Radius.circular(12)),
     );
     canvas.drawRect(
-      Offset.zero & size,
+      rainbow,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            for (var h = 0; h <= 360; h += 30)
+              HSLColor.fromAHSL(
+                1,
+                h.toDouble().clamp(0, 359.9),
+                1,
+                0.5,
+              ).toColor(),
+          ],
+        ).createShader(rainbow),
+    );
+    canvas.drawRect(
+      rainbow,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.transparent, Colors.black],
-        ).createShader(Offset.zero & size),
+          colors: [
+            Colors.white,
+            Color(0x00FFFFFF),
+            Color(0x00000000),
+            Colors.black,
+          ],
+          stops: [0, 0.5, 0.5, 1],
+        ).createShader(rainbow),
     );
     canvas.restore();
-    final p = Offset(
-      hsv.saturation * size.width,
-      (1 - hsv.value) * size.height,
-    );
-    canvas.drawCircle(
-      p,
-      9,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = Colors.white,
-    );
-    canvas.drawCircle(
-      p,
-      10.5,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.black38,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SvPainter old) => old.hsv != hsv;
-}
-
-class _HuePainter extends CustomPainter {
-  _HuePainter(this.hue);
-  final double hue;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(size.height / 2),
-    );
+    // Graustufen
     canvas.drawRRect(
-      r,
+      RRect.fromRectAndRadius(greyRect, const Radius.circular(10)),
       Paint()
-        ..shader = LinearGradient(
-          colors: [
-            for (var h = 0; h <= 360; h += 60)
-              HSVColor.fromAHSV(
-                1,
-                h.toDouble().clamp(0, 359.9),
-                1,
-                1,
-              ).toColor(),
-          ],
-        ).createShader(Offset.zero & size),
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white, Colors.black],
+        ).createShader(greyRect),
     );
-    final x = hue / 360 * size.width;
-    canvas.drawCircle(
-      Offset(
-        x.clamp(size.height / 2, size.width - size.height / 2),
-        size.height / 2,
-      ),
-      size.height / 2 - 1,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = Colors.white,
+    // Markierung: Ring in der gewählten Farbe
+    final r = grey ? greyRect : rainbow;
+    final c = Offset(
+      r.left + pos.dx * r.width,
+      (pos.dy * size.height).clamp(0, size.height),
     );
+    canvas.drawCircle(c, 11, Paint()..color = const Color(0x55000000));
+    canvas.drawCircle(c, 10, Paint()..color = Colors.white);
+    canvas.drawCircle(c, 7.5, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_HuePainter old) => old.hue != hue;
+  bool shouldRepaint(_RainbowPainter old) =>
+      old.pos != pos || old.grey != grey || old.color != color;
 }

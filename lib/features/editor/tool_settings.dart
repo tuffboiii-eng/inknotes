@@ -163,6 +163,7 @@ class ToolSettings {
     this.shapeTool = ShapeTool.auto,
     this.shapeFill = 0,
     this.holdToShape = true,
+    this.scribbleErase = true,
     this.laserColor = 0xFFFF3B30,
     this.laserSizes = const [4, 6, 10],
     this.laserSizeIndex = 1,
@@ -224,6 +225,9 @@ class ToolSettings {
   /// Stift kurz halten am Ende → saubere Form (Linie, Kreis, Rechteck …).
   final bool holdToShape;
 
+  /// Hin-und-her-Kritzeln über Geschriebenem löscht es.
+  final bool scribbleErase;
+
   final int laserColor;
   final List<double> laserSizes;
   final int laserSizeIndex;
@@ -283,6 +287,7 @@ class ToolSettings {
     ShapeTool? shapeTool,
     int? shapeFill,
     bool? holdToShape,
+    bool? scribbleErase,
     int? laserColor,
     List<double>? laserSizes,
     int? laserSizeIndex,
@@ -321,6 +326,7 @@ class ToolSettings {
     shapeTool: shapeTool ?? this.shapeTool,
     shapeFill: shapeFill ?? this.shapeFill,
     holdToShape: holdToShape ?? this.holdToShape,
+    scribbleErase: scribbleErase ?? this.scribbleErase,
     laserColor: laserColor ?? this.laserColor,
     laserSizes: laserSizes ?? this.laserSizes,
     laserSizeIndex: laserSizeIndex ?? this.laserSizeIndex,
@@ -361,6 +367,7 @@ class ToolSettings {
     'shapeTool': shapeTool.index,
     'shapeFill': shapeFill,
     'holdToShape': holdToShape,
+    'scribbleErase': scribbleErase,
     'laserColor': laserColor,
     'laserSizes': laserSizes,
     'laserSizeIndex': laserSizeIndex,
@@ -423,6 +430,7 @@ class ToolSettings {
           ShapeTool.values[idx(j['shapeTool'], 0, ShapeTool.values.length)],
       shapeFill: (j['shapeFill'] as num?)?.toInt() ?? 0,
       holdToShape: j['holdToShape'] != false,
+      scribbleErase: j['scribbleErase'] != false,
       laserColor: (j['laserColor'] as num?)?.toInt() ?? d.laserColor,
       // Früher gab es nur eine Lasergröße: als mittlere Vorgabe übernehmen.
       laserSizes: j['laserSizes'] != null

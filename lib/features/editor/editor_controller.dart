@@ -13,6 +13,7 @@ import '../pdf/pdf_service.dart';
 import 'elements/page_element.dart';
 import 'ink/eraser.dart';
 import 'ink/shape_recognizer.dart';
+import 'ink/scribble.dart';
 import 'ink/stroke.dart';
 import 'ink/stroke_renderer.dart';
 import 'tool_settings.dart';
@@ -533,15 +534,38 @@ class EditorController extends ChangeNotifier {
   }
 
   /// Schließt den Strich ab. Liefert bei Formen die erkannte Form.
-  ShapeKind? endStroke() {
+  /// Anzahl der Striche, die das letzte Wegkritzeln gelöscht hat (0 = der
+  /// Strich war kein Kritzeln und wurde normal gespeichert).
+  int lastScribbleErased = 0;
+
+  ShapeKind? endStroke({bool scribbleErase = false}) {
     final s = _active;
     final pageId = live.pageId;
+    final snapped = _snapped;
     _active = null;
     _activePoints = null;
+    lastScribbleErased = 0;
     live.clear();
     if (s == null || pageId == null) return null;
     final ink = _inks[pageId];
     if (ink == null) return null;
+    // Wegkritzeln: Zickzack über Geschriebenem löscht es (widerrufbar).
+    if (scribbleErase &&
+        !snapped &&
+        s.tool == InkTool.pen &&
+        isScribble([for (final p in s.points) p.offset])) {
+      final hits = strokesUnderScribble(s, ink.strokes).toSet();
+      if (hits.isNotEmpty) {
+        final before = ink.strokes;
+        ink.setStrokes([
+          for (final x in before)
+            if (!hits.contains(x)) x,
+        ]);
+        _pushEdit(pageId, before, ink.strokes, ink.elements, ink.elements);
+        lastScribbleErased = hits.length;
+        return null;
+      }
+    }
     var stroke = s.withPoints(List.unmodifiable(s.points));
     ShapeKind? kind;
     if (s.tool == InkTool.shape) {
@@ -568,6 +592,13 @@ class EditorController extends ChangeNotifier {
     final pts = _activePoints;
     if (s == null || pts == null || _snapped || pts.length < 6) return null;
     if (s.tool == InkTool.highlighter) return null;
+    // Kleine Striche (Buchstaben beim Schreiben) nie in Formen umwandeln.
+    final b = Rect.fromPoints(pts.first.offset, pts.first.offset);
+    var box = b;
+    for (final p in pts) {
+      box = box.expandToInclude(Rect.fromCircle(center: p.offset, radius: 0));
+    }
+    if (box.longestSide < 28) return null;
     final shape = recognizeShape([for (final p in pts) p.offset]);
     if (shape == null) return null;
     _snapped = true;

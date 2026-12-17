@@ -12,6 +12,7 @@ import 'package:inknotes/data/library_repository.dart';
 import 'package:inknotes/features/editor/editor_controller.dart';
 import 'package:inknotes/features/editor/elements/page_element.dart';
 import 'package:inknotes/features/editor/elements/stickers.dart';
+import 'package:inknotes/features/editor/ink/scribble.dart';
 import 'package:inknotes/features/editor/ink/stroke.dart';
 import 'package:inknotes/features/editor/ink/stroke_renderer.dart';
 import 'package:inknotes/features/editor/tool_settings.dart';
@@ -62,6 +63,53 @@ void main() {
     List<Offset> line(Offset a, Offset b, [int n = 20]) => [
       for (var i = 0; i <= n; i++) Offset.lerp(a, b, i / n)!,
     ];
+
+    test('Wegkritzeln löscht Geschriebenes darunter (widerrufbar)', () {
+      // ein „Wort“ und ein Strich weiter unten, der stehen bleiben soll
+      draw(line(const Offset(100, 100), const Offset(160, 104)));
+      draw(line(const Offset(100, 300), const Offset(160, 300)));
+      expect(c.ink(pageId).strokes.length, 2);
+      // Zickzack über das Wort
+      final zig = <Offset>[
+        for (var i = 0; i <= 60; i++)
+          Offset(95 + (i % 10 < 5 ? i % 5 : 5 - i % 5) * 15.0, 92 + i * 0.3),
+      ];
+      c.beginStroke(
+        pageId,
+        InkPoint(zig.first.dx, zig.first.dy, 0.5),
+        const ToolSettings(),
+        hasPressure: false,
+      );
+      for (final p in zig.skip(1)) {
+        c.extendStroke(InkPoint(p.dx, p.dy, 0.5));
+      }
+      c.endStroke(scribbleErase: true);
+      expect(c.lastScribbleErased, 1);
+      final left = c.ink(pageId).strokes;
+      expect(left.length, 1);
+      expect(left.single.points.first.y, 300);
+      c.undo();
+      expect(c.ink(pageId).strokes.length, 2);
+    });
+
+    test('Kritzeln auf leerer Fläche bleibt ein normaler Strich', () {
+      final zig = <Offset>[
+        for (var i = 0; i <= 60; i++)
+          Offset(300 + (i % 10 < 5 ? i % 5 : 5 - i % 5) * 15.0, 400 + i * 0.3),
+      ];
+      c.beginStroke(
+        pageId,
+        InkPoint(zig.first.dx, zig.first.dy, 0.5),
+        const ToolSettings(),
+        hasPressure: false,
+      );
+      for (final p in zig.skip(1)) {
+        c.extendStroke(InkPoint(p.dx, p.dy, 0.5));
+      }
+      c.endStroke(scribbleErase: true);
+      expect(c.lastScribbleErased, 0);
+      expect(c.ink(pageId).strokes.length, 1);
+    });
 
     test('Form aufziehen legt ein Formelement an (widerrufbar)', () {
       final t = const ToolSettings().copyWith(
@@ -383,6 +431,35 @@ void main() {
         for (var i = 0; i < 30; i++) InkPoint(i * 6.0, 0, 0.5),
       ], 4);
       expect(slow.last.pressure, greaterThan(fast.last.pressure));
+    });
+  });
+
+  group('Wegkritzeln erkennen', () {
+    test('Zickzack ja, Linie/Bogen/Buchstabe nein', () {
+      final zig = [
+        for (var i = 0; i <= 40; i++)
+          Offset((i % 8 < 4 ? i % 4 : 4 - i % 4) * 10.0, i * 0.5),
+      ];
+      expect(isScribble(zig), isTrue);
+      expect(
+        isScribble([for (var i = 0; i <= 40; i++) Offset(i * 3.0, 0)]),
+        isFalse,
+      );
+      expect(
+        isScribble([
+          for (var i = 0; i <= 40; i++)
+            Offset(i * 3.0, 20 * math.sin(i / 40 * math.pi)),
+        ]),
+        isFalse,
+      );
+      // „u“-artiger Buchstabe: nur ein Wechsel
+      expect(
+        isScribble([
+          for (var i = 0; i <= 30; i++)
+            Offset(i * 0.6, 10 * math.cos(i / 30 * 2 * math.pi)),
+        ]),
+        isFalse,
+      );
     });
   });
 }

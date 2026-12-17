@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../ink/stroke.dart';
 import '../tool_settings.dart';
 import 'color_picker.dart';
 import 'editor_theme.dart';
+import 'pen_glyph.dart';
 import 'tool_popovers.dart';
 
 /// Obere Navigationsleiste (nachtblau): Bibliothek, Seitenübersicht, Titel
@@ -237,7 +239,7 @@ class _TitleButtonState extends State<_TitleButton> {
   Widget build(BuildContext context) {
     return Tooltip(
       message: widget.tooltip,
-      waitDuration: const Duration(milliseconds: 600),
+      waitDuration: kTooltipWait,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
@@ -345,16 +347,34 @@ class MainTools extends ConsumerWidget {
           if (i.required || !t.hiddenTools.contains(i.name))
             BarButton(
               key: keys[i],
-              icon: i == ToolbarItem.pen && t.tool == EditorTool.highlighter
-                  ? LucideIcons.highlighter
-                  : toolbarItemIcon(i, t),
+              icon: toolbarItemIcon(i, t),
+              glyph: i == ToolbarItem.pen
+                  ? PenGlyph(
+                      t.tool == EditorTool.highlighter
+                          ? PenGlyphKind.marker
+                          : penGlyphOf(t.penType),
+                      ink: Color(
+                        t.tool == EditorTool.highlighter
+                            ? t.highlighterColor
+                            : t.penColor,
+                      ),
+                    )
+                  : null,
               tooltip: i == ToolbarItem.pen
                   ? l.penCategory
                   : toolbarItemLabel(l, i),
               selected: selected(i),
               selectedIconColor: tint(i),
               badge: badge(i),
-              onTap: () => onItem(i),
+              onTap: () {
+                ToolHint.show(switch (i) {
+                  ToolbarItem.pen when t.tool == EditorTool.highlighter =>
+                    l.toolHighlighter,
+                  ToolbarItem.pen => penTypeLabel(l, t.penType),
+                  _ => toolbarItemLabel(l, i),
+                });
+                onItem(i);
+              },
             ),
       ],
     );
@@ -522,6 +542,7 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
       );
     }
     final groups = _groups(children);
+    var n = 0;
     return Row(
       children: [
         for (var i = 0; i < groups.length; i++) ...[
@@ -530,7 +551,7 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
             flex: groups[i].length,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: groups[i],
+              children: [for (final c in groups[i]) _Stagger(n++, child: c)],
             ),
           ),
         ],
@@ -550,7 +571,7 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
     for (var i = 0; i < values.length; i++)
       _SubTile(
         key: _k('w$i'),
-        tooltip: SizeControl.format(values[i]),
+        tooltip: '${SizeControl.format(values[i])} pt',
         selected: i == index,
         onTap: () {
           if (i == index) {
@@ -642,7 +663,7 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
               _n.update((s) => s.copyWith(tool: EditorTool.pen, penType: p));
             }
           },
-          child: Icon(penTypeIcon(p)),
+          child: PenGlyph(penGlyphOf(p), ink: Color(t.penColor), size: 24),
         ),
       _SubTile(
         key: _k('typeMarker'),
@@ -657,7 +678,11 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
             _n.selectTool(EditorTool.highlighter);
           }
         },
-        child: const Icon(LucideIcons.highlighter),
+        child: PenGlyph(
+          PenGlyphKind.marker,
+          ink: Color(t.highlighterColor),
+          size: 24,
+        ),
       ),
       const _SubSep(),
       ..._widths(
@@ -795,7 +820,7 @@ class _ToolSubBarState extends ConsumerState<ToolSubBar> {
       for (final size in const [14.0, 18.0, 24.0, 32.0])
         _SubTile(
           key: _k('size$size'),
-          tooltip: l.size,
+          tooltip: '${l.size} ${size.round()}',
           selected: t.textSize == size,
           onTap: () => apply((s) => s.copyWith(textSize: size), fontSize: size),
           child: Text(
@@ -925,7 +950,7 @@ class _SubTileState extends State<_SubTile> {
         : (sel && widget.accent ? EditorColors.accentDeep : EditorColors.icon);
     return Tooltip(
       message: widget.tooltip,
-      waitDuration: const Duration(milliseconds: 600),
+      waitDuration: kTooltipWait,
       child: MouseRegion(
         cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
         onEnter: (_) => setState(() => _hover = true),
@@ -938,6 +963,7 @@ class _SubTileState extends State<_SubTile> {
           onTap: enabled
               ? () {
                   Haptics.selection();
+                  ToolHint.show(widget.tooltip);
                   widget.onTap!();
                 }
               : null,
@@ -1212,6 +1238,100 @@ class PageNavPill extends StatelessWidget {
             onTap: onBookmark,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Einträge erscheinen nacheinander (kurz versetzt, leicht federnd).
+class _Stagger extends StatelessWidget {
+  const _Stagger(this.index, {required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final delay = 28.0 * index;
+    final total = 240 + delay;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: total.round()),
+      curve: Interval(delay / total, 1, curve: Curves.easeOutBack),
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 8),
+          child: Transform.scale(scale: 0.8 + 0.2 * t, child: child),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Kurzer Hinweis mit dem Namen des gewählten Werkzeugs bzw. Stifts
+/// (z. B. „Füller“), damit klar ist, was ein Symbol bedeutet.
+abstract final class ToolHint {
+  static final text = ValueNotifier<String?>(null);
+  static Timer? _timer;
+
+  static void show(String label) {
+    if (label.isEmpty) return;
+    text.value = label;
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 1400), () => text.value = null);
+  }
+}
+
+class ToolHintBubble extends StatelessWidget {
+  const ToolHintBubble({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ValueListenableBuilder<String?>(
+        valueListenable: ToolHint.text,
+        builder: (context, label, _) => AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          switchInCurve: Curves.easeOutBack,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(
+              scale: Tween(begin: 0.85, end: 1.0).animate(a),
+              child: child,
+            ),
+          ),
+          child: label == null
+              ? const SizedBox.shrink(key: ValueKey('none'))
+              : Container(
+                  key: ValueKey(label),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: EditorColors.popoverRaised.withValues(alpha: 0.96),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: EditorColors.hairline),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x55000000),
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      color: EditorColors.text,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+        ),
       ),
     );
   }

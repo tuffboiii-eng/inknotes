@@ -371,5 +371,6 @@
   "templateWideRuled": "Weit liniert",
   "outlineThickness": "Konturstärke",
   "penCategory": "Stifte",
-  "allColors": "Alle Farben"
+  "allColors": "Alle Farben",
+  "scribbleErase": "Wegkritzeln löscht"
 }

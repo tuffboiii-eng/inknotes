@@ -38,7 +38,16 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
 - Erneutes Antippen des aktiven Werkzeugs oben blendet die Unterleiste aus bzw. ein;
   das ausgewählte Werkzeug ist hell hinterlegt mit türkisem Symbol
 - Farbauswahl: wenige Hauptfarben in einer Reihe, alle weiteren im Farbraster (Symbol
-  daneben), dazu Favoriten, zuletzt benutzt und eigene Farbe
+  daneben), dazu Favoriten, zuletzt benutzt und eine **Regenbogen-Auswahl** (Farbfeld plus
+  Graustufen, ohne Zahlenwerte)
+- **Wegkritzeln**: mit dem Stift hin und her über Geschriebenes kritzeln löscht es
+  (widerrufbar, abschaltbar im Stift-Menü); auf leerer Fläche bleibt das Kritzeln stehen
+- **Handballen-Erkennung**: während und kurz nach dem Schreiben mit dem Pencil werden
+  Berührungen ignoriert (kein ungewolltes Blättern oder Verschieben, Striche brechen nicht ab)
+- Eigene Stiftsymbole (Füller, Kugelschreiber, Bleistift, Pinsel, Marker) mit Spitze in
+  der Tintenfarbe; beim Antippen erscheint kurz der Name des Werkzeugs
+- Kopfleiste in dunklem Aubergine; Animationen beim Wählen von Werkzeugen und beim
+  Einblenden der Unterleiste
 - **Glattere Tinte**: die Eingabepunkte werden mit einer Kurve durch alle gemessenen
   Punkte verdichtet – auch schnelle Striche bleiben rund statt eckig; der Pencil-Druck
   wird geglättet, damit der Rand ruhig bleibt

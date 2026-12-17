@@ -278,5 +278,6 @@
   "templateWideRuled": "Wide ruled",
   "outlineThickness": "Outline thickness",
   "penCategory": "Pens",
-  "allColors": "All colors"
+  "allColors": "All colors",
+  "scribbleErase": "Scribble to erase"
 }

@@ -1111,7 +1111,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
             ],
             // Schwebende Unterleiste des Werkzeugs (über der Sperrfläche,
             // damit sie bei offenem Popover bedienbar bleibt).
-            if (!widget.collapsed && !_subBarHidden)
+            if (!widget.collapsed)
               AnimatedPositioned(
                 duration: _barDuration,
                 curve: _barCurve,
@@ -1119,21 +1119,44 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                 right: 0,
                 top: barsHeight + 8,
                 height: ToolSubBar.height,
-                child: Center(
-                  child: ToolSubBar(
-                    controller: _controller,
-                    openPopover: _popover,
-                    onOpen: _openPopover,
-                    onClose: _closePopover,
-                    currentPageId: _currentPageId,
-                    onPaste: _paste,
-                    onColor: (c) {
-                      if (_controller.editing != null) {
-                        _controller.updateEditingText(color: c);
-                      }
-                    },
+                // Erneutes Antippen des Werkzeugs: gleitet nach oben weg.
+                child: IgnorePointer(
+                  ignoring: _subBarHidden,
+                  child: AnimatedSlide(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    offset: _subBarHidden ? const Offset(0, -0.5) : Offset.zero,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 200),
+                      opacity: _subBarHidden ? 0 : 1,
+                      child: Center(
+                        child: ToolSubBar(
+                          controller: _controller,
+                          openPopover: _popover,
+                          onOpen: _openPopover,
+                          onClose: _closePopover,
+                          currentPageId: _currentPageId,
+                          onPaste: _paste,
+                          onColor: (c) {
+                            if (_controller.editing != null) {
+                              _controller.updateEditingText(color: c);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
                   ),
                 ),
+              ),
+            // Name des gewählten Werkzeugs, kurz eingeblendet
+            if (!widget.collapsed)
+              AnimatedPositioned(
+                duration: _barDuration,
+                curve: _barCurve,
+                left: widget.sidebarOpen ? kPagesSidebarWidth : 0,
+                right: 0,
+                top: barsHeight + (_subBarHidden ? 10 : ToolSubBar.height + 16),
+                child: const Center(child: ToolHintBubble()),
               ),
             if (_popover != null) _popoverLayer(host, barsHeight),
           ],

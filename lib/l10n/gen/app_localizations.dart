@@ -1768,6 +1768,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Alle Farben'**
   String get allColors;
+
+  /// No description provided for @scribbleErase.
+  ///
+  /// In de, this message translates to:
+  /// **'Wegkritzeln löscht'**
+  String get scribbleErase;
 }
 
 class _AppLocalizationsDelegate

@@ -89,6 +89,16 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   final Map<int, Offset> _touches = {};
   int? _drawPointer;
   bool _drawIsTouch = false;
+
+  /// Letzte Stift-Aktivität: kurz danach (und währenddessen) sind Berührungen
+  /// meist der aufliegende Handballen und werden ignoriert.
+  DateTime _lastStylus = DateTime.fromMillisecondsSinceEpoch(0);
+  bool get _stylusRecent =>
+      DateTime.now().difference(_lastStylus) <
+      const Duration(milliseconds: 900);
+  static bool _isStylus(PointerEvent e) =>
+      e.kind == PointerDeviceKind.stylus ||
+      e.kind == PointerDeviceKind.invertedStylus;
   Rect? _drawPageRect;
   _Mode _mode = _Mode.ink;
   Offset _modeStart = Offset.zero;
@@ -366,10 +376,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   /// Seite unter einem Bildschirmpunkt: (Index, Seitenkoordinate).
-  (int, Offset)? _pageAt(Offset screen) {
+  (int, Offset)? _pageAt(Offset screen, {double slop = 0}) {
     final world = _toWorld(screen);
     for (var i = 0; i < _pageRects.length && i < _c.pages.length; i++) {
-      if (_pageRects[i].contains(world)) {
+      if (_pageRects[i].inflate(slop / _scale).contains(world)) {
         return (i, world - _pageRects[i].topLeft);
       }
     }
@@ -448,8 +458,32 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     // Tippen in die bearbeitete Textbox: das Textfeld übernimmt.
     if (_inEditingText(e.localPosition)) return;
 
+    if (_isStylus(e)) {
+      _lastStylus = DateTime.now();
+      // Der Stift hat Vorrang: ein Strich des Handballens (Finger-Zeichnen)
+      // wird verworfen, ein hängengebliebener Stift-Strich abgeschlossen,
+      // und laufende Finger-Gesten (Verschieben, Blättern) enden.
+      if (_drawPointer != null) {
+        if (_drawIsTouch) {
+          _cancelDrawing();
+        } else {
+          _finishDrawing(cancel: false);
+        }
+      }
+      _touches.clear();
+      _swipeStart = null;
+    } else if (e.kind == PointerDeviceKind.touch &&
+        (_stylusRecent || (_drawPointer != null && !_drawIsTouch))) {
+      // Handballen beim Schreiben: nicht zeichnen, nicht blättern.
+      return;
+    }
+
     if (_drawPointer == null && _isDrawingPointer(e, t)) {
-      final hit = _pageAt(e.localPosition);
+      // Etwas Spielraum am Seitenrand, damit Striche am Rand beginnen können.
+      final hit = _pageAt(
+        e.localPosition,
+        slop: e.kind == PointerDeviceKind.touch ? 0 : 24,
+      );
       final selHit = t.tool == EditorTool.lasso
           ? _selectionHit(e.localPosition)
           : null;
@@ -537,7 +571,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         (t.tool != EditorTool.pen && t.tool != EditorTool.shape)) {
       return;
     }
-    _holdTimer = Timer(const Duration(milliseconds: 550), () {
+    _holdTimer = Timer(const Duration(milliseconds: 650), () {
       if (_mode != _Mode.ink || _drawPointer == null) return;
       if (_c.snapActiveStroke() != null) Haptics.medium();
     });
@@ -593,6 +627,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _onPointerMove(PointerMoveEvent e) {
+    if (_isStylus(e)) _lastStylus = DateTime.now();
     if (e.pointer == _drawPointer) {
       final world = _toWorld(e.localPosition);
       final local = world - _drawPageRect!.topLeft;
@@ -667,8 +702,17 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _onPointerUp(PointerEvent e) {
+    if (_isStylus(e)) _lastStylus = DateTime.now();
     if (e.pointer == _drawPointer) {
-      final cancel = e is PointerCancelEvent;
+      _finishDrawing(cancel: e is PointerCancelEvent, at: e.localPosition);
+      return;
+    }
+    _onTouchUp(e);
+  }
+
+  /// Schließt den laufenden Strich bzw. die laufende Aktion ab.
+  void _finishDrawing({required bool cancel, Offset? at}) {
+    {
       _holdTimer?.cancel();
       switch (_mode) {
         case _Mode.erase:
@@ -676,8 +720,14 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         case _Mode.ink:
           if (cancel) {
             _c.cancelStroke();
-          } else if (_c.endStroke() != null) {
-            Haptics.light();
+          } else {
+            final t = ref.read(toolSettingsProvider);
+            final kind = _c.endStroke(scribbleErase: t.scribbleErase);
+            if (_c.lastScribbleErased > 0) {
+              Haptics.medium();
+            } else if (kind != null) {
+              Haptics.light();
+            }
           }
         case _Mode.lasso:
           if (_c.endLasso()) Haptics.light();
@@ -694,13 +744,15 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
         case _Mode.rotate:
           _c.commitSelectionTransform();
         case _Mode.text:
-          if (!cancel && _modeTravel < 10) _textTap(e.localPosition);
+          if (!cancel && _modeTravel < 10 && at != null) _textTap(at);
       }
       _drawPointer = null;
       _mode = _Mode.ink;
       setState(() {});
-      return;
     }
+  }
+
+  void _onTouchUp(PointerEvent e) {
     if (!_touches.containsKey(e.pointer)) return;
     final wasSingle = _touches.length == 1;
     final velocity = _velocity?.getVelocity().pixelsPerSecond ?? Offset.zero;

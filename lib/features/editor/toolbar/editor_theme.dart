@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,8 +9,9 @@ import '../../../core/haptics.dart';
 /// anthrazitfarbene Werkzeugleiste, gedecktes Türkis für die Auswahl und
 /// warmweißes Papier. Eigene Farbwerte (keine fremden Markenfarben).
 abstract final class EditorColors {
-  static const tabStrip = Color(0xFF0E1525);
-  static const nav = Color(0xFF17233D);
+  // Kopfleiste: dunkles Aubergine (eigene Farbe, kein Marken-Blau).
+  static const tabStrip = Color(0xFF1A1426);
+  static const nav = Color(0xFF2A2140);
   static const toolbar = Color(0xFF1D1E22);
   static const workspace = Color(0xFF131316);
   static const popover = Color(0xFF26272C);
@@ -31,6 +34,10 @@ abstract final class EditorColors {
   /// Warmweißes Standardpapier für neue Notizbücher.
   static const paper = 0xFFFBF8F1;
 }
+
+/// Wartezeit, bis beim Darüberfahren (Maus, Pencil mit Schwebe-Erkennung)
+/// der Name eines Knopfs erscheint.
+const kTooltipWait = Duration(milliseconds: 300);
 
 /// Maße der Leisten.
 abstract final class EditorMetrics {
@@ -56,6 +63,7 @@ class BarButton extends StatefulWidget {
     this.color,
     this.badge,
     this.selectedIconColor,
+    this.glyph,
   });
 
   final IconData icon;
@@ -78,13 +86,35 @@ class BarButton extends StatefulWidget {
   /// weißem Symbol auf Türkis).
   final Color? selectedIconColor;
 
+  /// Eigenes Symbol statt [icon] (übernimmt Farbe und Größe des Symbols).
+  final Widget? glyph;
+
   @override
   State<BarButton> createState() => _BarButtonState();
 }
 
-class _BarButtonState extends State<BarButton> {
+class _BarButtonState extends State<BarButton>
+    with SingleTickerProviderStateMixin {
   bool _down = false;
   bool _hover = false;
+
+  /// Kurzes „Hüpfen“ des Symbols, wenn das Werkzeug ausgewählt wird.
+  late final _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 380),
+  );
+
+  @override
+  void didUpdateWidget(BarButton old) {
+    super.didUpdateWidget(old);
+    if (widget.selected && !old.selected) _pop.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +133,7 @@ class _BarButtonState extends State<BarButton> {
         : Colors.white.withValues(alpha: _down ? 0.14 : (_hover ? 0.07 : 0));
     return Tooltip(
       message: widget.tooltip,
-      waitDuration: const Duration(milliseconds: 600),
+      waitDuration: kTooltipWait,
       child: MouseRegion(
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
@@ -138,7 +168,34 @@ class _BarButtonState extends State<BarButton> {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      Icon(widget.icon, size: widget.iconSize, color: fg),
+                      AnimatedBuilder(
+                        animation: _pop,
+                        builder: (context, child) {
+                          final t = _pop.value;
+                          // hoch, leicht gedreht, dann federnd zurück
+                          final k = math.sin(t * math.pi) * (1 - t * 0.4);
+                          return Transform.rotate(
+                            angle: -0.12 * k,
+                            child: Transform.scale(
+                              scale: 1 + 0.18 * k,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: widget.glyph != null
+                            ? IconTheme(
+                                data: IconThemeData(
+                                  color: fg,
+                                  size: widget.iconSize + 2,
+                                ),
+                                child: widget.glyph!,
+                              )
+                            : Icon(
+                                widget.icon,
+                                size: widget.iconSize,
+                                color: fg,
+                              ),
+                      ),
                       if (widget.badge != null)
                         Positioned(
                           bottom: 5,
@@ -251,11 +308,15 @@ class DarkSegmented<T> extends StatelessWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.iconBuilder,
   });
 
   final T value;
   final List<(T, IconData?, String)> items;
   final ValueChanged<T> onChanged;
+
+  /// Eigenes Symbol je Eintrag (z. B. gezeichnete Stifte) statt IconData.
+  final Widget Function(T value, Color color)? iconBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -301,7 +362,14 @@ class DarkSegmented<T> extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (icon != null)
+                            if (iconBuilder != null)
+                              iconBuilder!(
+                                v,
+                                v == value
+                                    ? EditorColors.accent
+                                    : EditorColors.icon,
+                              )
+                            else if (icon != null)
                               Icon(
                                 icon,
                                 size: 19,

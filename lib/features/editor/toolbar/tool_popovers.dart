@@ -15,6 +15,7 @@ import '../ink/stroke.dart';
 import '../tool_settings.dart';
 import 'color_picker.dart';
 import 'editor_theme.dart';
+import 'pen_glyph.dart';
 
 /// Welche Einstellungen gerade offen sind (höchstens eine).
 enum EditorPopover {
@@ -583,6 +584,12 @@ class _PenPopover extends ConsumerWidget {
               (p, penTypeIcon(p), penTypeLabel(l, p)),
           ],
           onChanged: n.setPenType,
+          iconBuilder: (p, color) => PenGlyph(
+            penGlyphOf(p),
+            size: 22,
+            color: color,
+            ink: Color(t.penColor),
+          ),
         ),
         SizeControl(
           title: l.thickness,
@@ -608,6 +615,12 @@ class _PenPopover extends ConsumerWidget {
           label: l.holdToShape,
           value: t.holdToShape,
           onChanged: (v) => n.update((s) => s.copyWith(holdToShape: v)),
+        ),
+        DarkSwitchRow(
+          icon: LucideIcons.eraser,
+          label: l.scribbleErase,
+          value: t.scribbleErase,
+          onChanged: (v) => n.update((s) => s.copyWith(scribbleErase: v)),
         ),
       ],
     );

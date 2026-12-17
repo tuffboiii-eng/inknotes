@@ -918,4 +918,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get allColors => 'Alle Farben';
+
+  @override
+  String get scribbleErase => 'Wegkritzeln löscht';
 }

@@ -912,4 +912,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allColors => 'All colors';
+
+  @override
+  String get scribbleErase => 'Scribble to erase';
 }
