@@ -742,14 +742,27 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   /// Arbeitsfläche.
   Rect? _anchorRect() {
     final key = _popover == EditorPopover.more ? _moreKey : _popoverAnchor;
+    if (!identical(key, _lastAnchorKey)) {
+      _lastAnchorKey = key;
+      _lastAnchorRect = null;
+    }
     final box = key?.currentContext?.findRenderObject() as RenderBox?;
     final stack = _stackKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || stack == null || !box.attached || !stack.attached) {
-      return null;
+    if (box == null ||
+        stack == null ||
+        !box.attached ||
+        !stack.attached ||
+        !box.hasSize) {
+      // Knopf gerade nicht greifbar (z. B. beim Wechsel des Stifttyps wird
+      // die Leiste neu aufgebaut): Box bleibt, wo sie war, statt zu springen.
+      return _lastAnchorRect;
     }
     final tl = stack.globalToLocal(box.localToGlobal(Offset.zero));
-    return tl & box.size;
+    return _lastAnchorRect = tl & box.size;
   }
+
+  GlobalKey? _lastAnchorKey;
+  Rect? _lastAnchorRect;
 
   // ------------------------------------------------------------ Menüs
 
