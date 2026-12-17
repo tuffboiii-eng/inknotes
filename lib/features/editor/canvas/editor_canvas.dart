@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/haptics.dart';
 import '../editor_controller.dart';
+import '../accessories/accessory_state.dart';
+import '../accessories/zoom_window.dart' show ZoomRegionBox;
 import '../ink/stroke.dart';
 import '../ink/stroke_renderer.dart' show pencilPressureCurve;
 import '../tool_settings.dart';
@@ -562,7 +564,29 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     return pencilPressureCurve((e.pressure - min) / (max - min));
   }
 
+  /// Finger, die gerade Zubehör bedienen (Lineal, Zoom-Bereich).
+  bool _claimed(PointerEvent e) =>
+      AccessoryState.instance.claimed.contains(e.pointer);
+
+  /// Führungslinie am Lineal für den laufenden Strich.
+  ({Offset origin, Offset dir})? _rulerGuide;
+
+  /// Verschiebt das Ereignis auf die Führungslinie am Lineal.
+  T _guided<T extends PointerEvent>(T e) {
+    final g = _rulerGuide;
+    if (g == null) return e;
+    final p = AccessoryState.project(e.localPosition, g);
+    final moved = e.position + (p - e.localPosition);
+    return switch (e) {
+      final PointerDownEvent d => d.copyWith(position: moved),
+      final PointerMoveEvent m => m.copyWith(position: moved),
+      final PointerUpEvent u => u.copyWith(position: moved),
+      _ => e,
+    } as T;
+  }
+
   void _onPointerDown(PointerDownEvent e) {
+    if (_claimed(e)) return;
     if (!_fromFlutterStylus(e)) _handleDown(e);
   }
 
@@ -570,6 +594,22 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     _ticker.stop();
     _jump.stop();
     final t = ref.read(toolSettingsProvider);
+
+    // Stift an der Linealkante: Strich an der Kante entlang führen.
+    if (_drawPointer == null &&
+        (t.tool == EditorTool.pen || t.tool == EditorTool.highlighter) &&
+        _isDrawingPointer(e, t)) {
+      final width = t.tool == EditorTool.highlighter
+          ? t.highlighterWidth
+          : t.penWidth;
+      _rulerGuide = AccessoryState.instance.rulerGuide(
+        e.localPosition,
+        width * _scale / 2,
+      );
+      if (_rulerGuide != null) e = _guided(e);
+    } else if (_drawPointer == null) {
+      _rulerGuide = null;
+    }
 
     // Tippen in die bearbeitete Textbox: das Textfeld übernimmt.
     if (_inEditingText(e.localPosition)) return;
@@ -762,11 +802,13 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _onPointerMove(PointerMoveEvent e) {
+    if (_claimed(e)) return;
     if (!_fromFlutterStylus(e)) _handleMove(e);
   }
 
   void _handleMove(PointerMoveEvent e) {
     if (_isStylus(e)) _lastStylus = DateTime.now();
+    if (e.pointer == _drawPointer && _rulerGuide != null) e = _guided(e);
     if (e.pointer == _drawPointer) {
       final world = _toWorld(e.localPosition);
       final local = world - _drawPageRect!.topLeft;
@@ -880,13 +922,18 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   }
 
   void _onPointerUp(PointerEvent e) {
+    if (_claimed(e)) return;
     if (!_fromFlutterStylus(e)) _handleUp(e);
   }
 
   void _handleUp(PointerEvent e) {
     if (_isStylus(e)) _lastStylus = DateTime.now();
     if (e.pointer == _drawPointer) {
-      _finishDrawing(cancel: e is PointerCancelEvent, at: e.localPosition);
+      final at = _rulerGuide == null
+          ? e.localPosition
+          : AccessoryState.project(e.localPosition, _rulerGuide!);
+      _rulerGuide = null;
+      _finishDrawing(cancel: e is PointerCancelEvent, at: at);
       return;
     }
     _onTouchUp(e);
@@ -1168,6 +1215,41 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
             ),
           );
         }
+        // Rahmen der Zoom-Ansicht
+        children.add(
+          ListenableBuilder(
+            key: const ValueKey('zoom-region'),
+            listenable: AccessoryState.instance,
+            builder: (context, _) {
+              final s = AccessoryState.instance;
+              final idx = s.zoomOpen
+                  ? _c.pages.indexWhere((p) => p.id == s.zoomPageId)
+                  : -1;
+              if (idx < 0 || idx >= _pageRects.length) {
+                return const Positioned(
+                  left: 0,
+                  top: 0,
+                  child: SizedBox.shrink(),
+                );
+              }
+              final meta = _c.pages[idx];
+              final r = s
+                  .zoomRegion(meta.id, Size(meta.width, meta.height))
+                  .shift(_pageRects[idx].topLeft);
+              return Positioned.fromRect(
+                rect: r,
+                child: ZoomRegionBox(
+                  scale: _scale,
+                  onMove: (d) => s.setZoomRect(
+                    s
+                        .zoomRegion(meta.id, Size(meta.width, meta.height))
+                        .shift(d),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
         // Textbox in Bearbeitung
         final ed = _c.editing;
         final editEl = _c.editingElement;

@@ -76,6 +76,8 @@
 	<false/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>InkNotes benötigt Zugriff auf deine Fotos, um Bilder in Notizen einzufügen.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>InkNotes nimmt Audio auf, wenn du im Zubehör eine Aufnahme startest.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>InkNotes benötigt die Kamera, um Fotos in Notizen einzufügen.</string>
 </dict>

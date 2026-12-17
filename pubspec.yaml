@@ -56,6 +56,8 @@ dependencies:
   lucide_icons_flutter: ^4.0.5
   camera: ^0.12.2
   image: ^4.13.1
+  record: ^7.2.0
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:

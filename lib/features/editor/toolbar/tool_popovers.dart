@@ -13,6 +13,7 @@ import '../elements/sticker_store.dart';
 import '../elements/stickers.dart';
 import '../ink/stroke.dart';
 import '../tool_settings.dart';
+import '../accessories/accessories_popover.dart';
 import 'color_picker.dart';
 import 'editor_theme.dart';
 import 'pen_glyph.dart';
@@ -27,6 +28,7 @@ enum EditorPopover {
   text,
   laser,
   elements,
+  accessories,
   more,
 
   /// Größenregler des aktuellen Werkzeugs (aus der Unterleiste).
@@ -79,6 +81,7 @@ Widget buildEditorPopover(EditorPopover p, PopoverHost host) => switch (p) {
   EditorPopover.text => _TextPopover(host),
   EditorPopover.laser => _LaserPopover(host),
   EditorPopover.elements => _StickerPopover(host),
+  EditorPopover.accessories => AccessoriesPopover(onDone: host.close),
   EditorPopover.more => _MorePopover(host),
   EditorPopover.size => _SizePopover(host),
   EditorPopover.color => _ColorPopover(host),
@@ -1546,6 +1549,7 @@ String toolbarItemLabel(AppLocalizations l, ToolbarItem i) => switch (i) {
   ToolbarItem.elements => l.toolElements,
   ToolbarItem.laser => l.toolLaser,
   ToolbarItem.hand => l.toolHand,
+  ToolbarItem.accessories => l.toolAccessories,
 };
 
 IconData toolbarItemIcon(ToolbarItem i, ToolSettings t) => switch (i) {
@@ -1559,6 +1563,7 @@ IconData toolbarItemIcon(ToolbarItem i, ToolSettings t) => switch (i) {
   ToolbarItem.elements => LucideIcons.sticker,
   ToolbarItem.laser => LucideIcons.wand,
   ToolbarItem.hand => LucideIcons.hand,
+  ToolbarItem.accessories => LucideIcons.toolCase,
 };
 
 /// Reihenfolge der Werkzeuge in der Kopfleiste. Der Textmarker gehört zur
@@ -1572,6 +1577,7 @@ const kToolbarOrder = <ToolbarItem>[
   ToolbarItem.image,
   ToolbarItem.shape,
   ToolbarItem.laser,
+  ToolbarItem.accessories,
   ToolbarItem.hand,
 ];
 
@@ -1585,7 +1591,7 @@ EditorTool? toolOf(ToolbarItem i) => switch (i) {
   ToolbarItem.text => EditorTool.text,
   ToolbarItem.laser => EditorTool.laser,
   ToolbarItem.hand => EditorTool.hand,
-  ToolbarItem.image || ToolbarItem.elements => null,
+  ToolbarItem.image || ToolbarItem.elements || ToolbarItem.accessories => null,
 };
 
 /// Kleine Hilfsfunktion für Popover-Positionen.

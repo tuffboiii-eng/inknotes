@@ -1125,4 +1125,107 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get eraserAllHint =>
       'Radiert alles, was er berührt: Striche nur an der berührten Stelle, Textmarker, Formen, Texte, Bilder und Sticker.';
+
+  @override
+  String get toolAccessories => 'Zubehör';
+
+  @override
+  String get accCustomize => 'Anpassen';
+
+  @override
+  String get accCustomizeHint =>
+      'Zubehör als eigenen Knopf in die Werkzeugleiste legen oder wieder entfernen.';
+
+  @override
+  String get accAdd => 'Hinzufügen';
+
+  @override
+  String get accRemove => 'Entfernen';
+
+  @override
+  String get accRuler => 'Lineal';
+
+  @override
+  String get accRulerHint => 'Gerade Linien ziehen';
+
+  @override
+  String get accZoom => 'Zoom-Ansicht';
+
+  @override
+  String get accZoomHint => 'Groß schreiben, klein einfügen';
+
+  @override
+  String get accRecorder => 'Aufnahme';
+
+  @override
+  String get accRecorderHint => 'Audio aufnehmen';
+
+  @override
+  String get accTimer => 'Zeitmesser';
+
+  @override
+  String get accTimerHint => 'Timer und Stoppuhr';
+
+  @override
+  String get timerCountdown => 'Timer';
+
+  @override
+  String get timerStopwatch => 'Stoppuhr';
+
+  @override
+  String get timerDone => 'Zeit ist um!';
+
+  @override
+  String get timerStart => 'Start';
+
+  @override
+  String get timerPause => 'Pause';
+
+  @override
+  String get timerReset => 'Zurücksetzen';
+
+  @override
+  String get recHint => 'Tippe auf den Knopf zum Aufnehmen';
+
+  @override
+  String get recRunning => 'Aufnahme läuft …';
+
+  @override
+  String get recPaused => 'Pausiert';
+
+  @override
+  String get recPause => 'Pausieren';
+
+  @override
+  String get recResume => 'Fortsetzen';
+
+  @override
+  String get recNoPermission =>
+      'Kein Zugriff aufs Mikrofon – bitte in den Einstellungen erlauben.';
+
+  @override
+  String get recEmpty => 'Noch keine Aufnahmen in diesem Notizbuch.';
+
+  @override
+  String recName(int n) {
+    return 'Aufnahme $n';
+  }
+
+  @override
+  String get zoomSmaller => 'Größerer Ausschnitt';
+
+  @override
+  String get zoomLarger => 'Kleinerer Ausschnitt';
+
+  @override
+  String get zoomBack => 'Zurück';
+
+  @override
+  String get zoomForward => 'Weiter';
+
+  @override
+  String get zoomNewLine => 'Zeile';
+
+  @override
+  String get zoomAuto => 'Auto';
 }

@@ -9,6 +9,7 @@ import '../../../core/haptics.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../editor_controller.dart';
 import '../ink/stroke.dart';
+import '../accessories/accessory_state.dart';
 import '../tool_settings.dart';
 import 'color_picker.dart';
 import 'editor_theme.dart';
@@ -324,10 +325,14 @@ class MainTools extends ConsumerWidget {
     final t = ref.watch(toolSettingsProvider);
     final n = ref.read(toolSettingsProvider.notifier);
     final ink = t.tool == EditorTool.pen || t.tool == EditorTool.highlighter;
+    final pinned = ref.watch(pinnedAccessoriesProvider);
 
     bool selected(ToolbarItem i) {
       if (i == ToolbarItem.elements) {
         return openPopover == EditorPopover.elements;
+      }
+      if (i == ToolbarItem.accessories) {
+        return openPopover == EditorPopover.accessories;
       }
       if (i == ToolbarItem.pen) return ink;
       final tool = toolOf(i);
@@ -353,7 +358,7 @@ class MainTools extends ConsumerWidget {
             label: MediaQuery.sizeOf(context).width >= 1100 ? l.readOnly : '',
             onTap: () => n.setReadOnly(false),
           ),
-        for (final i in kToolbarOrder)
+        for (final i in kToolbarOrder) ...[
           if (i.required || !t.hiddenTools.contains(i.name))
             BarButton(
               key: keys[i],
@@ -386,6 +391,25 @@ class MainTools extends ConsumerWidget {
                 onItem(i);
               },
             ),
+          // Angeheftetes Zubehör direkt neben dem Zubehör-Knopf
+          if (i == ToolbarItem.accessories)
+            for (final a in Accessory.values)
+              if (pinned.contains(a))
+                ListenableBuilder(
+                  key: ValueKey('acc-${a.name}'),
+                  listenable: AccessoryState.instance,
+                  builder: (context, _) => BarButton(
+                    icon: accessoryIcon(a),
+                    tooltip: accessoryLabel(l, a),
+                    selected: AccessoryState.instance.isActive(a),
+                    selectedIconColor: EditorColors.accentDeep,
+                    onTap: () {
+                      ToolHint.show(accessoryLabel(l, a));
+                      AccessoryState.instance.toggle(a);
+                    },
+                  ),
+                ),
+        ],
       ],
     );
   }

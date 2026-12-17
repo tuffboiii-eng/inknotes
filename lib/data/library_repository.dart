@@ -645,6 +645,56 @@ class LibraryRepository {
     return row?.data;
   }
 
+  // ---------------------------------------------------------- Aufnahmen
+
+  /// Speichert eine Audioaufnahme beim Notizbuch (als Anhang – damit ist sie
+  /// auch in der Datensicherung). Die Dauer steckt in der ID.
+  Future<String> addRecording(
+    String notebookId,
+    Uint8List data, {
+    required String mime,
+    required int durationMs,
+  }) async {
+    final id = 'rec_${durationMs}_${_uuid.v4()}';
+    await db
+        .into(db.assets)
+        .insert(
+          AssetsCompanion.insert(
+            id: id,
+            notebookId: notebookId,
+            mime: Value(mime),
+            data: data,
+            createdAt: DateTime.now(),
+          ),
+        );
+    return id;
+  }
+
+  /// Aufnahmen eines Notizbuchs, neueste zuerst (ohne die Audiodaten).
+  Future<List<RecordingInfo>> listRecordings(String notebookId) async {
+    final rows =
+        await (db.selectOnly(db.assets)
+              ..addColumns([db.assets.id, db.assets.mime, db.assets.createdAt])
+              ..where(
+                db.assets.notebookId.equals(notebookId) &
+                    db.assets.mime.like('audio/%'),
+              )
+              ..orderBy([OrderingTerm.desc(db.assets.createdAt)]))
+            .get();
+    return [
+      for (final r in rows)
+        RecordingInfo(
+          id: r.read(db.assets.id)!,
+          mime: r.read(db.assets.mime)!,
+          createdAt: r.read(db.assets.createdAt)!,
+        ),
+    ];
+  }
+
+  Future<void> deleteAsset(String notebookId, String id) => (db.delete(
+    db.assets,
+  )..where((a) => a.notebookId.equals(notebookId) & a.id.equals(id))).go();
+
   Future<void> touchNotebook(String id) =>
       _updateNotebook(id, NotebooksCompanion(updatedAt: Value(DateTime.now())));
 
@@ -975,4 +1025,23 @@ class PageText {
   final int sortIndex;
   final String? elements;
   final String? recognized;
+}
+
+/// Eine gespeicherte Audioaufnahme.
+class RecordingInfo {
+  const RecordingInfo({
+    required this.id,
+    required this.mime,
+    required this.createdAt,
+  });
+  final String id;
+  final String mime;
+  final DateTime createdAt;
+
+  /// Dauer aus der ID (`rec_<ms>_<uuid>`).
+  Duration get duration {
+    final parts = id.split('_');
+    final ms = parts.length > 2 ? int.tryParse(parts[1]) : null;
+    return Duration(milliseconds: ms ?? 0);
+  }
 }

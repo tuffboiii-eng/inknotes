@@ -1118,4 +1118,107 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get eraserAllHint =>
       'Erases everything it touches: strokes only where touched, highlighter, shapes, text, images and stickers.';
+
+  @override
+  String get toolAccessories => 'Accessories';
+
+  @override
+  String get accCustomize => 'Customize';
+
+  @override
+  String get accCustomizeHint =>
+      'Add an accessory to the toolbar as its own button, or remove it.';
+
+  @override
+  String get accAdd => 'Add';
+
+  @override
+  String get accRemove => 'Remove';
+
+  @override
+  String get accRuler => 'Ruler';
+
+  @override
+  String get accRulerHint => 'Draw straight lines';
+
+  @override
+  String get accZoom => 'Zoom window';
+
+  @override
+  String get accZoomHint => 'Write big, place small';
+
+  @override
+  String get accRecorder => 'Recording';
+
+  @override
+  String get accRecorderHint => 'Record audio';
+
+  @override
+  String get accTimer => 'Timer';
+
+  @override
+  String get accTimerHint => 'Timer and stopwatch';
+
+  @override
+  String get timerCountdown => 'Timer';
+
+  @override
+  String get timerStopwatch => 'Stopwatch';
+
+  @override
+  String get timerDone => 'Time\'s up!';
+
+  @override
+  String get timerStart => 'Start';
+
+  @override
+  String get timerPause => 'Pause';
+
+  @override
+  String get timerReset => 'Reset';
+
+  @override
+  String get recHint => 'Tap the button to record';
+
+  @override
+  String get recRunning => 'Recording …';
+
+  @override
+  String get recPaused => 'Paused';
+
+  @override
+  String get recPause => 'Pause';
+
+  @override
+  String get recResume => 'Resume';
+
+  @override
+  String get recNoPermission =>
+      'No microphone access – please allow it in Settings.';
+
+  @override
+  String get recEmpty => 'No recordings in this notebook yet.';
+
+  @override
+  String recName(int n) {
+    return 'Recording $n';
+  }
+
+  @override
+  String get zoomSmaller => 'Larger area';
+
+  @override
+  String get zoomLarger => 'Smaller area';
+
+  @override
+  String get zoomBack => 'Back';
+
+  @override
+  String get zoomForward => 'Next';
+
+  @override
+  String get zoomNewLine => 'Line';
+
+  @override
+  String get zoomAuto => 'Auto';
 }

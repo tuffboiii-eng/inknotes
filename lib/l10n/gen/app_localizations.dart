@@ -2146,6 +2146,204 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Radiert alles, was er berührt: Striche nur an der berührten Stelle, Textmarker, Formen, Texte, Bilder und Sticker.'**
   String get eraserAllHint;
+
+  /// No description provided for @toolAccessories.
+  ///
+  /// In de, this message translates to:
+  /// **'Zubehör'**
+  String get toolAccessories;
+
+  /// No description provided for @accCustomize.
+  ///
+  /// In de, this message translates to:
+  /// **'Anpassen'**
+  String get accCustomize;
+
+  /// No description provided for @accCustomizeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Zubehör als eigenen Knopf in die Werkzeugleiste legen oder wieder entfernen.'**
+  String get accCustomizeHint;
+
+  /// No description provided for @accAdd.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinzufügen'**
+  String get accAdd;
+
+  /// No description provided for @accRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen'**
+  String get accRemove;
+
+  /// No description provided for @accRuler.
+  ///
+  /// In de, this message translates to:
+  /// **'Lineal'**
+  String get accRuler;
+
+  /// No description provided for @accRulerHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerade Linien ziehen'**
+  String get accRulerHint;
+
+  /// No description provided for @accZoom.
+  ///
+  /// In de, this message translates to:
+  /// **'Zoom-Ansicht'**
+  String get accZoom;
+
+  /// No description provided for @accZoomHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Groß schreiben, klein einfügen'**
+  String get accZoomHint;
+
+  /// No description provided for @accRecorder.
+  ///
+  /// In de, this message translates to:
+  /// **'Aufnahme'**
+  String get accRecorder;
+
+  /// No description provided for @accRecorderHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Audio aufnehmen'**
+  String get accRecorderHint;
+
+  /// No description provided for @accTimer.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeitmesser'**
+  String get accTimer;
+
+  /// No description provided for @accTimerHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Timer und Stoppuhr'**
+  String get accTimerHint;
+
+  /// No description provided for @timerCountdown.
+  ///
+  /// In de, this message translates to:
+  /// **'Timer'**
+  String get timerCountdown;
+
+  /// No description provided for @timerStopwatch.
+  ///
+  /// In de, this message translates to:
+  /// **'Stoppuhr'**
+  String get timerStopwatch;
+
+  /// No description provided for @timerDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeit ist um!'**
+  String get timerDone;
+
+  /// No description provided for @timerStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Start'**
+  String get timerStart;
+
+  /// No description provided for @timerPause.
+  ///
+  /// In de, this message translates to:
+  /// **'Pause'**
+  String get timerPause;
+
+  /// No description provided for @timerReset.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurücksetzen'**
+  String get timerReset;
+
+  /// No description provided for @recHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Tippe auf den Knopf zum Aufnehmen'**
+  String get recHint;
+
+  /// No description provided for @recRunning.
+  ///
+  /// In de, this message translates to:
+  /// **'Aufnahme läuft …'**
+  String get recRunning;
+
+  /// No description provided for @recPaused.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausiert'**
+  String get recPaused;
+
+  /// No description provided for @recPause.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausieren'**
+  String get recPause;
+
+  /// No description provided for @recResume.
+  ///
+  /// In de, this message translates to:
+  /// **'Fortsetzen'**
+  String get recResume;
+
+  /// No description provided for @recNoPermission.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Zugriff aufs Mikrofon – bitte in den Einstellungen erlauben.'**
+  String get recNoPermission;
+
+  /// No description provided for @recEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Aufnahmen in diesem Notizbuch.'**
+  String get recEmpty;
+
+  /// No description provided for @recName.
+  ///
+  /// In de, this message translates to:
+  /// **'Aufnahme {n}'**
+  String recName(int n);
+
+  /// No description provided for @zoomSmaller.
+  ///
+  /// In de, this message translates to:
+  /// **'Größerer Ausschnitt'**
+  String get zoomSmaller;
+
+  /// No description provided for @zoomLarger.
+  ///
+  /// In de, this message translates to:
+  /// **'Kleinerer Ausschnitt'**
+  String get zoomLarger;
+
+  /// No description provided for @zoomBack.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück'**
+  String get zoomBack;
+
+  /// No description provided for @zoomForward.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter'**
+  String get zoomForward;
+
+  /// No description provided for @zoomNewLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeile'**
+  String get zoomNewLine;
+
+  /// No description provided for @zoomAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'Auto'**
+  String get zoomAuto;
 }
 
 class _AppLocalizationsDelegate

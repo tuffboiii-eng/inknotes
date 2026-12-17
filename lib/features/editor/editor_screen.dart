@@ -1,3 +1,10 @@
+import 'accessories/accessory_state.dart';
+import 'accessories/recorder_card.dart';
+import 'accessories/recorder_model.dart';
+import 'accessories/ruler_overlay.dart';
+import 'accessories/timer_card.dart';
+import 'accessories/zoom_window.dart';
+
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -283,14 +290,27 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_onChanged);
     ref.read(repositoryProvider).markNotebookOpened(widget.notebookId);
+    AccessoryState.instance.addListener(_onAccessories);
+    RecorderModel.instance.attach(
+      ref.read(repositoryProvider),
+      widget.notebookId,
+    );
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_onChanged);
+    AccessoryState.instance.removeListener(_onAccessories);
+    RecorderModel.instance.detach();
+    // Zubehör schließen (nach dem Frame – die Leiste hört noch zu).
+    Future.microtask(AccessoryState.instance.reset);
     _controller.dispose(); // speichert ausstehende Änderungen
     super.dispose();
+  }
+
+  void _onAccessories() {
+    if (mounted) setState(() {});
   }
 
   void _onChanged() {
@@ -715,6 +735,10 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     }
     if (i == ToolbarItem.elements) {
       _openPopover(EditorPopover.elements, key);
+      return;
+    }
+    if (i == ToolbarItem.accessories) {
+      _openPopover(EditorPopover.accessories, key);
       return;
     }
     var tool = toolOf(i)!;
@@ -1290,6 +1314,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     final current = pageCount == 0
         ? null
         : _controller.pages[_currentPage.clamp(0, pageCount - 1)];
+    final acc = AccessoryState.instance;
     return Stack(
       children: [
         Positioned.fill(
@@ -1361,8 +1386,32 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                   ),
           ),
         ),
+        // Zubehör
+        if (acc.rulerVisible) const Positioned.fill(child: RulerOverlay()),
+        if (acc.zoomOpen && current != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ZoomWindow(
+              key: ValueKey('zoom-${current.id}'),
+              controller: _controller,
+              page: current,
+            ),
+          ),
+        if (acc.timerOpen || acc.recorderOpen)
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, c) => Stack(
+                children: [
+                  if (acc.timerOpen) TimerCard(area: c.biggest),
+                  if (acc.recorderOpen) RecorderCard(area: c.biggest),
+                ],
+              ),
+            ),
+          ),
         // Seitennavigation unten mittig
-        if (current != null)
+        if (current != null && !acc.zoomOpen)
           Positioned(
             left: 0,
             right: 0,

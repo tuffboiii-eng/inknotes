@@ -458,5 +458,45 @@
   "scannerSettings": "Dokumentenscanner",
   "scanUseSystem": "Apple-Scanner verwenden",
   "scanUseSystemHint": "Beste Bildqualität mit der vollen Kamera. Aus: eigener Scanner mit blauem Rahmen.",
-  "eraserAllHint": "Radiert alles, was er berührt: Striche nur an der berührten Stelle, Textmarker, Formen, Texte, Bilder und Sticker."
+  "eraserAllHint": "Radiert alles, was er berührt: Striche nur an der berührten Stelle, Textmarker, Formen, Texte, Bilder und Sticker.",
+  "toolAccessories": "Zubehör",
+  "accCustomize": "Anpassen",
+  "accCustomizeHint": "Zubehör als eigenen Knopf in die Werkzeugleiste legen oder wieder entfernen.",
+  "accAdd": "Hinzufügen",
+  "accRemove": "Entfernen",
+  "accRuler": "Lineal",
+  "accRulerHint": "Gerade Linien ziehen",
+  "accZoom": "Zoom-Ansicht",
+  "accZoomHint": "Groß schreiben, klein einfügen",
+  "accRecorder": "Aufnahme",
+  "accRecorderHint": "Audio aufnehmen",
+  "accTimer": "Zeitmesser",
+  "accTimerHint": "Timer und Stoppuhr",
+  "timerCountdown": "Timer",
+  "timerStopwatch": "Stoppuhr",
+  "timerDone": "Zeit ist um!",
+  "timerStart": "Start",
+  "timerPause": "Pause",
+  "timerReset": "Zurücksetzen",
+  "recHint": "Tippe auf den Knopf zum Aufnehmen",
+  "recRunning": "Aufnahme läuft …",
+  "recPaused": "Pausiert",
+  "recPause": "Pausieren",
+  "recResume": "Fortsetzen",
+  "recNoPermission": "Kein Zugriff aufs Mikrofon – bitte in den Einstellungen erlauben.",
+  "recEmpty": "Noch keine Aufnahmen in diesem Notizbuch.",
+  "recName": "Aufnahme {n}",
+  "zoomSmaller": "Größerer Ausschnitt",
+  "zoomLarger": "Kleinerer Ausschnitt",
+  "zoomBack": "Zurück",
+  "zoomForward": "Weiter",
+  "zoomNewLine": "Zeile",
+  "zoomAuto": "Auto",
+  "@recName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -469,7 +469,10 @@ enum ToolbarItem {
   text,
   elements,
   laser,
-  hand;
+  hand,
+
+  /// Zubehör (Lineal, Zoom-Ansicht, Aufnahme, Zeitmesser).
+  accessories;
 
   /// Immer sichtbar (nicht ausblendbar).
   bool get required => this == pen || this == eraser;
