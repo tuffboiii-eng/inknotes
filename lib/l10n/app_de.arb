@@ -380,5 +380,78 @@
   "accentColor": "Akzentfarbe",
   "workspaceColor": "Arbeitsfläche",
   "subBarColor": "Werkzeugleiste",
-  "resetColors": "Farben zurücksetzen"
+  "resetColors": "Farben zurücksetzen",
+  "scanDocument": "Dokument scannen",
+  "scanStarting": "Kamera wird gestartet …",
+  "scanHintPoint": "Richte die Kamera auf ein Arbeitsblatt",
+  "scanHintHold": "Ruhig halten …",
+  "scanHintCloser": "Näher heran",
+  "scanHintDark": "Mehr Licht nötig",
+  "scanHintReady": "Bereit – Auslöser tippen",
+  "scanHintCapturing": "Wird aufgenommen …",
+  "scanProcessing": "Wird verarbeitet …",
+  "scanAuto": "Auto",
+  "scanManual": "Manuell",
+  "scanAutoCaptureOn": "Automatische Aufnahme: an",
+  "scanAutoCaptureOff": "Automatische Aufnahme: aus",
+  "scanFlash": "Licht",
+  "scanSwitchCamera": "Kamera wechseln",
+  "scanImport": "Foto importieren",
+  "scanShutter": "Aufnehmen",
+  "scanClose": "Scanner schließen",
+  "scanReview": "Scans prüfen",
+  "scanMore": "Weitere scannen",
+  "scanRetake": "Neu aufnehmen",
+  "scanCrop": "Zuschneiden",
+  "scanCropHint": "Ziehe die Ecken auf die Ecken des Blatts",
+  "scanRotateLeft": "Links drehen",
+  "scanRotateRight": "Rechts drehen",
+  "scanDelete": "Löschen",
+  "scanFilterAuto": "Auto",
+  "scanFilterColor": "Farbe",
+  "scanFilterGray": "Graustufen",
+  "scanFilterBW": "Schwarzweiß",
+  "scanFilterOriginal": "Original",
+  "scanCornersAuto": "Automatisch",
+  "scanCornersFull": "Ganzes Bild",
+  "scanNotDetected": "Kein Blatt erkannt – über „Zuschneiden“ anpassen",
+  "scanErrDenied": "Kein Zugriff auf die Kamera. Erlaube den Kamerazugriff für diese Seite (Safari: „aA“ in der Adressleiste → Website-Einstellungen → Kamera) und versuche es erneut.",
+  "scanErrNotFound": "Keine Kamera gefunden.",
+  "scanErrInUse": "Die Kamera wird gerade von einer anderen App oder einem anderen Tab benutzt.",
+  "scanErrUnsupported": "Die Kamera lässt sich hier nicht öffnen. Die Seite muss über HTTPS geöffnet sein, und der Browser muss Kamerazugriff unterstützen.",
+  "scanErrUnknown": "Die Kamera konnte nicht gestartet werden.",
+  "scanTryAgain": "Erneut versuchen",
+  "scanCaptureFailed": "Die Aufnahme ist fehlgeschlagen.",
+  "scanDiscardTitle": "Scans verwerfen?",
+  "scanDiscard": "Verwerfen",
+  "scanInserting": "Scans werden eingefügt …",
+  "scanInsertFailed": "Die Scans konnten nicht eingefügt werden.",
+  "scanPageOf": "Seite {index} von {count}",
+  "@scanPageOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanSaveCount": "Sichern ({count})",
+  "@scanSaveCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanDiscardBody": "{count, plural, =1{Die gescannte Seite geht verloren.} other{Die {count} gescannten Seiten gehen verloren.}}",
+  "@scanDiscardBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanHintNext": "Erfasst – nächste Seite hinlegen oder auslösen"
 }

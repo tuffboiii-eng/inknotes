@@ -88,6 +88,21 @@ aufheben gibt es noch nicht – stattdessen Objekt-Radierer und Mehrfachauswahl 
 Im Browser liefert Safari keine Pencil-Neigung; Handballenerkennung beruht darauf,
 dass nur der Stift schreibt (Finger verschieben/zoomen).
 
+**Dokumentenscanner (Arbeitsblätter abfotografieren):**
+
+- Starten über den Scan-Knopf in der Kopfleiste, das Bild-Werkzeug („Dokument scannen“),
+  das Seitenmenü oder das Menü der Seitenleiste
+- Live-Erkennung der vier Blattecken mit blauem Rahmen; hält man still und ist das Bild
+  scharf und hell genug, löst die Kamera automatisch aus (abschaltbar: „Auto/Manuell“)
+- Entzerrung mit geschätztem echten Seitenverhältnis (auch schräg fotografiert → A4),
+  Filter Auto / Farbe / Graustufen / Schwarzweiß / Original mit Schatten-Ausgleich
+- Vorschau: drehen, Ecken anpassen, neu aufnehmen, löschen, Reihenfolge per Ziehen,
+  Original durch langes Drücken vergleichen; mehrere Seiten auf einmal
+- Jede Seite wird als eigene Seite hinter der aktuellen eingefügt (wie ein PDF-Hintergrund)
+  und lässt sich mit allen Werkzeugen beschreiben
+- Alles auf dem Gerät, reines Dart (keine Cloud, keine Schlüssel); im Browser über die
+  Kamera-Freigabe (nur HTTPS), auf dem iPad über das `camera`-Plugin
+
 **Phase 5 enthält (Suche & Datensicherung):**
 
 - Handschrift-Suche: Die iPad-App liest im Hintergrund Handschrift, Text in PDFs und
@@ -195,6 +210,8 @@ lib/
       pages/                 Seitenleiste mit Vorschaubildern, Vorlagen-Auswahl
       open_tabs.dart         Geöffnete Notizbücher (Tabs)
     pdf/                     PDF importieren, rastern (Web: pdf.js, iPad: nativ), exportieren
+    scanner/                 Dokumentenscanner: cv/ (Erkennung, Entzerrung, Filter),
+                             camera/ (Web/iPad), ui/ (Kamera, Vorschau, Ecken)
     settings/                Einstellungsblatt
   l10n/                      app_de.arb / app_en.arb (+ generierter Code in gen/)
 ios/                         Xcode-Projekt (iOS 16+); AppDelegate.swift enthält die
@@ -233,6 +250,8 @@ als Blob in der Tabelle `Assets` (pro Notizbuch) und werden beim Duplizieren mit
 | `share_plus` | Teilen-Blatt / „In Dateien sichern“ | ✅ |
 | `web` | Zugriff auf pdf.js in der Web-App | ✅ (nur Web) |
 | `archive` | ZIP-Datei für die Datensicherung | ✅ (reines Dart) |
+| `camera` | Kamera für den Dokumentenscanner (iPad) | ✅ |
+| `image` | JPEG-Kodierung der Scans auf dem iPad | ✅ (reines Dart) |
 
 Im Ordner `web/pdfjs/` liegt pdf.js (Mozilla, Apache-2.0) für die Web-App, damit
 PDFs auch offline funktionieren.
@@ -267,6 +286,7 @@ automatisch neu erzeugt.
 - SF-Pro-Schrift (der Browser zeigt eine Ersatzschrift)
 - Dateien-App-Integration, Teilen, Split View / Slide Over
 - Handschrifterkennung/-suche (Vision, nur in der iPad-App)
+- Scanner mit der echten iPad-Kamera (Blitz/Taschenlampe, Kamerawechsel, Auflösung)
 
 ## Lizenz der Gestaltung
 

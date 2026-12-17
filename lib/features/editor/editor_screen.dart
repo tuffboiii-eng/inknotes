@@ -17,6 +17,7 @@ import '../library/widgets/popover_menu.dart';
 import '../paper/paper_painter.dart';
 import '../pdf/pdf_import.dart';
 import '../pdf/pdf_service.dart';
+import '../scanner/scan_insert.dart';
 import '../search/notebook_search_panel.dart';
 import '../search/search_widgets.dart';
 import 'canvas/editor_canvas.dart';
@@ -531,6 +532,50 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     );
   }
 
+  /// Dokument mit der Kamera scannen und als neue Seite(n) hinter der
+  /// aktuellen Seite einfügen.
+  Future<void> _scanDocument() async {
+    _closePopover();
+    final at = (_currentPage + 1).clamp(0, _controller.pages.length);
+    final before = _controller.pages.length;
+    final n = await scanIntoNotebook(
+      context,
+      ref,
+      widget.notebookId,
+      atIndex: at,
+    );
+    if (n <= 0 || !mounted) return;
+    for (var i = 0; i < 80 && _controller.pages.length == before; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _canvasKey.currentState?.scrollToPage(at),
+    );
+  }
+
+  /// Einfügen-Menü am Bild-Werkzeug: Bild, Dokument scannen, PDF.
+  void _insertMenu(BuildContext anchor) {
+    final l = AppLocalizations.of(context);
+    showPopoverMenu(anchor, [
+      MenuAction(
+        label: l.insertImage,
+        icon: LucideIcons.image,
+        onSelected: _insertImage,
+      ),
+      MenuAction(
+        label: l.scanDocument,
+        icon: LucideIcons.scanLine,
+        onSelected: _scanDocument,
+      ),
+      MenuAction(
+        label: l.insertPdf,
+        icon: LucideIcons.fileText,
+        onSelected: _insertPdf,
+      ),
+    ]);
+  }
+
   Future<void> _insertImage() async {
     final l = AppLocalizations.of(context);
     if (_controller.pages.isEmpty) return;
@@ -660,7 +705,12 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     final key = _toolKeys[i];
     if (i == ToolbarItem.image) {
       _closePopover();
-      _insertImage();
+      final anchor = key?.currentContext;
+      if (anchor != null) {
+        _insertMenu(anchor);
+      } else {
+        _insertImage();
+      }
       return;
     }
     if (i == ToolbarItem.elements) {
@@ -767,6 +817,11 @@ class _WorkspaceState extends ConsumerState<_Workspace>
         label: l.insertPdf,
         icon: LucideIcons.fileText,
         onSelected: _insertPdf,
+      ),
+      MenuAction(
+        label: l.scanDocument,
+        icon: LucideIcons.scanLine,
+        onSelected: _scanDocument,
       ),
       if (meta != null) ...[
         MenuAction(
@@ -979,6 +1034,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       delete: _deletePage,
       changeTemplate: _changeTemplate,
       sharePng: _sharePagePng,
+      scan: _scanDocument,
     );
 
     final host = PopoverHost(
@@ -1053,6 +1109,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                           _search == null ? _openSearch() : _closeSearch();
                         },
                         onPageMenu: _pageMenu,
+                        onScan: _scanDocument,
                         onShare: (a) {
                           _closePopover();
                           _shareMenu(a);

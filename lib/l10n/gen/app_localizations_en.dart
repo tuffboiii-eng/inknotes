@@ -939,4 +939,166 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetColors => 'Reset colors';
+
+  @override
+  String get scanDocument => 'Scan document';
+
+  @override
+  String get scanStarting => 'Starting camera …';
+
+  @override
+  String get scanHintPoint => 'Point your camera at a worksheet';
+
+  @override
+  String get scanHintHold => 'Hold steady …';
+
+  @override
+  String get scanHintCloser => 'Move closer';
+
+  @override
+  String get scanHintDark => 'More light needed';
+
+  @override
+  String get scanHintReady => 'Ready – tap the shutter';
+
+  @override
+  String get scanHintCapturing => 'Capturing …';
+
+  @override
+  String get scanProcessing => 'Processing …';
+
+  @override
+  String get scanAuto => 'Auto';
+
+  @override
+  String get scanManual => 'Manual';
+
+  @override
+  String get scanAutoCaptureOn => 'Auto capture: on';
+
+  @override
+  String get scanAutoCaptureOff => 'Auto capture: off';
+
+  @override
+  String get scanFlash => 'Flash';
+
+  @override
+  String get scanSwitchCamera => 'Switch camera';
+
+  @override
+  String get scanImport => 'Import photo';
+
+  @override
+  String get scanShutter => 'Capture';
+
+  @override
+  String get scanClose => 'Close scanner';
+
+  @override
+  String get scanReview => 'Review scans';
+
+  @override
+  String get scanMore => 'Scan more';
+
+  @override
+  String get scanRetake => 'Retake';
+
+  @override
+  String get scanCrop => 'Crop';
+
+  @override
+  String get scanCropHint => 'Drag the corners onto the corners of the page';
+
+  @override
+  String get scanRotateLeft => 'Rotate left';
+
+  @override
+  String get scanRotateRight => 'Rotate right';
+
+  @override
+  String get scanDelete => 'Delete';
+
+  @override
+  String get scanFilterAuto => 'Auto';
+
+  @override
+  String get scanFilterColor => 'Color';
+
+  @override
+  String get scanFilterGray => 'Grayscale';
+
+  @override
+  String get scanFilterBW => 'Black & white';
+
+  @override
+  String get scanFilterOriginal => 'Original';
+
+  @override
+  String get scanCornersAuto => 'Auto detect';
+
+  @override
+  String get scanCornersFull => 'Full image';
+
+  @override
+  String get scanNotDetected => 'No page detected – adjust with “Crop”';
+
+  @override
+  String get scanErrDenied =>
+      'Camera access was denied. Allow camera access for this site (Safari: “aA” in the address bar → Website Settings → Camera) and try again.';
+
+  @override
+  String get scanErrNotFound => 'No camera found.';
+
+  @override
+  String get scanErrInUse => 'The camera is being used by another app or tab.';
+
+  @override
+  String get scanErrUnsupported =>
+      'The camera can’t be opened here. The page must be served over HTTPS and the browser must support camera access.';
+
+  @override
+  String get scanErrUnknown => 'The camera could not be started.';
+
+  @override
+  String get scanTryAgain => 'Try again';
+
+  @override
+  String get scanCaptureFailed => 'Capture failed.';
+
+  @override
+  String get scanDiscardTitle => 'Discard scans?';
+
+  @override
+  String get scanDiscard => 'Discard';
+
+  @override
+  String get scanInserting => 'Inserting scans …';
+
+  @override
+  String get scanInsertFailed => 'The scans could not be inserted.';
+
+  @override
+  String scanPageOf(int index, int count) {
+    return 'Page $index of $count';
+  }
+
+  @override
+  String scanSaveCount(int count) {
+    return 'Save ($count)';
+  }
+
+  @override
+  String scanDiscardBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count scanned pages will be lost.',
+      one: 'The scanned page will be lost.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanHintNext =>
+      'Captured – place the next page or tap the shutter';
 }

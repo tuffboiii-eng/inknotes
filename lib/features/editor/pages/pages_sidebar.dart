@@ -25,6 +25,7 @@ class PageActions {
     required this.delete,
     required this.changeTemplate,
     required this.sharePng,
+    this.scan,
   });
 
   final void Function(int index) select;
@@ -33,6 +34,9 @@ class PageActions {
   final void Function(String pageId) delete;
   final void Function(String pageId) changeTemplate;
   final void Function(String pageId, BuildContext anchor) sharePng;
+
+  /// Dokument scannen und hinter der aktuellen Seite einfügen.
+  final VoidCallback? scan;
 }
 
 /// Seitenleiste mit Vorschaubildern in zwei Spalten: antippen springt hin,
@@ -103,6 +107,12 @@ class _PagesSidebarState extends State<PagesSidebar> {
         icon: CupertinoIcons.arrow_up_doc,
         onSelected: () => widget.actions.insert(widget.currentPage),
       ),
+      if (widget.actions.scan != null)
+        MenuAction(
+          label: l.scanDocument,
+          icon: LucideIcons.scanLine,
+          onSelected: widget.actions.scan!,
+        ),
     ]);
   }
 

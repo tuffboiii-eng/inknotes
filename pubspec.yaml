@@ -54,6 +54,8 @@ dependencies:
   web: ^1.1.2
   archive: ^4.7.1
   lucide_icons_flutter: ^4.0.5
+  camera: ^0.12.2
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:

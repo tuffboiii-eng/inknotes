@@ -945,4 +945,167 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get resetColors => 'Farben zurücksetzen';
+
+  @override
+  String get scanDocument => 'Dokument scannen';
+
+  @override
+  String get scanStarting => 'Kamera wird gestartet …';
+
+  @override
+  String get scanHintPoint => 'Richte die Kamera auf ein Arbeitsblatt';
+
+  @override
+  String get scanHintHold => 'Ruhig halten …';
+
+  @override
+  String get scanHintCloser => 'Näher heran';
+
+  @override
+  String get scanHintDark => 'Mehr Licht nötig';
+
+  @override
+  String get scanHintReady => 'Bereit – Auslöser tippen';
+
+  @override
+  String get scanHintCapturing => 'Wird aufgenommen …';
+
+  @override
+  String get scanProcessing => 'Wird verarbeitet …';
+
+  @override
+  String get scanAuto => 'Auto';
+
+  @override
+  String get scanManual => 'Manuell';
+
+  @override
+  String get scanAutoCaptureOn => 'Automatische Aufnahme: an';
+
+  @override
+  String get scanAutoCaptureOff => 'Automatische Aufnahme: aus';
+
+  @override
+  String get scanFlash => 'Licht';
+
+  @override
+  String get scanSwitchCamera => 'Kamera wechseln';
+
+  @override
+  String get scanImport => 'Foto importieren';
+
+  @override
+  String get scanShutter => 'Aufnehmen';
+
+  @override
+  String get scanClose => 'Scanner schließen';
+
+  @override
+  String get scanReview => 'Scans prüfen';
+
+  @override
+  String get scanMore => 'Weitere scannen';
+
+  @override
+  String get scanRetake => 'Neu aufnehmen';
+
+  @override
+  String get scanCrop => 'Zuschneiden';
+
+  @override
+  String get scanCropHint => 'Ziehe die Ecken auf die Ecken des Blatts';
+
+  @override
+  String get scanRotateLeft => 'Links drehen';
+
+  @override
+  String get scanRotateRight => 'Rechts drehen';
+
+  @override
+  String get scanDelete => 'Löschen';
+
+  @override
+  String get scanFilterAuto => 'Auto';
+
+  @override
+  String get scanFilterColor => 'Farbe';
+
+  @override
+  String get scanFilterGray => 'Graustufen';
+
+  @override
+  String get scanFilterBW => 'Schwarzweiß';
+
+  @override
+  String get scanFilterOriginal => 'Original';
+
+  @override
+  String get scanCornersAuto => 'Automatisch';
+
+  @override
+  String get scanCornersFull => 'Ganzes Bild';
+
+  @override
+  String get scanNotDetected =>
+      'Kein Blatt erkannt – über „Zuschneiden“ anpassen';
+
+  @override
+  String get scanErrDenied =>
+      'Kein Zugriff auf die Kamera. Erlaube den Kamerazugriff für diese Seite (Safari: „aA“ in der Adressleiste → Website-Einstellungen → Kamera) und versuche es erneut.';
+
+  @override
+  String get scanErrNotFound => 'Keine Kamera gefunden.';
+
+  @override
+  String get scanErrInUse =>
+      'Die Kamera wird gerade von einer anderen App oder einem anderen Tab benutzt.';
+
+  @override
+  String get scanErrUnsupported =>
+      'Die Kamera lässt sich hier nicht öffnen. Die Seite muss über HTTPS geöffnet sein, und der Browser muss Kamerazugriff unterstützen.';
+
+  @override
+  String get scanErrUnknown => 'Die Kamera konnte nicht gestartet werden.';
+
+  @override
+  String get scanTryAgain => 'Erneut versuchen';
+
+  @override
+  String get scanCaptureFailed => 'Die Aufnahme ist fehlgeschlagen.';
+
+  @override
+  String get scanDiscardTitle => 'Scans verwerfen?';
+
+  @override
+  String get scanDiscard => 'Verwerfen';
+
+  @override
+  String get scanInserting => 'Scans werden eingefügt …';
+
+  @override
+  String get scanInsertFailed => 'Die Scans konnten nicht eingefügt werden.';
+
+  @override
+  String scanPageOf(int index, int count) {
+    return 'Seite $index von $count';
+  }
+
+  @override
+  String scanSaveCount(int count) {
+    return 'Sichern ($count)';
+  }
+
+  @override
+  String scanDiscardBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Die $count gescannten Seiten gehen verloren.',
+      one: 'Die gescannte Seite geht verloren.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanHintNext => 'Erfasst – nächste Seite hinlegen oder auslösen';
 }

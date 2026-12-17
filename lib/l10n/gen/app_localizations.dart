@@ -1822,6 +1822,300 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Farben zurücksetzen'**
   String get resetColors;
+
+  /// No description provided for @scanDocument.
+  ///
+  /// In de, this message translates to:
+  /// **'Dokument scannen'**
+  String get scanDocument;
+
+  /// No description provided for @scanStarting.
+  ///
+  /// In de, this message translates to:
+  /// **'Kamera wird gestartet …'**
+  String get scanStarting;
+
+  /// No description provided for @scanHintPoint.
+  ///
+  /// In de, this message translates to:
+  /// **'Richte die Kamera auf ein Arbeitsblatt'**
+  String get scanHintPoint;
+
+  /// No description provided for @scanHintHold.
+  ///
+  /// In de, this message translates to:
+  /// **'Ruhig halten …'**
+  String get scanHintHold;
+
+  /// No description provided for @scanHintCloser.
+  ///
+  /// In de, this message translates to:
+  /// **'Näher heran'**
+  String get scanHintCloser;
+
+  /// No description provided for @scanHintDark.
+  ///
+  /// In de, this message translates to:
+  /// **'Mehr Licht nötig'**
+  String get scanHintDark;
+
+  /// No description provided for @scanHintReady.
+  ///
+  /// In de, this message translates to:
+  /// **'Bereit – Auslöser tippen'**
+  String get scanHintReady;
+
+  /// No description provided for @scanHintCapturing.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird aufgenommen …'**
+  String get scanHintCapturing;
+
+  /// No description provided for @scanProcessing.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird verarbeitet …'**
+  String get scanProcessing;
+
+  /// No description provided for @scanAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'Auto'**
+  String get scanAuto;
+
+  /// No description provided for @scanManual.
+  ///
+  /// In de, this message translates to:
+  /// **'Manuell'**
+  String get scanManual;
+
+  /// No description provided for @scanAutoCaptureOn.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische Aufnahme: an'**
+  String get scanAutoCaptureOn;
+
+  /// No description provided for @scanAutoCaptureOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatische Aufnahme: aus'**
+  String get scanAutoCaptureOff;
+
+  /// No description provided for @scanFlash.
+  ///
+  /// In de, this message translates to:
+  /// **'Licht'**
+  String get scanFlash;
+
+  /// No description provided for @scanSwitchCamera.
+  ///
+  /// In de, this message translates to:
+  /// **'Kamera wechseln'**
+  String get scanSwitchCamera;
+
+  /// No description provided for @scanImport.
+  ///
+  /// In de, this message translates to:
+  /// **'Foto importieren'**
+  String get scanImport;
+
+  /// No description provided for @scanShutter.
+  ///
+  /// In de, this message translates to:
+  /// **'Aufnehmen'**
+  String get scanShutter;
+
+  /// No description provided for @scanClose.
+  ///
+  /// In de, this message translates to:
+  /// **'Scanner schließen'**
+  String get scanClose;
+
+  /// No description provided for @scanReview.
+  ///
+  /// In de, this message translates to:
+  /// **'Scans prüfen'**
+  String get scanReview;
+
+  /// No description provided for @scanMore.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere scannen'**
+  String get scanMore;
+
+  /// No description provided for @scanRetake.
+  ///
+  /// In de, this message translates to:
+  /// **'Neu aufnehmen'**
+  String get scanRetake;
+
+  /// No description provided for @scanCrop.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuschneiden'**
+  String get scanCrop;
+
+  /// No description provided for @scanCropHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziehe die Ecken auf die Ecken des Blatts'**
+  String get scanCropHint;
+
+  /// No description provided for @scanRotateLeft.
+  ///
+  /// In de, this message translates to:
+  /// **'Links drehen'**
+  String get scanRotateLeft;
+
+  /// No description provided for @scanRotateRight.
+  ///
+  /// In de, this message translates to:
+  /// **'Rechts drehen'**
+  String get scanRotateRight;
+
+  /// No description provided for @scanDelete.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen'**
+  String get scanDelete;
+
+  /// No description provided for @scanFilterAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'Auto'**
+  String get scanFilterAuto;
+
+  /// No description provided for @scanFilterColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe'**
+  String get scanFilterColor;
+
+  /// No description provided for @scanFilterGray.
+  ///
+  /// In de, this message translates to:
+  /// **'Graustufen'**
+  String get scanFilterGray;
+
+  /// No description provided for @scanFilterBW.
+  ///
+  /// In de, this message translates to:
+  /// **'Schwarzweiß'**
+  String get scanFilterBW;
+
+  /// No description provided for @scanFilterOriginal.
+  ///
+  /// In de, this message translates to:
+  /// **'Original'**
+  String get scanFilterOriginal;
+
+  /// No description provided for @scanCornersAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatisch'**
+  String get scanCornersAuto;
+
+  /// No description provided for @scanCornersFull.
+  ///
+  /// In de, this message translates to:
+  /// **'Ganzes Bild'**
+  String get scanCornersFull;
+
+  /// No description provided for @scanNotDetected.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Blatt erkannt – über „Zuschneiden“ anpassen'**
+  String get scanNotDetected;
+
+  /// No description provided for @scanErrDenied.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Zugriff auf die Kamera. Erlaube den Kamerazugriff für diese Seite (Safari: „aA“ in der Adressleiste → Website-Einstellungen → Kamera) und versuche es erneut.'**
+  String get scanErrDenied;
+
+  /// No description provided for @scanErrNotFound.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Kamera gefunden.'**
+  String get scanErrNotFound;
+
+  /// No description provided for @scanErrInUse.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Kamera wird gerade von einer anderen App oder einem anderen Tab benutzt.'**
+  String get scanErrInUse;
+
+  /// No description provided for @scanErrUnsupported.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Kamera lässt sich hier nicht öffnen. Die Seite muss über HTTPS geöffnet sein, und der Browser muss Kamerazugriff unterstützen.'**
+  String get scanErrUnsupported;
+
+  /// No description provided for @scanErrUnknown.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Kamera konnte nicht gestartet werden.'**
+  String get scanErrUnknown;
+
+  /// No description provided for @scanTryAgain.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut versuchen'**
+  String get scanTryAgain;
+
+  /// No description provided for @scanCaptureFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Aufnahme ist fehlgeschlagen.'**
+  String get scanCaptureFailed;
+
+  /// No description provided for @scanDiscardTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Scans verwerfen?'**
+  String get scanDiscardTitle;
+
+  /// No description provided for @scanDiscard.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwerfen'**
+  String get scanDiscard;
+
+  /// No description provided for @scanInserting.
+  ///
+  /// In de, this message translates to:
+  /// **'Scans werden eingefügt …'**
+  String get scanInserting;
+
+  /// No description provided for @scanInsertFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Scans konnten nicht eingefügt werden.'**
+  String get scanInsertFailed;
+
+  /// No description provided for @scanPageOf.
+  ///
+  /// In de, this message translates to:
+  /// **'Seite {index} von {count}'**
+  String scanPageOf(int index, int count);
+
+  /// No description provided for @scanSaveCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Sichern ({count})'**
+  String scanSaveCount(int count);
+
+  /// No description provided for @scanDiscardBody.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{Die gescannte Seite geht verloren.} other{Die {count} gescannten Seiten gehen verloren.}}'**
+  String scanDiscardBody(int count);
+
+  /// No description provided for @scanHintNext.
+  ///
+  /// In de, this message translates to:
+  /// **'Erfasst – nächste Seite hinlegen oder auslösen'**
+  String get scanHintNext;
 }
 
 class _AppLocalizationsDelegate

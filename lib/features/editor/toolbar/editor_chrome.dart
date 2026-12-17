@@ -31,6 +31,7 @@ class EditorNavBar extends StatelessWidget {
     required this.onTitleMenu,
     required this.onSearch,
     required this.onPageMenu,
+    this.onScan,
     required this.onShare,
     required this.onMore,
     this.tools,
@@ -47,6 +48,9 @@ class EditorNavBar extends StatelessWidget {
   final void Function(BuildContext anchor) onTitleMenu;
   final VoidCallback onSearch;
   final void Function(BuildContext anchor) onPageMenu;
+
+  /// Dokument scannen (Kamera); null blendet den Knopf aus.
+  final VoidCallback? onScan;
   final void Function(BuildContext anchor) onShare;
   final VoidCallback onMore;
 
@@ -126,6 +130,12 @@ class EditorNavBar extends StatelessWidget {
         ],
       ),
     ),
+    if (onScan != null)
+      BarButton(
+        icon: LucideIcons.scanLine,
+        tooltip: l.scanDocument,
+        onTap: onScan,
+      ),
     Builder(
       builder: (ctx) => BarButton(
         icon: LucideIcons.filePlus2,
