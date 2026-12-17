@@ -48,6 +48,9 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
   der Tintenfarbe; beim Antippen erscheint kurz der Name des Werkzeugs
 - Kopfleiste in dunklem Aubergine; Animationen beim Wählen von Werkzeugen und beim
   Einblenden der Unterleiste
+- **Hand beim Schreiben**: leichtes Zittern der aufliegenden Hand verschiebt/zoomt nicht;
+  hat die Hand doch gezoomt, setzt der aufsetzende Stift die Ansicht zurück.
+  Doppeltippen zoomt nur mit dem Finger, nicht mit dem Stift.
 - **Apple Pencil im Browser**: Stift-Ereignisse werden direkt aus Safari gelesen,
   damit Striche nicht mehr abbrechen oder mit dem nächsten Buchstaben verschmelzen.
 - Einstellungen → Anpassen: Farben von Kopfleiste, Notizblock-Papier (für neue

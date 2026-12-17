@@ -102,7 +102,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   Offset _lastDrawPos = Offset.zero;
   bool get _stylusRecent =>
       DateTime.now().difference(_lastStylus) <
-      const Duration(milliseconds: 900);
+      const Duration(milliseconds: 1200);
   static bool _isStylus(PointerEvent e) =>
       e.kind == PointerDeviceKind.stylus ||
       e.kind == PointerDeviceKind.invertedStylus;
@@ -119,6 +119,16 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   Offset? _tapDownPos;
 
   // Pinch / Pan
+  // Ansicht zu Beginn der Finger-Geste: setzt der Stift auf, während die
+  // Hand noch aufliegt, war die „Geste“ der Handballen → zurücksetzen.
+  double _gestureStartScale = 1;
+  Offset _gestureStartOffset = Offset.zero;
+  DateTime _gestureEnd = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _gestureMoved = false;
+  // Erst echte Bewegung verschiebt/zoomt (aufliegende Hand zittert nur).
+  bool _gestureCommitted = false;
+  Offset _commitFocal = Offset.zero;
+  double _commitSpan = 0;
   Offset? _lastFocal;
   double? _lastSpan;
   VelocityTracker? _velocity;
@@ -575,6 +585,16 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
           _finishDrawing(cancel: false);
         }
       }
+      // Liegt die Hand noch auf (oder gerade erst abgehoben) und hat sie
+      // die Ansicht verschoben oder gezoomt: das war der Handballen.
+      final handJustLifted =
+          DateTime.now().difference(_gestureEnd) <
+          const Duration(milliseconds: 250);
+      if (_gestureMoved && (_touches.isNotEmpty || handJustLifted)) {
+        _ticker.stop();
+        _setView(_gestureStartScale, _gestureStartOffset);
+      }
+      _gestureMoved = false;
       _touches.clear();
       _swipeStart = null;
     } else if (e.kind == PointerDeviceKind.touch &&
@@ -659,6 +679,10 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
       }
       _touches[e.pointer] = e.localPosition;
       if (_touches.length == 1) {
+        _gestureStartScale = _scale;
+        _gestureStartOffset = _offset;
+        _gestureMoved = false;
+        _gestureCommitted = false;
         _swipeStart = e.localPosition;
         _swipeLast = e.localPosition;
         _tapDownPos = e.localPosition;
@@ -713,6 +737,8 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
   void _resetGestureAnchor() {
     _lastFocal = _focal();
     _lastSpan = _span();
+    _commitFocal = _lastFocal!;
+    _commitSpan = _lastSpan!;
     _velocity = VelocityTracker.withKind(PointerDeviceKind.touch);
   }
 
@@ -825,6 +851,18 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     }
     final focal = _focal();
     final span = _span();
+    if (!_gestureCommitted) {
+      final moved = (focal - _commitFocal).distance > 14;
+      final pinched =
+          _commitSpan > 0 && span > 0 && (span / _commitSpan - 1).abs() > 0.08;
+      if (!moved && !pinched) return;
+      // Ab hier folgt die Ansicht – ohne Sprung vom aktuellen Stand aus.
+      _gestureCommitted = true;
+      _lastFocal = focal;
+      _lastSpan = span;
+      return;
+    }
+    _gestureMoved = true;
     final lastFocal = _lastFocal ?? focal;
     var scale = _scale;
     if (_touches.length >= 2 && (_lastSpan ?? 0) > 0 && span > 0) {
@@ -904,6 +942,7 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
     _touches.remove(e.pointer);
 
     if (_touches.isEmpty) {
+      _gestureEnd = DateTime.now();
       // Wischen mit einem Finger blättert, solange nicht gezoomt ist.
       final start = _swipeStart;
       _swipeStart = null;
@@ -1177,7 +1216,16 @@ class EditorCanvasState extends ConsumerState<EditorCanvas>
           onPointerPanZoomUpdate: _onPanZoomUpdate,
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onDoubleTap: resetZoom,
+            // Nur Finger (und Maus): Doppeltippen mit dem Stift oder der
+            // aufliegenden Hand beim Schreiben zoomt nicht.
+            supportedDevices: const {
+              PointerDeviceKind.touch,
+              PointerDeviceKind.mouse,
+            },
+            onDoubleTap: () {
+              if (_stylusRecent || _drawPointer != null) return;
+              resetZoom();
+            },
             child: ClipRect(
               child: Stack(
                 children: [
