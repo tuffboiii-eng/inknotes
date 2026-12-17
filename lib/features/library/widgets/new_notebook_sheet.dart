@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/appearance.dart';
 import '../../../core/haptics.dart';
 import '../../../core/theme.dart';
 import '../../../data/providers.dart';
@@ -55,7 +56,7 @@ String paperColorLabel(AppLocalizations l, int color) {
     l.colorDark,
   ];
   final i = kPaperColors.indexWhere((c) => c.toARGB32() == color);
-  return i < 0 ? '' : names[i];
+  return i < 0 ? l.customColor : names[i];
 }
 
 String formatLabel(AppLocalizations l, PaperFormat f) => switch (f) {
@@ -112,7 +113,7 @@ class _NewNotebookSheetState extends ConsumerState<_NewNotebookSheet> {
   int _color = kCoverColors[1].toARGB32();
   PaperTemplate _template = PaperTemplate.grid;
   PaperFormat _format = PaperFormat.a4Portrait;
-  int _paperColor = kPaperColors[1].toARGB32();
+  late int _paperColor = ref.read(appearanceProvider).paper;
   bool _coverPage = true;
   bool _creating = false;
   _Gallery _gallery = _Gallery.paper;

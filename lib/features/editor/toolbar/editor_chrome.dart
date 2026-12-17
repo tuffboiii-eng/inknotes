@@ -390,9 +390,9 @@ class ToolRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: EditorMetrics.toolbarHeight,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: EditorColors.nav,
-        border: Border(top: BorderSide(color: EditorColors.hairline)),
+        border: const Border(top: BorderSide(color: EditorColors.hairline)),
       ),
       child: Center(
         child: SingleChildScrollView(
@@ -1125,12 +1125,12 @@ class _ReadOnlyChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.lock, size: 14, color: EditorColors.accent),
+            Icon(LucideIcons.lock, size: 14, color: EditorColors.accent),
             if (label.isNotEmpty) ...[
               const SizedBox(width: 6),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   color: EditorColors.accent,
                   fontWeight: FontWeight.w600,

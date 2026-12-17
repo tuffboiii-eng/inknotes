@@ -372,5 +372,13 @@
   "outlineThickness": "Konturstärke",
   "penCategory": "Stifte",
   "allColors": "Alle Farben",
-  "scribbleErase": "Wegkritzeln löscht"
+  "scribbleErase": "Wegkritzeln löscht",
+  "customize": "Anpassen",
+  "preview": "Vorschau",
+  "headerColor": "Kopfleiste",
+  "notepadColor": "Notizblock-Papier",
+  "accentColor": "Akzentfarbe",
+  "workspaceColor": "Arbeitsfläche",
+  "subBarColor": "Werkzeugleiste",
+  "resetColors": "Farben zurücksetzen"
 }

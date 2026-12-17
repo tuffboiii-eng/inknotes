@@ -48,6 +48,9 @@ Keine Werbung, keine Abos, keine Cloud: alle Daten bleiben auf dem Gerät.
   der Tintenfarbe; beim Antippen erscheint kurz der Name des Werkzeugs
 - Kopfleiste in dunklem Aubergine; Animationen beim Wählen von Werkzeugen und beim
   Einblenden der Unterleiste
+- Einstellungen → Anpassen: Farben von Kopfleiste, Notizblock-Papier (für neue
+  Notizen und Schnellnotizen), Akzent, Arbeitsfläche und Werkzeugleiste wählen –
+  Vorgaben oder eigene Farbe per Regenbogen, mit Live-Vorschau und Zurücksetzen.
 - **Glattere Tinte**: die Eingabepunkte werden mit einer Kurve durch alle gemessenen
   Punkte verdichtet – auch schnelle Striche bleiben rund statt eckig; der Pencil-Druck
   wird geglättet, damit der Rand ruhig bleibt

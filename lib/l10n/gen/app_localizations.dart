@@ -1774,6 +1774,54 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Wegkritzeln löscht'**
   String get scribbleErase;
+
+  /// No description provided for @customize.
+  ///
+  /// In de, this message translates to:
+  /// **'Anpassen'**
+  String get customize;
+
+  /// No description provided for @preview.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschau'**
+  String get preview;
+
+  /// No description provided for @headerColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopfleiste'**
+  String get headerColor;
+
+  /// No description provided for @notepadColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Notizblock-Papier'**
+  String get notepadColor;
+
+  /// No description provided for @accentColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Akzentfarbe'**
+  String get accentColor;
+
+  /// No description provided for @workspaceColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Arbeitsfläche'**
+  String get workspaceColor;
+
+  /// No description provided for @subBarColor.
+  ///
+  /// In de, this message translates to:
+  /// **'Werkzeugleiste'**
+  String get subBarColor;
+
+  /// No description provided for @resetColors.
+  ///
+  /// In de, this message translates to:
+  /// **'Farben zurücksetzen'**
+  String get resetColors;
 }
 
 class _AppLocalizationsDelegate

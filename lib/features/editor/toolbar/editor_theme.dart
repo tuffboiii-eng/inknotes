@@ -3,36 +3,44 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/appearance.dart';
 import '../../../core/haptics.dart';
 
 /// Gestaltung des Editors: dunkle Arbeitsfläche, nachtblaue Navigation,
 /// anthrazitfarbene Werkzeugleiste, gedecktes Türkis für die Auswahl und
 /// warmweißes Papier. Eigene Farbwerte (keine fremden Markenfarben).
 abstract final class EditorColors {
-  // Kopfleiste: dunkles Aubergine (eigene Farbe, kein Marken-Blau).
-  static const tabStrip = Color(0xFF1A1426);
-  static const nav = Color(0xFF2A2140);
-  static const toolbar = Color(0xFF1D1E22);
-  static const workspace = Color(0xFF131316);
-  static const popover = Color(0xFF26272C);
-  static const popoverRaised = Color(0xFF303137);
+  /// Vom Nutzer gewählte Farben (Einstellungen → Anpassen).
+  static Appearance _a = const Appearance();
+  static void apply(Appearance a) => _a = a;
+
+  // Kopfleiste (Standard: dunkles Aubergine – eigene Farbe, kein Marken-Blau).
+  static Color get nav => Color(_a.header);
+  static Color get tabStrip => Color.lerp(nav, Colors.black, 0.38)!;
+  static Color get toolbar => Color(_a.subBar);
+  static Color get workspace => Color(_a.workspace);
+  static Color get popover => Color.lerp(toolbar, Colors.white, 0.04)!;
+  static Color get popoverRaised => Color.lerp(toolbar, Colors.white, 0.09)!;
   static const hairline = Color(0x1FFFFFFF);
-  static const accent = Color(0xFF4CC3BA);
-  static const accentSoft = Color(0x334CC3BA);
+  static Color get accent => Color(_a.accent);
+  static Color get accentSoft => accent.withValues(alpha: 0.2);
   static const icon = Color(0xEBFFFFFF);
   static const iconMuted = Color(0x8CFFFFFF);
   static const text = Color(0xF2FFFFFF);
   static const textMuted = Color(0x99FFFFFF);
   static const danger = Color(0xFFFF6B5E);
 
-  /// Kräftiges Türkis für farbige Symbole auf heller Auswahl.
-  static const accentDeep = Color(0xFF16867D);
+  /// Kräftige Akzentfarbe für Symbole auf heller Auswahl.
+  static Color get accentDeep {
+    final hsl = HSLColor.fromColor(accent);
+    return hsl.withLightness(hsl.lightness.clamp(0.0, 0.36)).toColor();
+  }
 
   /// Hintergrund eines ausgewählten Werkzeugs (hell, Symbol farbig).
   static const selectedLight = Color(0xF2FFFFFF);
 
-  /// Warmweißes Standardpapier für neue Notizbücher.
-  static const paper = 0xFFFBF8F1;
+  /// Papierfarbe für neue Notizen.
+  static int get paper => _a.paper;
 }
 
 /// Wartezeit, bis beim Darüberfahren (Maus, Pencil mit Schwebe-Erkennung)

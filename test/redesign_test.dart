@@ -5,7 +5,9 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inknotes/core/appearance.dart';
 import 'package:inknotes/core/settings.dart';
+import 'package:inknotes/features/editor/toolbar/editor_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:inknotes/data/database.dart';
 import 'package:inknotes/data/library_repository.dart';
@@ -462,4 +464,32 @@ void main() {
       );
     });
   });
+
+  test(
+    'Anpassen: Farben werden gespeichert, angewandt und zurückgesetzt',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final c = ProviderContainer(
+        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      );
+      expect(c.read(appearanceProvider).isDefault, isTrue);
+      c
+          .read(appearanceProvider.notifier)
+          .update((a) => a.copyWith(header: 0xFF1F3A33, paper: 0xFFFFF6CC));
+      c.dispose();
+      final c2 = ProviderContainer(
+        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      );
+      final a = c2.read(appearanceProvider);
+      expect(a.header, 0xFF1F3A33);
+      expect(a.paper, 0xFFFFF6CC);
+      EditorColors.apply(a);
+      expect(EditorColors.nav, const Color(0xFF1F3A33));
+      c2.read(appearanceProvider.notifier).reset();
+      expect(c2.read(appearanceProvider).isDefault, isTrue);
+      EditorColors.apply(const Appearance());
+      c2.dispose();
+    },
+  );
 }

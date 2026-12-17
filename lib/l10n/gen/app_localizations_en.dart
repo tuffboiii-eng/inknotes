@@ -915,4 +915,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scribbleErase => 'Scribble to erase';
+
+  @override
+  String get customize => 'Customize';
+
+  @override
+  String get preview => 'Preview';
+
+  @override
+  String get headerColor => 'Header bar';
+
+  @override
+  String get notepadColor => 'Notepad paper';
+
+  @override
+  String get accentColor => 'Accent color';
+
+  @override
+  String get workspaceColor => 'Workspace';
+
+  @override
+  String get subBarColor => 'Tool bar';
+
+  @override
+  String get resetColors => 'Reset colors';
 }

@@ -279,5 +279,13 @@
   "outlineThickness": "Outline thickness",
   "penCategory": "Pens",
   "allColors": "All colors",
-  "scribbleErase": "Scribble to erase"
+  "scribbleErase": "Scribble to erase",
+  "customize": "Customize",
+  "preview": "Preview",
+  "headerColor": "Header bar",
+  "notepadColor": "Notepad paper",
+  "accentColor": "Accent color",
+  "workspaceColor": "Workspace",
+  "subBarColor": "Tool bar",
+  "resetColors": "Reset colors"
 }

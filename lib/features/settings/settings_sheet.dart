@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../backup/backup_section.dart';
 import '../library/widgets/popover_menu.dart';
+import 'customize_section.dart';
 
 const appVersion = '1.1.0';
 
@@ -85,6 +86,7 @@ class _SettingsSheet extends ConsumerWidget {
                   },
                 ),
               ]),
+              group(l.customize, const [CustomizeSection()]),
               group(l.language, [
                 CupertinoSlidingSegmentedControl<String>(
                   groupValue: settings.localeCode ?? 'system',

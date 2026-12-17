@@ -921,4 +921,28 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get scribbleErase => 'Wegkritzeln löscht';
+
+  @override
+  String get customize => 'Anpassen';
+
+  @override
+  String get preview => 'Vorschau';
+
+  @override
+  String get headerColor => 'Kopfleiste';
+
+  @override
+  String get notepadColor => 'Notizblock-Papier';
+
+  @override
+  String get accentColor => 'Akzentfarbe';
+
+  @override
+  String get workspaceColor => 'Arbeitsfläche';
+
+  @override
+  String get subBarColor => 'Werkzeugleiste';
+
+  @override
+  String get resetColors => 'Farben zurücksetzen';
 }

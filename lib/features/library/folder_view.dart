@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/appearance.dart';
 import '../../core/haptics.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
@@ -128,7 +129,7 @@ class _FolderViewState extends ConsumerState<FolderView> {
           title: l.quickNote,
           folderId: widget.folderId,
           template: PaperTemplate.lined,
-          paperColor: 0xFFFBF6EA,
+          paperColor: ref.read(appearanceProvider).paper,
         );
     if (mounted) LibraryScope.of(context).openNotebook(context, id);
   }
